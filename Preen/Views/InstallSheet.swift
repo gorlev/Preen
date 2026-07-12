@@ -1,20 +1,76 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// Configure and kick off a sign-and-install for a store app: pick version,
+/// What an install sheet is operating on: an app from a source (needs a version
+/// choice and a download) or an already-local library app / imported IPA.
+enum InstallTarget: Identifiable {
+    case store(StoreApp, sourceName: String?)
+    case local(LibraryApp)
+
+    var id: UUID {
+        switch self {
+        case .store(let app, _): return app.id
+        case .local(let app): return app.id
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .store(let a, _): return a.name
+        case .local(let a): return a.name
+        }
+    }
+    var developerName: String {
+        switch self {
+        case .store(let a, _): return a.developerName
+        case .local(let a): return a.developerName
+        }
+    }
+    var bundleIdentifier: String {
+        switch self {
+        case .store(let a, _): return a.bundleIdentifier
+        case .local(let a): return a.bundleIdentifier
+        }
+    }
+    var iconURL: URL? {
+        switch self {
+        case .store(let a, _): return a.iconURL
+        case .local(let a): return a.iconURL
+        }
+    }
+    var iconSymbol: String {
+        switch self {
+        case .store(let a, _): return a.iconSymbol
+        case .local(let a): return a.iconSymbol
+        }
+    }
+    var tintHex: String {
+        switch self {
+        case .store(let a, _): return a.tintHex
+        case .local(let a): return a.tintHex
+        }
+    }
+    /// Selectable versions (source apps only); nil for local IPAs.
+    var versions: [AppVersion]? {
+        if case .store(let a, _) = self { return a.versions }
+        return nil
+    }
+}
+
+/// Configure and kick off a sign-and-install: pick version (source apps only),
 /// certificate and target device.
 struct InstallSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    let app: StoreApp
-    var sourceName: String? = nil
+    let target: InstallTarget
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
 
+    private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
-        app.versions.first { $0.id == selectedVersionID } ?? app.latest
+        versions.first { $0.id == selectedVersionID } ?? versions.first
     }
     private var selectedCert: SigningCertificate? {
         model.certificates.first { $0.id == selectedCertID } ?? model.defaultCertificate
@@ -25,7 +81,8 @@ struct InstallSheet: View {
     }
 
     private var canInstall: Bool {
-        selectedVersion != nil && selectedCert != nil && selectedDevice != nil
+        selectedCert != nil && selectedDevice != nil
+            && (target.versions == nil || selectedVersion != nil)
     }
 
     var body: some View {
@@ -33,16 +90,18 @@ struct InstallSheet: View {
             header
             Divider()
             Form {
-                Section("Sürüm") {
-                    Picker("Sürüm", selection: Binding(
-                        get: { selectedVersionID ?? app.latest?.id },
-                        set: { selectedVersionID = $0 })) {
-                        ForEach(app.versions) { v in
-                            Text("v\(v.version) · \(formatBytes(v.sizeBytes))").tag(Optional(v.id))
+                if target.versions != nil {
+                    Section("Sürüm") {
+                        Picker("Sürüm", selection: Binding(
+                            get: { selectedVersionID ?? versions.first?.id },
+                            set: { selectedVersionID = $0 })) {
+                            ForEach(versions) { v in
+                                Text("v\(v.version) · \(formatBytes(v.sizeBytes))").tag(Optional(v.id))
+                            }
                         }
-                    }
-                    if let d = selectedVersion?.localizedDescription, !d.isEmpty {
-                        Text(d).font(.caption).foregroundStyle(.secondary)
+                        if let d = selectedVersion?.localizedDescription, !d.isEmpty {
+                            Text(d).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
 
@@ -91,16 +150,10 @@ struct InstallSheet: View {
             HStack {
                 Spacer()
                 Button("İptal") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("İmzala & Kur") {
-                    if let v = selectedVersion, let c = selectedCert, let d = selectedDevice {
-                        model.signAndInstall(app, version: v, certificate: c, device: d,
-                                             sourceName: sourceName)
-                    }
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .disabled(!canInstall)
+                Button("İmzala & Kur") { startInstall() }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!canInstall)
             }
             .padding(20)
         }
@@ -109,14 +162,28 @@ struct InstallSheet: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 52)
+            RemoteIcon(url: target.iconURL, symbol: target.iconSymbol, tintHex: target.tintHex, size: 52)
             VStack(alignment: .leading, spacing: 2) {
-                Text(app.name).font(.title3).fontWeight(.semibold)
-                Text(app.developerName).font(.callout).foregroundStyle(.secondary)
-                Text(app.bundleIdentifier).font(.caption).foregroundStyle(.tertiary)
+                Text(target.name).font(.title3).fontWeight(.semibold)
+                Text(target.developerName).font(.callout).foregroundStyle(.secondary)
+                Text(target.bundleIdentifier).font(.caption).foregroundStyle(.tertiary)
             }
             Spacer()
         }
         .padding(20)
+    }
+
+    private func startInstall() {
+        guard let cert = selectedCert, let device = selectedDevice else { return }
+        switch target {
+        case .store(let app, let sourceName):
+            if let v = selectedVersion {
+                model.signAndInstall(app, version: v, certificate: cert,
+                                     device: device, sourceName: sourceName)
+            }
+        case .local(let app):
+            model.installLibraryApp(app, certificate: cert, device: device)
+        }
+        dismiss()
     }
 }

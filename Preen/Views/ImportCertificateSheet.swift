@@ -104,4 +104,5 @@ private struct FilePickerRow: View {
 extension UTType {
     static let p12Type = UTType(filenameExtension: "p12") ?? .data
     static let mobileProvisionType = UTType(filenameExtension: "mobileprovision") ?? .data
+    static let ipaType = UTType(filenameExtension: "ipa") ?? .data
 }

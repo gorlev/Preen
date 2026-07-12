@@ -15,6 +15,8 @@ struct LibraryApp: Identifiable, Hashable {
     var state: State
     var signedWithCertificate: String?
     var sourceName: String?
+    /// Local .ipa on disk (set for imported apps or completed downloads).
+    var localIPAURL: URL?
 
     enum State: String, CaseIterable {
         case downloaded   // IPA on disk, not yet signed
@@ -41,7 +43,7 @@ struct LibraryApp: Identifiable, Hashable {
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, version: String,
          developerName: String, iconSymbol: String, iconURL: URL? = nil, tintHex: String,
          sizeBytes: Int64, state: State, signedWithCertificate: String? = nil,
-         sourceName: String? = nil) {
+         sourceName: String? = nil, localIPAURL: URL? = nil) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
@@ -54,5 +56,6 @@ struct LibraryApp: Identifiable, Hashable {
         self.state = state
         self.signedWithCertificate = signedWithCertificate
         self.sourceName = sourceName
+        self.localIPAURL = localIPAURL
     }
 }

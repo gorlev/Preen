@@ -71,7 +71,7 @@ struct SourcesView: View {
         }
         .sheet(isPresented: $showAddSource) { AddSourceSheet() }
         .sheet(item: $selected) { sel in
-            InstallSheet(app: sel.app, sourceName: sel.sourceName)
+            InstallSheet(target: .store(sel.app, sourceName: sel.sourceName))
         }
     }
 

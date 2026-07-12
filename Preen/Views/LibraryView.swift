@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
     @State private var query = ""
+    @State private var importing = false
+    @State private var installTarget: InstallTarget?
+    @State private var errorText: String?
 
     private var filtered: [LibraryApp] {
         guard !query.isEmpty else { return model.library }
@@ -19,12 +23,14 @@ struct LibraryView: View {
                 EmptyStateView(
                     symbol: "square.stack.3d.up.slash",
                     title: "Kütüphane boş",
-                    message: "Bir kaynaktan uygulama indirip imzaladığında burada görünür."
+                    message: "Bir kaynaktan uygulama indir ya da elindeki bir .ipa dosyasını içe aktar.",
+                    actionTitle: "IPA İçe Aktar",
+                    action: { importing = true }
                 )
             } else {
                 List {
                     ForEach(filtered) { app in
-                        LibraryRow(app: app)
+                        LibraryRow(app: app) { installTarget = .local(app) }
                     }
                 }
                 .listStyle(.inset)
@@ -32,11 +38,34 @@ struct LibraryView: View {
         }
         .navigationTitle("Kütüphane")
         .searchable(text: $query, prompt: "Uygulama ara")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("IPA İçe Aktar", systemImage: "square.and.arrow.down") { importing = true }
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.ipaType]) { result in
+            if case .success(let url) = result { importIPA(url) }
+        }
+        .alert("IPA içe aktarılamadı", isPresented: Binding(
+            get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+            Button("Tamam", role: .cancel) { errorText = nil }
+        } message: {
+            Text(errorText ?? "")
+        }
+        .sheet(item: $installTarget) { target in InstallSheet(target: target) }
+    }
+
+    private func importIPA(_ url: URL) {
+        Task {
+            do { try await model.importIPA(from: url) }
+            catch { errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        }
     }
 }
 
 struct LibraryRow: View {
     let app: LibraryApp
+    var onInstall: () -> Void = {}
 
     private var stateColor: Color {
         switch app.state {
@@ -67,8 +96,7 @@ struct LibraryRow: View {
             VStack(alignment: .trailing, spacing: 8) {
                 Badge(text: app.state.label, systemImage: app.state.symbol, color: stateColor)
                 Menu {
-                    Button("Yeniden İmzala", systemImage: "signature") {}
-                    Button("Cihaza Kur", systemImage: "square.and.arrow.down") {}
+                    Button("Cihaza Kur", systemImage: "square.and.arrow.down", action: onInstall)
                     Divider()
                     Button("Kaldır", systemImage: "trash", role: .destructive) {}
                 } label: {

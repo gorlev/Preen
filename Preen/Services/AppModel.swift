@@ -175,7 +175,39 @@ final class AppModel {
         }
     }
 
-    // MARK: - Sign & Install
+    // MARK: - Importing local IPAs
+
+    /// Imports a user-provided .ipa (not from a source): reads its metadata,
+    /// copies it into app storage, and adds it to the library as "downloaded".
+    @discardableResult
+    func importIPA(from pickedURL: URL) async throws -> LibraryApp {
+        let needsAccess = pickedURL.startAccessingSecurityScopedResource()
+        defer { if needsAccess { pickedURL.stopAccessingSecurityScopedResource() } }
+
+        let meta = try await Task.detached { try IPAInspector.inspect(pickedURL) }.value
+
+        let destination = DownloadManager.downloadsDirectory()
+            .appendingPathComponent("\(meta.bundleIdentifier)-\(meta.version).ipa")
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.copyItem(at: pickedURL, to: destination)
+        let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { Int64($0) } ?? 0
+
+        let app = LibraryApp(
+            name: meta.name,
+            bundleIdentifier: meta.bundleIdentifier,
+            version: meta.version,
+            developerName: "İçe aktarılan IPA",
+            iconSymbol: "app.gift.fill",
+            tintHex: "8E8E93",
+            sizeBytes: size,
+            state: .downloaded,
+            localIPAURL: destination
+        )
+        library.insert(app, at: 0)
+        return app
+    }
+
+    // MARK: - Sign & Install (from a source)
 
     @discardableResult
     func signAndInstall(_ app: StoreApp, version: AppVersion,
@@ -203,15 +235,7 @@ final class AppModel {
             return
         }
 
-        // 2. Simulated signing + installation (replaced in Faz 4/5).
-        for (stage, target) in [(InstallJob.Stage.signing, 0.7), (.installing, 1.0)] {
-            job.stage = stage
-            job.message = stage.label
-            while job.progress < target {
-                try? await Task.sleep(nanoseconds: 90_000_000)
-                job.progress = min(target, job.progress + 0.06)
-            }
-        }
+        await simulateSignAndInstall(job)
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -228,6 +252,44 @@ final class AppModel {
             signedWithCertificate: certificate.name,
             sourceName: sourceName
         ), at: 0)
+    }
+
+    // MARK: - Sign & Install (a library app / imported IPA)
+
+    @discardableResult
+    func installLibraryApp(_ app: LibraryApp, certificate: SigningCertificate,
+                           device: Device) -> InstallJob {
+        let job = InstallJob(appName: app.name, deviceName: device.name)
+        jobs.insert(job, at: 0)
+        Task { await runLocal(job, appID: app.id, certificate: certificate) }
+        return job
+    }
+
+    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
+                          certificate: SigningCertificate) async {
+        // The IPA is already local — no download stage; sign + install only.
+        await simulateSignAndInstall(job, from: 0)
+        job.stage = .done
+        job.message = "Tamamlandı"
+
+        if let idx = library.firstIndex(where: { $0.id == appID }) {
+            library[idx].state = .installed
+            library[idx].signedWithCertificate = certificate.name
+        }
+    }
+
+    /// Drives the (still simulated) signing + installation stages of a job,
+    /// starting from `start` on the overall 0...1 progress bar.
+    private func simulateSignAndInstall(_ job: InstallJob, from start: Double = 0.4) async {
+        job.progress = max(job.progress, start)
+        for (stage, target) in [(InstallJob.Stage.signing, 0.7), (.installing, 1.0)] {
+            job.stage = stage
+            job.message = stage.label
+            while job.progress < target {
+                try? await Task.sleep(nanoseconds: 90_000_000)
+                job.progress = min(target, job.progress + 0.06)
+            }
+        }
     }
 }
 

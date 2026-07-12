@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// An app the user has downloaded and/or installed through Preen.
+struct LibraryApp: Identifiable, Hashable {
+    let id: UUID
+    var name: String
+    var bundleIdentifier: String
+    var version: String
+    var developerName: String
+    var iconSymbol: String       // SF Symbol placeholder until real icons land
+    var tintHex: String
+    var sizeBytes: Int64
+    var state: State
+    var signedWithCertificate: String?
+    var sourceName: String?
+
+    enum State: String, CaseIterable {
+        case downloaded   // IPA on disk, not yet signed
+        case signed       // Re-signed with a certificate, ready to install
+        case installed    // Pushed to a device
+
+        var label: String {
+            switch self {
+            case .downloaded: return "İndirildi"
+            case .signed: return "İmzalandı"
+            case .installed: return "Kuruldu"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .downloaded: return "arrow.down.circle.fill"
+            case .signed: return "signature"
+            case .installed: return "checkmark.seal.fill"
+            }
+        }
+    }
+
+    init(id: UUID = UUID(), name: String, bundleIdentifier: String, version: String,
+         developerName: String, iconSymbol: String, tintHex: String, sizeBytes: Int64,
+         state: State, signedWithCertificate: String? = nil, sourceName: String? = nil) {
+        self.id = id
+        self.name = name
+        self.bundleIdentifier = bundleIdentifier
+        self.version = version
+        self.developerName = developerName
+        self.iconSymbol = iconSymbol
+        self.tintHex = tintHex
+        self.sizeBytes = sizeBytes
+        self.state = state
+        self.signedWithCertificate = signedWithCertificate
+        self.sourceName = sourceName
+    }
+}

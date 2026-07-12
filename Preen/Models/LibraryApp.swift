@@ -8,7 +8,8 @@ struct LibraryApp: Identifiable, Hashable {
     var bundleIdentifier: String
     var version: String
     var developerName: String
-    var iconSymbol: String       // SF Symbol placeholder until real icons land
+    var iconSymbol: String       // SF Symbol fallback when no remote icon is available
+    var iconURL: URL?
     var tintHex: String
     var sizeBytes: Int64
     var state: State
@@ -38,14 +39,16 @@ struct LibraryApp: Identifiable, Hashable {
     }
 
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, version: String,
-         developerName: String, iconSymbol: String, tintHex: String, sizeBytes: Int64,
-         state: State, signedWithCertificate: String? = nil, sourceName: String? = nil) {
+         developerName: String, iconSymbol: String, iconURL: URL? = nil, tintHex: String,
+         sizeBytes: Int64, state: State, signedWithCertificate: String? = nil,
+         sourceName: String? = nil) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
         self.version = version
         self.developerName = developerName
         self.iconSymbol = iconSymbol
+        self.iconURL = iconURL
         self.tintHex = tintHex
         self.sizeBytes = sizeBytes
         self.state = state

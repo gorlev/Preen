@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct PreenApp: App {
-    @State private var model = AppModel.preview
+    @State private var model = AppModel.live()
 
     var body: some Scene {
         WindowGroup {

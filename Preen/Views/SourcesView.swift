@@ -1,15 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+/// Wraps a store app together with the name of the source it came from, so the
+/// install sheet can record provenance.
+struct SelectedApp: Identifiable {
+    let app: StoreApp
+    let sourceName: String
+    var id: UUID { app.id }
+}
+
 struct SourcesView: View {
     @Environment(AppModel.self) private var model
     @State private var showAddSource = false
-    @State private var selectedApp: StoreApp?
+    @State private var selected: SelectedApp?
     @State private var query = ""
 
     var body: some View {
         Group {
-            if model.sources.isEmpty {
+            if model.sources.isEmpty && !model.isRefreshing {
                 EmptyStateView(
                     symbol: "shippingbox",
                     title: "Henüz kaynak yok",
@@ -19,15 +27,21 @@ struct SourcesView: View {
                 )
             } else {
                 List {
+                    if let error = model.lastSourceError {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .font(.callout)
+                    }
                     ForEach(model.sources) { source in
                         Section {
                             ForEach(source.apps.filter(matches)) { app in
-                                StoreAppRow(app: app) { selectedApp = app }
+                                StoreAppRow(app: app) {
+                                    selected = SelectedApp(app: app, sourceName: source.name)
+                                }
                             }
                             if source.apps.isEmpty {
                                 Text("Bu kaynakta uygulama bulunamadı.")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
+                                    .font(.callout).foregroundStyle(.secondary)
                             }
                         } header: {
                             SourceHeader(source: source) { model.removeSource(source) }
@@ -41,11 +55,24 @@ struct SourcesView: View {
         .searchable(text: $query, prompt: "Uygulama ara")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button("Yenile", systemImage: "arrow.clockwise") {
+                    Task { await model.refreshSources() }
+                }
+                .disabled(model.isRefreshing)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("Kaynak Ekle", systemImage: "plus") { showAddSource = true }
             }
         }
+        .overlay(alignment: .top) {
+            if model.isRefreshing {
+                ProgressView().controlSize(.small).padding(6)
+            }
+        }
         .sheet(isPresented: $showAddSource) { AddSourceSheet() }
-        .sheet(item: $selectedApp) { app in InstallSheet(app: app) }
+        .sheet(item: $selected) { sel in
+            InstallSheet(app: sel.app, sourceName: sel.sourceName)
+        }
     }
 
     private func matches(_ app: StoreApp) -> Bool {
@@ -59,11 +86,11 @@ struct SourceHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            AppIconView(symbol: source.iconSymbol, tintHex: source.tintHex, size: 22)
+            RemoteIcon(url: source.iconURL, symbol: source.iconSymbol,
+                       tintHex: source.tintHex, size: 22)
             Text(source.name).font(.headline)
             Text("\(source.apps.count) uygulama")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Menu {
                 Link("Kaynak URL'sini Aç", destination: source.sourceURL)
@@ -85,16 +112,14 @@ struct StoreAppRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIconView(symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(app.name).fontWeight(.semibold)
                     if let v = app.latest?.version { Badge(text: "v\(v)", color: .secondary) }
                 }
                 Text(app.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer()
             Button(action: onInstall) {

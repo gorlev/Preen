@@ -8,6 +8,7 @@ struct InstallSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let app: StoreApp
+    var sourceName: String? = nil
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
@@ -92,7 +93,8 @@ struct InstallSheet: View {
                 Button("İptal") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("İmzala & Kur") {
                     if let v = selectedVersion, let c = selectedCert, let d = selectedDevice {
-                        model.signAndInstall(app, version: v, certificate: c, device: d)
+                        model.signAndInstall(app, version: v, certificate: c, device: d,
+                                             sourceName: sourceName)
                     }
                     dismiss()
                 }
@@ -107,7 +109,7 @@ struct InstallSheet: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            AppIconView(symbol: app.iconSymbol, tintHex: app.tintHex, size: 52)
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).font(.title3).fontWeight(.semibold)
                 Text(app.developerName).font(.callout).foregroundStyle(.secondary)

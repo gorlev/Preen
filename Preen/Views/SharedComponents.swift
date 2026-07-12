@@ -28,6 +28,36 @@ struct AppIconView: View {
     }
 }
 
+/// App icon that loads a remote image when available, falling back to the
+/// SF Symbol placeholder while loading or on failure.
+struct RemoteIcon: View {
+    let url: URL?
+    let symbol: String
+    let tintHex: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        if let url {
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let image):
+                    image.resizable().scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                                .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                        )
+                default:
+                    AppIconView(symbol: symbol, tintHex: tintHex, size: size)
+                }
+            }
+        } else {
+            AppIconView(symbol: symbol, tintHex: tintHex, size: size)
+        }
+    }
+}
+
 /// Small colored capsule for statuses / metadata.
 struct Badge: View {
     let text: String

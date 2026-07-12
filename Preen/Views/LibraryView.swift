@@ -48,7 +48,7 @@ struct LibraryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIconView(symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
             VStack(alignment: .leading, spacing: 3) {
                 Text(app.name).fontWeight(.semibold)
                 Text("\(app.developerName) · \(app.bundleIdentifier)")

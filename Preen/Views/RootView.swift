@@ -57,6 +57,7 @@ struct RootView: View {
                 }
             }
         }
+        .task { await model.bootstrapSources() }
     }
 }
 

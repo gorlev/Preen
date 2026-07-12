@@ -8,16 +8,19 @@ struct Source: Identifiable, Hashable {
     var identifier: String
     var sourceURL: URL
     var iconSymbol: String
+    var iconURL: URL?
     var tintHex: String
     var apps: [StoreApp]
 
     init(id: UUID = UUID(), name: String, identifier: String, sourceURL: URL,
-         iconSymbol: String = "shippingbox.fill", tintHex: String, apps: [StoreApp]) {
+         iconSymbol: String = "shippingbox.fill", iconURL: URL? = nil,
+         tintHex: String, apps: [StoreApp]) {
         self.id = id
         self.name = name
         self.identifier = identifier
         self.sourceURL = sourceURL
         self.iconSymbol = iconSymbol
+        self.iconURL = iconURL
         self.tintHex = tintHex
         self.apps = apps
     }
@@ -31,19 +34,22 @@ struct StoreApp: Identifiable, Hashable {
     var developerName: String
     var localizedDescription: String
     var iconSymbol: String
+    var iconURL: URL?
     var tintHex: String
     var versions: [AppVersion]
 
     var latest: AppVersion? { versions.first }
 
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, developerName: String,
-         localizedDescription: String, iconSymbol: String, tintHex: String, versions: [AppVersion]) {
+         localizedDescription: String, iconSymbol: String, iconURL: URL? = nil,
+         tintHex: String, versions: [AppVersion]) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
         self.developerName = developerName
         self.localizedDescription = localizedDescription
         self.iconSymbol = iconSymbol
+        self.iconURL = iconURL
         self.tintHex = tintHex
         self.versions = versions
     }

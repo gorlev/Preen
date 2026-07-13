@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Import a signing identity: a .p12 (with password) and a matching
-/// .mobileprovision. Faz 1 collects the files and adds a placeholder entry;
-/// Faz 3 parses them for real (team, expiry, entitlements).
+/// .mobileprovision. The certificate's name, team and expiry are parsed from
+/// the files with Security.framework.
 struct ImportCertificateSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -12,9 +12,10 @@ struct ImportCertificateSheet: View {
     @State private var p12URL: URL?
     @State private var provisionURL: URL?
     @State private var password = ""
-    @State private var displayName = ""
+    @State private var isImporting = false
+    @State private var errorText: String?
 
-    private var canImport: Bool { p12URL != nil }
+    private var canImport: Bool { p12URL != nil && !isImporting }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,15 +37,21 @@ struct ImportCertificateSheet: View {
                     .textFieldStyle(.roundedBorder)
                 FilePickerRow(title: "Profil (.mobileprovision)", symbol: "doc.badge.gearshape",
                               url: $provisionURL, allowedTypes: [.mobileProvisionType])
-                TextField("Görünen ad (opsiyonel)", text: $displayName)
-                    .textFieldStyle(.roundedBorder)
+                if let errorText {
+                    Label(errorText, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.red)
+                }
             }
             .padding(20)
 
             Divider()
             HStack {
+                if isImporting {
+                    ProgressView().controlSize(.small)
+                    Text("Okunuyor…").font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("İptal") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("İptal") { dismiss() }.keyboardShortcut(.cancelAction).disabled(isImporting)
                 Button("İçe Aktar") { performImport() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
@@ -56,20 +63,20 @@ struct ImportCertificateSheet: View {
     }
 
     private func performImport() {
-        // Faz 1: create a placeholder identity. Faz 3 replaces this with real parsing.
-        let name = displayName.isEmpty
-            ? (p12URL?.deletingPathExtension().lastPathComponent ?? "İçe Aktarılan Sertifika")
-            : displayName
-        let cert = SigningCertificate(
-            name: name,
-            teamName: displayName.isEmpty ? "Bilinmeyen Takım" : displayName,
-            teamIdentifier: "XXXXXXXXXX",
-            expirationDate: MockData.daysFromNow(365),
-            platform: .development,
-            hasProvisioningProfile: provisionURL != nil
-        )
-        model.importCertificate(cert)
-        dismiss()
+        guard let p12URL else { return }
+        errorText = nil
+        isImporting = true
+        Task {
+            do {
+                try await model.importCertificate(p12URL: p12URL, password: password,
+                                                  provisionURL: provisionURL)
+                isImporting = false
+                dismiss()
+            } catch {
+                errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                isImporting = false
+            }
+        }
     }
 }
 

@@ -3,7 +3,7 @@ import Foundation
 
 /// A signing identity imported by the user: a .p12 key/cert pair plus a
 /// .mobileprovision provisioning profile.
-struct SigningCertificate: Identifiable, Hashable {
+struct SigningCertificate: Identifiable, Hashable, Codable {
     let id: UUID
     var name: String
     var teamName: String
@@ -12,8 +12,11 @@ struct SigningCertificate: Identifiable, Hashable {
     var platform: Platform
     /// True when a matching .mobileprovision profile was imported alongside the p12.
     var hasProvisioningProfile: Bool
+    /// On-disk copies kept for signing (Faz 4). Nil for in-memory samples.
+    var p12FileName: String?
+    var provisionFileName: String?
 
-    enum Platform: String, CaseIterable {
+    enum Platform: String, CaseIterable, Codable {
         case development
         case distribution
         case adhoc
@@ -38,7 +41,8 @@ struct SigningCertificate: Identifiable, Hashable {
 
     init(id: UUID = UUID(), name: String, teamName: String, teamIdentifier: String,
          expirationDate: Date, platform: Platform = .development,
-         hasProvisioningProfile: Bool = true) {
+         hasProvisioningProfile: Bool = true,
+         p12FileName: String? = nil, provisionFileName: String? = nil) {
         self.id = id
         self.name = name
         self.teamName = teamName
@@ -46,5 +50,7 @@ struct SigningCertificate: Identifiable, Hashable {
         self.expirationDate = expirationDate
         self.platform = platform
         self.hasProvisioningProfile = hasProvisioningProfile
+        self.p12FileName = p12FileName
+        self.provisionFileName = provisionFileName
     }
 }

@@ -64,6 +64,7 @@ final class AppModel {
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
+    private let certStore = CertificateStore()
 
     init(sources: [Source] = [], library: [LibraryApp] = [],
          certificates: [SigningCertificate] = [], devices: [Device] = []) {
@@ -163,16 +164,59 @@ final class AppModel {
 
     // MARK: - Certificates
 
-    func importCertificate(_ certificate: SigningCertificate) {
-        certificates.append(certificate)
-        if defaultCertificateID == nil { defaultCertificateID = certificate.id }
+    /// Parses a user-provided .p12 (+ optional .mobileprovision), persists the
+    /// material, and adds a real `SigningCertificate`. Throws on bad password or
+    /// invalid files so the UI can present a message.
+    func importCertificate(p12URL: URL, password: String, provisionURL: URL?) async throws {
+        let p12Access = p12URL.startAccessingSecurityScopedResource()
+        let p12Data = try Data(contentsOf: p12URL)
+        if p12Access { p12URL.stopAccessingSecurityScopedResource() }
+
+        var provisionData: Data?
+        if let provisionURL {
+            let access = provisionURL.startAccessingSecurityScopedResource()
+            provisionData = try Data(contentsOf: provisionURL)
+            if access { provisionURL.stopAccessingSecurityScopedResource() }
+        }
+
+        let p12 = p12Data
+        let profileData = provisionData
+        let parsed = try await Task.detached { try CertificateImporter.parseP12(data: p12, password: password) }.value
+        var provision: ProvisionInfo?
+        if let profileData {
+            provision = try await Task.detached { try CertificateImporter.parseProvision(data: profileData) }.value
+        }
+
+        let id = UUID()
+        let files = try certStore.writeMaterial(id: id, p12Data: p12Data,
+                                                password: password, provisionData: provisionData)
+
+        var expiry = parsed.expirationDate
+        if let profileExpiry = provision?.expirationDate, profileExpiry < expiry { expiry = profileExpiry }
+
+        let cert = SigningCertificate(
+            id: id,
+            name: provision?.name ?? parsed.commonName,
+            teamName: provision?.teamName ?? "—",
+            teamIdentifier: provision?.teamIdentifier ?? parsed.teamIdentifier ?? "—",
+            expirationDate: expiry,
+            platform: provision?.platform ?? .development,
+            hasProvisioningProfile: provisionData != nil,
+            p12FileName: files.p12Name,
+            provisionFileName: files.provisionName
+        )
+        certificates.append(cert)
+        if defaultCertificateID == nil { defaultCertificateID = cert.id }
+        certStore.persist(certificates)
     }
 
     func removeCertificate(_ certificate: SigningCertificate) {
+        certStore.deleteMaterial(for: certificate)
         certificates.removeAll { $0.id == certificate.id }
         if defaultCertificateID == certificate.id {
             defaultCertificateID = certificates.first?.id
         }
+        certStore.persist(certificates)
     }
 
     // MARK: - Importing local IPAs
@@ -294,10 +338,10 @@ final class AppModel {
 }
 
 extension AppModel {
-    /// The running app: real sources (seeded on first launch) plus mock
-    /// certificates and devices until Faz 3/5 make them real.
+    /// The running app: real sources (seeded on first launch) and real,
+    /// persisted certificates. Devices remain mocked until Faz 5.
     static func live() -> AppModel {
         AppModel(sources: [], library: [],
-                 certificates: MockData.certificates, devices: MockData.devices)
+                 certificates: CertificateStore().load(), devices: MockData.devices)
     }
 }

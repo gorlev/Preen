@@ -14,6 +14,10 @@ char *preen_idevice_list_json(void);
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_install(const char *udid, const char *ipa_path);
 
+// Enables Wi-Fi (network) visibility for the USB-connected device with udid.
+// Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
+char *preen_idevice_enable_wifi(const char *udid);
+
 // Frees a string returned by this library.
 void preen_string_free(char *ptr);
 

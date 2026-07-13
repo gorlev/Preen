@@ -85,6 +85,36 @@ pub extern "C" fn preen_idevice_install(udid: *const c_char, ipa_path: *const c_
     }
 }
 
+/// Enables Wi-Fi (network) visibility for the device with `udid`, so it shows
+/// up over the network after being unplugged. Requires a USB-trusted device.
+#[no_mangle]
+pub extern "C" fn preen_idevice_enable_wifi(udid: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    match runtime().block_on(enable_wifi(udid)) {
+        Ok(()) => into_c("{\"ok\":true}".to_string()),
+        Err(e) => into_c(err_json(&e)),
+    }
+}
+
+async fn enable_wifi(udid: String) -> Result<(), String> {
+    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
+    let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
+    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
+
+    let mut lockdown = LockdownClient::connect(&provider).await.map_err(estr)?;
+    let pairing = provider.get_pairing_file().await.map_err(estr)?;
+    lockdown.start_session(&pairing).await.map_err(estr)?;
+    lockdown
+        .set_value(
+            "EnableWifiConnections",
+            true.into(),
+            Some("com.apple.mobile.wireless_lockdown"),
+        )
+        .await
+        .map_err(estr)?;
+    Ok(())
+}
+
 async fn list_devices() -> Result<String, String> {
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     let devices = usbmuxd.get_devices().await.map_err(estr)?;

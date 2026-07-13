@@ -4,6 +4,18 @@ import SwiftUI
 struct DevicesView: View {
     @Environment(AppModel.self) private var model
     @State private var showPairing = false
+    @State private var wifiMessage: String?
+
+    private func enableWifi(_ device: Device) {
+        Task {
+            do {
+                try await model.enableWifi(device)
+                wifiMessage = "\(device.name) için Wi-Fi bağlantısı etkinleştirildi. USB'yi çıkardıktan sonra aynı ağda görünecektir."
+            } catch {
+                wifiMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
+    }
 
     var body: some View {
         Group {
@@ -18,13 +30,17 @@ struct DevicesView: View {
             } else {
                 List {
                     ForEach(model.devices) { device in
-                        DeviceRow(device: device)
+                        DeviceRow(device: device) { enableWifi(device) }
                     }
                 }
                 .listStyle(.inset)
             }
         }
         .navigationTitle("Cihazlar")
+        .alert("Wi-Fi", isPresented: Binding(
+            get: { wifiMessage != nil }, set: { if !$0 { wifiMessage = nil } })) {
+            Button("Tamam", role: .cancel) { wifiMessage = nil }
+        } message: { Text(wifiMessage ?? "") }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Yeniden Tara", systemImage: "arrow.clockwise") {
@@ -55,6 +71,7 @@ struct DevicesView: View {
 
 struct DeviceRow: View {
     let device: Device
+    var onEnableWifi: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 12) {
@@ -80,6 +97,16 @@ struct DeviceRow: View {
                 .frame(width: 9, height: 9)
             Text(device.isConnected ? "Bağlı" : "Çevrimdışı")
                 .font(.caption).foregroundStyle(.secondary)
+            // Wi-Fi visibility can only be toggled while connected over USB.
+            if device.connection == .usb {
+                Menu {
+                    Button("Wi-Fi bağlantısını etkinleştir", systemImage: "wifi", action: onEnableWifi)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
         }
         .padding(.vertical, 6)
     }

@@ -175,6 +175,14 @@ final class AppModel {
         if found != devices { devices = found }
     }
 
+    /// Enables Wi-Fi visibility for a USB-connected device so it stays reachable
+    /// once unplugged. Throws with a message on failure.
+    func enableWifi(_ device: Device) async throws {
+        let udid = device.udid
+        try await Task.detached { try DeviceService.enableWifi(udid: udid) }.value
+        await refreshDevices(showIndicator: false)
+    }
+
     // MARK: - Certificates
 
     /// Parses a user-provided .p12 (+ optional .mobileprovision), persists the
@@ -299,7 +307,7 @@ final class AppModel {
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
         // 3. Real installation onto the device via the idevice backend.
-        do { try await installToDevice(job, udid: device.udid, ipaURL: signedURL) }
+        do { try await installToDevice(job, device: device, ipaURL: signedURL) }
         catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
@@ -342,7 +350,7 @@ final class AppModel {
         do { signedURL = try await sign(input, certificate: certificate, job: job) }
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
-        do { try await installToDevice(job, udid: device.udid, ipaURL: signedURL) }
+        do { try await installToDevice(job, device: device, ipaURL: signedURL) }
         catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
@@ -373,15 +381,43 @@ final class AppModel {
     }
 
     /// Uploads and installs the signed IPA onto the device via the idevice backend.
-    private func installToDevice(_ job: InstallJob, udid: String, ipaURL: URL) async throws {
+    private func installToDevice(_ job: InstallJob, device: Device, ipaURL: URL) async throws {
+        // Guard against a platform mismatch (e.g. an iOS app onto an Apple TV) —
+        // the most common cause of "application verification failed".
+        if let meta = try? await Task.detached(priority: .utility, operation: {
+            try IPAInspector.inspect(ipaURL)
+        }).value, let message = Self.platformMismatch(families: meta.deviceFamilies, kind: device.kind) {
+            throw DeviceServiceError.backend(message)
+        }
+
         job.stage = .installing
         job.message = InstallJob.Stage.installing.label
         job.progress = max(job.progress, 0.75)
         let path = ipaURL.path
+        let udid = device.udid
         try await Task.detached(priority: .userInitiated) {
             try DeviceService.install(udid: udid, ipaPath: path)
         }.value
         job.progress = 1.0
+    }
+
+    /// Returns a user-facing message if the app's device families are
+    /// incompatible with the target device kind, otherwise nil.
+    static func platformMismatch(families: [Int], kind: Device.Kind) -> String? {
+        guard !families.isEmpty else { return nil }  // unknown -> let installd decide
+        let isTV = families.contains(3)
+        let isPhoneOrPad = families.contains(1) || families.contains(2)
+        switch kind {
+        case .appletv where !isTV:
+            return "Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir."
+        case .iphone, .ipad:
+            if isTV && !isPhoneOrPad {
+                return "Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz."
+            }
+        default:
+            break
+        }
+        return nil
     }
 }
 

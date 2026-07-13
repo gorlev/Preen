@@ -35,6 +35,18 @@ enum DeviceService {
         return dtos.map(map)
     }
 
+    /// Enables Wi-Fi visibility for a USB-connected device. Blocking; call off main.
+    static func enableWifi(udid: String) throws {
+        guard let raw = preen_idevice_enable_wifi(udid) else {
+            throw DeviceServiceError.backend("Cihaz backend'i yanıt vermedi.")
+        }
+        defer { preen_string_free(raw) }
+        let response = String(cString: raw)
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? "Wi-Fi bağlantısı etkinleştirilemedi.")
+    }
+
     /// Installs the signed .ipa onto the device. Blocking; call off the main actor.
     static func install(udid: String, ipaPath: String) throws {
         guard let raw = preen_idevice_install(udid, ipaPath) else {

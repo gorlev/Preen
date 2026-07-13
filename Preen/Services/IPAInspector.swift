@@ -8,6 +8,8 @@ struct IPAMetadata {
     var version: String
     var buildVersion: String?
     var minOSVersion: String?
+    /// UIDeviceFamily values: 1=iPhone, 2=iPad, 3=Apple TV, 4=Apple Watch.
+    var deviceFamilies: [Int]
 }
 
 enum IPAError: LocalizedError {
@@ -40,12 +42,14 @@ enum IPAInspector {
         let name = (dict["CFBundleDisplayName"] as? String)
             ?? (dict["CFBundleName"] as? String)
             ?? ipaURL.deletingPathExtension().lastPathComponent
+        let families = (dict["UIDeviceFamily"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
         return IPAMetadata(
             name: name,
             bundleIdentifier: bundleID,
             version: dict["CFBundleShortVersionString"] as? String ?? "1.0",
             buildVersion: dict["CFBundleVersion"] as? String,
-            minOSVersion: dict["MinimumOSVersion"] as? String
+            minOSVersion: dict["MinimumOSVersion"] as? String,
+            deviceFamilies: families
         )
     }
 

@@ -32,7 +32,9 @@ struct ProvisionInfo {
     var teamIdentifier: String?
     var expirationDate: Date?
     var isDevelopment: Bool
-    var hasProvisionedDevices: Bool
+    var provisionedDevices: [String]
+
+    var hasProvisionedDevices: Bool { !provisionedDevices.isEmpty }
 
     var platform: SigningCertificate.Platform {
         if hasProvisionedDevices { return isDevelopment ? .development : .adhoc }
@@ -100,7 +102,7 @@ enum CertificateImporter {
         guard let dict = try decodeCMSPlist(data) else { throw CertificateImportError.invalidProfile }
         let entitlements = dict["Entitlements"] as? [String: Any]
         let getTaskAllow = entitlements?["get-task-allow"] as? Bool ?? false
-        let provisioned = (dict["ProvisionedDevices"] as? [String])?.isEmpty == false
+        let devices = dict["ProvisionedDevices"] as? [String] ?? []
         let prefix = (dict["ApplicationIdentifierPrefix"] as? [String])?.first
         let teamID = (dict["TeamIdentifier"] as? [String])?.first ?? prefix
 
@@ -110,8 +112,14 @@ enum CertificateImporter {
             teamIdentifier: teamID,
             expirationDate: dict["ExpirationDate"] as? Date,
             isDevelopment: getTaskAllow,
-            hasProvisionedDevices: provisioned
+            provisionedDevices: devices
         )
+    }
+
+    /// Parses the on-disk .mobileprovision (if any) for install-time validation.
+    static func parseProvisionFile(at url: URL) -> ProvisionInfo? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? parseProvision(data: data)
     }
 
     /// Extracts the embedded plist from a CMS (PKCS#7) signed .mobileprovision.

@@ -327,7 +327,12 @@ final class AppModel {
             return
         }
 
-        // 2. Real re-signing with zsign.
+        // 2. Validate the provisioning profile against the target device.
+        if let problem = provisioningProblem(certificate, device: device) {
+            job.fail(problem); return
+        }
+
+        // 3. Real re-signing with zsign.
         let signedURL: URL
         do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job) }
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
@@ -371,6 +376,9 @@ final class AppModel {
             job.fail("Yerel IPA dosyası bulunamadı.")
             return
         }
+        if let problem = provisioningProblem(certificate, device: device) {
+            job.fail(problem); return
+        }
         // The IPA is already local — no download stage; real sign + install.
         let signedURL: URL
         do { signedURL = try await sign(input, certificate: certificate, job: job) }
@@ -386,6 +394,25 @@ final class AppModel {
             library[idx].signedWithCertificate = certificate.name
             library[idx].localIPAURL = signedURL
         }
+    }
+
+    /// Validates the selected certificate's provisioning profile against the
+    /// target device before signing, turning installd's opaque 0xe8008015
+    /// ("valid provisioning profile not found") into an actionable message.
+    private func provisioningProblem(_ certificate: SigningCertificate, device: Device) -> String? {
+        guard let profileName = certificate.provisionFileName else { return nil }
+        guard let info = CertificateImporter.parseProvisionFile(at: certStore.fileURL(profileName)) else {
+            return nil
+        }
+        if info.provisionedDevices.isEmpty {
+            return "Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın."
+        }
+        let normalize = { (s: String) in s.uppercased().replacingOccurrences(of: "-", with: "") }
+        let allowed = Set(info.provisionedDevices.map(normalize))
+        if !allowed.contains(normalize(device.udid)) {
+            return "Bu profil \(device.name) cihazının UDID'sini içermiyor. Apple Developer hesabında bu UDID'yi profile ekleyip yeniden indirin.\nUDID: \(device.udid)"
+        }
+        return nil
     }
 
     /// Re-signs `ipaURL` off the main actor and returns the signed .ipa URL.

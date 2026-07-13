@@ -253,6 +253,19 @@ final class AppModel {
         certStore.persist(certificates)
     }
 
+    // MARK: - Activity / jobs
+
+    func removeJob(_ job: InstallJob) {
+        jobs.removeAll { $0.id == job.id }
+    }
+
+    /// Removes all finished (done or failed) jobs from the activity list.
+    func clearFinishedJobs() {
+        jobs.removeAll { $0.isFinished }
+    }
+
+    var hasFinishedJobs: Bool { jobs.contains { $0.isFinished } }
+
     // MARK: - Importing local IPAs
 
     /// Imports a user-provided .ipa (not from a source): reads its metadata,

@@ -170,13 +170,14 @@ async fn install(udid: String, ipa_path: String) -> Result<(), String> {
         .to_string();
     let remote = format!("PublicStaging/{file_name}");
 
-    // Upload the IPA into the device's public staging area over AFC.
+    // Upload the IPA into the device's public staging area over AFC. The file
+    // descriptor must be closed explicitly so AFC commits the upload — dropping
+    // it leaves the staged file incomplete and installd rejects it.
     let mut afc = AfcClient::connect(&provider).await.map_err(estr)?;
     let _ = afc.mk_dir("PublicStaging").await; // ignore "already exists"
-    {
-        let mut fd = afc.open(&remote, AfcFopenMode::WrOnly).await.map_err(estr)?;
-        fd.write_entire(&bytes).await.map_err(estr)?;
-    }
+    let mut fd = afc.open(&remote, AfcFopenMode::WrOnly).await.map_err(estr)?;
+    fd.write_entire(&bytes).await.map_err(estr)?;
+    fd.close().await.map_err(estr)?;
 
     // Ask installd to install the staged package.
     let mut inst = InstallationProxyClient::connect(&provider).await.map_err(estr)?;

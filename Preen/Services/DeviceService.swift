@@ -32,7 +32,16 @@ enum DeviceService {
               let dtos = try? JSONDecoder().decode([DeviceDTO].self, from: data) else {
             return []  // an {"error":...} object or malformed payload -> no devices
         }
-        return dtos.map(map)
+        // A device reachable over both USB and Wi-Fi (or advertised on multiple
+        // network paths) can appear more than once — collapse by UDID, preferring
+        // the USB entry, while keeping first-seen order stable.
+        var seen = Set<String>()
+        var result: [Device] = []
+        let usbFirst = dtos.map(map).sorted { ($0.connection == .usb ? 0 : 1) < ($1.connection == .usb ? 0 : 1) }
+        for device in usbFirst where seen.insert(device.udid).inserted {
+            result.append(device)
+        }
+        return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     /// Enables Wi-Fi visibility for a USB-connected device. Blocking; call off main.

@@ -39,6 +39,20 @@ xcodebuild -project Preen.xcodeproj -scheme Preen build
 open Preen.xcodeproj
 ```
 
+## Usage notes
+
+- **First launch:** the app is not notarized, so right-click it in Finder and choose
+  *Open* the first time to get past Gatekeeper.
+- **Signing material:** import an Apple **Development** `.p12` together with a
+  `.mobileprovision` whose device list includes the UDID of the device you are
+  installing onto. Free 7-day certificates work but must be re-signed weekly — the
+  Library shows a reminder before they expire.
+- **Platform match:** iOS apps install on iPhone/iPad, tvOS apps on Apple TV. Installing
+  an iOS app onto an Apple TV is rejected up front (this is the usual cause of
+  "application verification failed").
+- **Wi-Fi:** to reach an iPhone/iPad over the network, connect it via USB once and choose
+  *Enable Wi-Fi connection* from its row; it then stays visible on the same network.
+
 ## Status
 
 Working: AltStore source browsing, IPA download, local IPA import, certificate

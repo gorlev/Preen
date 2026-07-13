@@ -81,6 +81,19 @@ final class AppModel {
         certificates.first { $0.id == defaultCertificateID } ?? certificates.first
     }
 
+    /// A reminder about the default signing certificate's validity, if it is
+    /// expired or expiring soon (e.g. free 7-day certificates), else nil.
+    var certificateWarning: String? {
+        guard let cert = defaultCertificate else { return nil }
+        if cert.isExpired {
+            return "\"\(cert.name)\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın."
+        }
+        if cert.isExpiringSoon {
+            return "\"\(cert.name)\" sertifikası \(cert.daysUntilExpiration) gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın."
+        }
+        return nil
+    }
+
     // MARK: - Source persistence
 
     private static let sourceURLsKey = "preen.sourceURLs"

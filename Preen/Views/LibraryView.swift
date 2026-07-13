@@ -18,23 +18,11 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        Group {
-            if model.library.isEmpty {
-                EmptyStateView(
-                    symbol: "square.stack.3d.up.slash",
-                    title: "Kütüphane boş",
-                    message: "Bir kaynaktan uygulama indir ya da elindeki bir .ipa dosyasını içe aktar.",
-                    actionTitle: "IPA İçe Aktar",
-                    action: { importing = true }
-                )
-            } else {
-                List {
-                    ForEach(filtered) { app in
-                        LibraryRow(app: app) { installTarget = .local(app) }
-                    }
-                }
-                .listStyle(.inset)
+        VStack(spacing: 0) {
+            if let warning = model.certificateWarning {
+                WarningBanner(text: warning)
             }
+            content
         }
         .navigationTitle("Kütüphane")
         .searchable(text: $query, prompt: "Uygulama ara")
@@ -53,6 +41,27 @@ struct LibraryView: View {
             Text(errorText ?? "")
         }
         .sheet(item: $installTarget) { target in InstallSheet(target: target) }
+    }
+
+    @ViewBuilder private var content: some View {
+        Group {
+            if model.library.isEmpty {
+                EmptyStateView(
+                    symbol: "square.stack.3d.up.slash",
+                    title: "Kütüphane boş",
+                    message: "Bir kaynaktan uygulama indir ya da elindeki bir .ipa dosyasını içe aktar.",
+                    actionTitle: "IPA İçe Aktar",
+                    action: { importing = true }
+                )
+            } else {
+                List {
+                    ForEach(filtered) { app in
+                        LibraryRow(app: app) { installTarget = .local(app) }
+                    }
+                }
+                .listStyle(.inset)
+            }
+        }
     }
 
     private func importIPA(_ url: URL) {

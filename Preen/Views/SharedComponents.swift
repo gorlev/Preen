@@ -76,6 +76,24 @@ struct Badge: View {
     }
 }
 
+/// Inline warning banner (e.g. an expiring signing certificate).
+struct WarningBanner: View {
+    let text: String
+    var systemImage: String = "exclamationmark.triangle.fill"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage).foregroundStyle(.orange)
+            Text(text).font(.callout)
+            Spacer()
+        }
+        .padding(10)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+}
+
 /// Consistent empty-state placeholder.
 struct EmptyStateView: View {
     let symbol: String

@@ -19,6 +19,11 @@ targets:
     platform: macOS
     sources:
       - path: Preen
+        # The Rust crate is built by the pre-build script and linked via
+        # OTHER_LDFLAGS; its header is found through HEADER_SEARCH_PATHS. Keep
+        # its sources and build artifacts out of the Xcode target.
+        excludes:
+          - "Vendor/preen-idevice/**"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.preen.Preen
@@ -38,15 +43,32 @@ targets:
         CLANG_WARN_DOCUMENTATION_COMMENTS: NO
         HEADER_SEARCH_PATHS:
           - "$(SRCROOT)/Preen/Vendor/zsign/**"
+          - "$(SRCROOT)/Preen/Vendor/preen-idevice/include"
           - "/opt/homebrew/opt/openssl@3/include"
         LIBRARY_SEARCH_PATHS:
           - "/opt/homebrew/opt/openssl@3/lib"
         OTHER_LDFLAGS:
           - "/opt/homebrew/opt/openssl@3/lib/libcrypto.a"
           - "/opt/homebrew/opt/openssl@3/lib/libssl.a"
+          # Rust device backend (idevice) + the system libs its std/TLS need.
+          - "$(SRCROOT)/Preen/Vendor/preen-idevice/target/release/libpreen_idevice.a"
+          - "-framework"
+          - "Security"
+          - "-framework"
+          - "CoreFoundation"
+          - "-framework"
+          - "SystemConfiguration"
+          - "-lresolv"
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/../Frameworks"
+    preBuildScripts:
+      - name: Build Rust idevice backend
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          cd "$SRCROOT/Preen/Vendor/preen-idevice"
+          cargo build --release
     info:
       path: Preen/Resources/Info.plist
       properties:

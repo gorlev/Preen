@@ -61,6 +61,8 @@ final class AppModel {
     var isRefreshing = false
     /// User-facing message for the most recent source failure, if any.
     var lastSourceError: String?
+    /// True while scanning for connected devices.
+    var isScanningDevices = false
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
@@ -162,6 +164,15 @@ final class AppModel {
         persistedURLStrings.removeAll { $0 == source.sourceURL.absoluteString }
     }
 
+    // MARK: - Devices
+
+    /// Rescans for connected devices via the idevice backend.
+    func refreshDevices() async {
+        isScanningDevices = true
+        defer { isScanningDevices = false }
+        devices = await Task.detached { DeviceService.listDevices() }.value
+    }
+
     // MARK: - Certificates
 
     /// Parses a user-provided .p12 (+ optional .mobileprovision), persists the
@@ -260,12 +271,12 @@ final class AppModel {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
         Task { await run(job, app: app, version: version,
-                         certificate: certificate, sourceName: sourceName) }
+                         certificate: certificate, device: device, sourceName: sourceName) }
         return job
     }
 
     private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
-                     certificate: SigningCertificate, sourceName: String?) async {
+                     certificate: SigningCertificate, device: Device, sourceName: String?) async {
         // 1. Real download (0 -> 0.4 of the overall bar).
         job.stage = .downloading
         job.message = InstallJob.Stage.downloading.label
@@ -285,8 +296,9 @@ final class AppModel {
         do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job) }
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
-        // 3. Installation (simulated until Faz 5).
-        await simulateInstall(job)
+        // 3. Real installation onto the device via the idevice backend.
+        do { try await installToDevice(job, udid: device.udid, ipaURL: signedURL) }
+        catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -313,12 +325,12 @@ final class AppModel {
                            device: Device) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
-        Task { await runLocal(job, appID: app.id, certificate: certificate) }
+        Task { await runLocal(job, appID: app.id, certificate: certificate, device: device) }
         return job
     }
 
     private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
-                          certificate: SigningCertificate) async {
+                          certificate: SigningCertificate, device: Device) async {
         guard let input = library.first(where: { $0.id == appID })?.localIPAURL else {
             job.fail("Yerel IPA dosyası bulunamadı.")
             return
@@ -328,7 +340,8 @@ final class AppModel {
         do { signedURL = try await sign(input, certificate: certificate, job: job) }
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
-        await simulateInstall(job)
+        do { try await installToDevice(job, udid: device.udid, ipaURL: signedURL) }
+        catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -357,23 +370,24 @@ final class AppModel {
         return output
     }
 
-    /// Simulated installation stage (real device install lands in Faz 5).
-    private func simulateInstall(_ job: InstallJob) async {
+    /// Uploads and installs the signed IPA onto the device via the idevice backend.
+    private func installToDevice(_ job: InstallJob, udid: String, ipaURL: URL) async throws {
         job.stage = .installing
         job.message = InstallJob.Stage.installing.label
-        job.progress = max(job.progress, 0.7)
-        while job.progress < 1.0 {
-            try? await Task.sleep(nanoseconds: 90_000_000)
-            job.progress = min(1.0, job.progress + 0.06)
-        }
+        job.progress = max(job.progress, 0.75)
+        let path = ipaURL.path
+        try await Task.detached(priority: .userInitiated) {
+            try DeviceService.install(udid: udid, ipaPath: path)
+        }.value
+        job.progress = 1.0
     }
 }
 
 extension AppModel {
-    /// The running app: real sources (seeded on first launch) and real,
-    /// persisted certificates. Devices remain mocked until Faz 5.
+    /// The running app: real sources (seeded on first launch), real persisted
+    /// certificates, and real devices discovered via the idevice backend.
     static func live() -> AppModel {
         AppModel(sources: [], library: [],
-                 certificates: CertificateStore().load(), devices: MockData.devices)
+                 certificates: CertificateStore().load(), devices: [])
     }
 }

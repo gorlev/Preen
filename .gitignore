@@ -2,6 +2,9 @@
 .vscode/
 .idea/
 
+# Rust build artifacts (Cargo.lock is kept for reproducible builds)
+Preen/Vendor/preen-idevice/target/
+
 # Xcode / build
 Preen.xcodeproj/
 build/

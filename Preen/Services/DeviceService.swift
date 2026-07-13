@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+enum DeviceServiceError: LocalizedError {
+    case backend(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .backend(let m): return m
+        }
+    }
+}
+
+/// Swift front-end for the Rust `idevice` backend (via the C FFI): enumerate
+/// connected devices and install a signed .ipa.
+enum DeviceService {
+
+    private struct DeviceDTO: Decodable {
+        var udid: String
+        var connection: String
+        var name: String
+        var productType: String
+        var productVersion: String
+    }
+
+    /// Enumerates connected USB/network devices. Blocking; call off the main actor.
+    static func listDevices() -> [Device] {
+        guard let raw = preen_idevice_list_json() else { return [] }
+        defer { preen_string_free(raw) }
+        let json = String(cString: raw)
+        guard let data = json.data(using: .utf8),
+              let dtos = try? JSONDecoder().decode([DeviceDTO].self, from: data) else {
+            return []  // an {"error":...} object or malformed payload -> no devices
+        }
+        return dtos.map(map)
+    }
+
+    /// Installs the signed .ipa onto the device. Blocking; call off the main actor.
+    static func install(udid: String, ipaPath: String) throws {
+        guard let raw = preen_idevice_install(udid, ipaPath) else {
+            throw DeviceServiceError.backend("Cihaz backend'i yanıt vermedi.")
+        }
+        defer { preen_string_free(raw) }
+        let response = String(cString: raw)
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? "Kurulum başarısız oldu.")
+    }
+
+    private static func map(_ dto: DeviceDTO) -> Device {
+        let kind: Device.Kind
+        if dto.productType.hasPrefix("iPad") { kind = .ipad }
+        else if dto.productType.hasPrefix("AppleTV") { kind = .appletv }
+        else { kind = .iphone }
+
+        return Device(
+            name: dto.name,
+            kind: kind,
+            osVersion: dto.productVersion,
+            udid: dto.udid,
+            connection: dto.connection == "usb" ? .usb : .wireless,
+            isPaired: true,
+            isConnected: true
+        )
+    }
+
+    private static func errorMessage(from response: String) -> String? {
+        guard let data = response.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        return obj["error"] as? String
+    }
+}

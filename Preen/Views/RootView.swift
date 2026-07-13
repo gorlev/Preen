@@ -57,7 +57,10 @@ struct RootView: View {
                 }
             }
         }
-        .task { await model.bootstrapSources() }
+        .task {
+            await model.bootstrapSources()
+            await model.refreshDevices()
+        }
     }
 }
 

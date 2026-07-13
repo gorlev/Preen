@@ -10,10 +10,10 @@ struct DevicesView: View {
             if model.devices.isEmpty {
                 EmptyStateView(
                     symbol: "iphone.slash",
-                    title: "Cihaz bulunamadı",
-                    message: "USB ile bir iPhone/iPad bağla veya bir Apple TV'yi kablosuz eşleştir.",
-                    actionTitle: "Apple TV Eşleştir",
-                    action: { showPairing = true }
+                    title: model.isScanningDevices ? "Cihazlar aranıyor…" : "Cihaz bulunamadı",
+                    message: "USB ile bir iPhone/iPad bağla veya bir Apple TV'yi kablosuz eşleştir, sonra yeniden tara.",
+                    actionTitle: "Yeniden Tara",
+                    action: { Task { await model.refreshDevices() } }
                 )
             } else {
                 List {
@@ -27,7 +27,18 @@ struct DevicesView: View {
         .navigationTitle("Cihazlar")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button("Yeniden Tara", systemImage: "arrow.clockwise") {
+                    Task { await model.refreshDevices() }
+                }
+                .disabled(model.isScanningDevices)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("Apple TV Eşleştir", systemImage: "wifi") { showPairing = true }
+            }
+        }
+        .overlay(alignment: .top) {
+            if model.isScanningDevices {
+                ProgressView().controlSize(.small).padding(6)
             }
         }
         .sheet(isPresented: $showPairing) { PairAppleTVSheet() }

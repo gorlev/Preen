@@ -166,11 +166,13 @@ final class AppModel {
 
     // MARK: - Devices
 
-    /// Rescans for connected devices via the idevice backend.
-    func refreshDevices() async {
-        isScanningDevices = true
-        defer { isScanningDevices = false }
-        devices = await Task.detached { DeviceService.listDevices() }.value
+    /// Rescans for connected devices via the idevice backend. Pass
+    /// `showIndicator: false` for quiet background polling.
+    func refreshDevices(showIndicator: Bool = true) async {
+        if showIndicator { isScanningDevices = true }
+        defer { if showIndicator { isScanningDevices = false } }
+        let found = await Task.detached { DeviceService.listDevices() }.value
+        if found != devices { devices = found }
     }
 
     // MARK: - Certificates

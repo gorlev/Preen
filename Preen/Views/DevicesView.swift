@@ -41,6 +41,14 @@ struct DevicesView: View {
                 ProgressView().controlSize(.small).padding(6)
             }
         }
+        .task {
+            // Live-refresh while the Devices view is visible so plugging in or
+            // unplugging a device is reflected without a manual rescan.
+            while !Task.isCancelled {
+                await model.refreshDevices(showIndicator: false)
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
         .sheet(isPresented: $showPairing) { PairAppleTVSheet() }
     }
 }
@@ -77,24 +85,64 @@ struct DeviceRow: View {
     }
 }
 
-/// Wireless pairing flow scaffold for tvOS (mDNS discovery lands in Faz 6).
+/// Wireless (tvOS) pairing helper: shows Apple TVs already visible on the
+/// network and explains how to make a new one appear.
 struct PairAppleTVSheet: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
+    private var networkDevices: [Device] {
+        model.devices.filter { $0.connection == .wireless }
+    }
+
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "appletv.fill").font(.system(size: 44)).foregroundStyle(Color.accentColor)
-            Text("Apple TV Eşleştir").font(.headline)
-            Text("Apple TV'nde Ayarlar › Uzaktan Kumandalar ve Cihazlar › Uzaktan Kumanda Uygulaması ve Cihazlar menüsünü aç. Aynı ağdaki cihazlar burada listelenecek.")
-                .font(.callout).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
-            ProgressView().controlSize(.small)
-            Text("Cihazlar aranıyor… (Faz 6'da etkinleşecek)")
-                .font(.caption).foregroundStyle(.tertiary)
-            Button("Kapat") { dismiss() }.keyboardShortcut(.cancelAction)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                Image(systemName: "appletv.fill").font(.title2).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading) {
+                    Text("Apple TV Eşleştir").font(.headline)
+                    Text("Aynı Wi-Fi ağındaki, eşleştirilmiş cihazlar otomatik görünür.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
+            if networkDevices.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Apple TV'de: Ayarlar › Genel › AirPlay ve HomeKit › \"Uygulamalar ve Cihazlar\" bölümünden Mac'ini eşleştir.",
+                          systemImage: "1.circle.fill")
+                    Label("Mac ve Apple TV aynı ağda olmalı.", systemImage: "2.circle.fill")
+                    Label("Eşleştikten sonra cihaz burada ve Cihazlar listesinde görünür.",
+                          systemImage: "3.circle.fill")
+                }
+                .font(.callout)
+                .padding(12)
+                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+            } else {
+                Text("Ağda görünen cihazlar").font(.caption).foregroundStyle(.secondary)
+                ForEach(networkDevices) { device in
+                    HStack(spacing: 10) {
+                        Image(systemName: device.kind.symbol).foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(device.name).fontWeight(.medium)
+                            Text("\(device.kind.osName) \(device.osVersion)")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Badge(text: "Hazır", systemImage: "checkmark.circle.fill", color: .green)
+                    }
+                    .padding(10)
+                    .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+
+            HStack {
+                if model.isScanningDevices { ProgressView().controlSize(.small) }
+                Spacer()
+                Button("Yeniden Tara") { Task { await model.refreshDevices() } }
+                Button("Kapat") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
         }
-        .padding(30)
-        .frame(width: 440)
+        .padding(24)
+        .frame(width: 460)
     }
 }

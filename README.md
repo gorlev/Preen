@@ -25,6 +25,8 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 - OpenSSL 3 (`brew install openssl@3`) — the bundled zsign signer links against it
   statically. Build settings expect the Homebrew prefix `/opt/homebrew/opt/openssl@3`
   (Apple Silicon).
+- Rust toolchain (`brew install rust`) — the device backend (`Preen/Vendor/preen-idevice`)
+  is a Rust staticlib built by a pre-build script via `cargo`.
 
 ## Building
 
@@ -39,14 +41,18 @@ open Preen.xcodeproj
 
 ## Status
 
-Early development. The UI shell and app model are in place; source parsing,
-certificate handling, signing (zsign) and device installation (idevice) are
-landing incrementally.
+Working: AltStore source browsing, IPA download, local IPA import, certificate
+import/parsing, real code signing (zsign), and device detection over usbmuxd.
+Device installation (AFC + installation_proxy) is wired and needs a paired
+device to exercise end-to-end.
 
 ## Third-party
 
 - [zsign](https://github.com/zhlynn/zsign) (MIT) — vendored under `Preen/Vendor/zsign`
   and used for code signing. Its license is kept alongside the sources.
+- [idevice](https://github.com/jkcoxson/idevice) — wrapped by the Rust crate under
+  `Preen/Vendor/preen-idevice` for device communication (usbmuxd, lockdown, AFC,
+  installation_proxy).
 
 ## License
 

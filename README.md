@@ -22,6 +22,9 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 - macOS 14 (Sonoma) or later
 - Xcode 15 or later
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+- OpenSSL 3 (`brew install openssl@3`) — the bundled zsign signer links against it
+  statically. Build settings expect the Homebrew prefix `/opt/homebrew/opt/openssl@3`
+  (Apple Silicon).
 
 ## Building
 
@@ -39,6 +42,11 @@ open Preen.xcodeproj
 Early development. The UI shell and app model are in place; source parsing,
 certificate handling, signing (zsign) and device installation (idevice) are
 landing incrementally.
+
+## Third-party
+
+- [zsign](https://github.com/zhlynn/zsign) (MIT) — vendored under `Preen/Vendor/zsign`
+  and used for code signing. Its license is kept alongside the sources.
 
 ## License
 

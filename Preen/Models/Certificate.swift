@@ -3,7 +3,7 @@ import Foundation
 
 /// A signing identity imported by the user: a .p12 key/cert pair plus a
 /// .mobileprovision provisioning profile.
-struct SigningCertificate: Identifiable, Hashable, Codable {
+struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
     let id: UUID
     var name: String
     var teamName: String

@@ -270,8 +270,9 @@ final class AppModel {
         job.stage = .downloading
         job.message = InstallJob.Stage.downloading.label
         let fileName = "\(app.bundleIdentifier)-\(version.version).ipa"
+        let downloadedURL: URL
         do {
-            _ = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
+            downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
                 Task { @MainActor in job.progress = fraction * 0.4 }
             }
         } catch {
@@ -279,7 +280,13 @@ final class AppModel {
             return
         }
 
-        await simulateSignAndInstall(job)
+        // 2. Real re-signing with zsign.
+        let signedURL: URL
+        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job) }
+        catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
+
+        // 3. Installation (simulated until Faz 5).
+        await simulateInstall(job)
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -294,7 +301,8 @@ final class AppModel {
             sizeBytes: version.sizeBytes,
             state: .installed,
             signedWithCertificate: certificate.name,
-            sourceName: sourceName
+            sourceName: sourceName,
+            localIPAURL: signedURL
         ), at: 0)
     }
 
@@ -311,28 +319,52 @@ final class AppModel {
 
     private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
                           certificate: SigningCertificate) async {
-        // The IPA is already local — no download stage; sign + install only.
-        await simulateSignAndInstall(job, from: 0)
+        guard let input = library.first(where: { $0.id == appID })?.localIPAURL else {
+            job.fail("Yerel IPA dosyası bulunamadı.")
+            return
+        }
+        // The IPA is already local — no download stage; real sign + install.
+        let signedURL: URL
+        do { signedURL = try await sign(input, certificate: certificate, job: job) }
+        catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
+
+        await simulateInstall(job)
         job.stage = .done
         job.message = "Tamamlandı"
 
         if let idx = library.firstIndex(where: { $0.id == appID }) {
             library[idx].state = .installed
             library[idx].signedWithCertificate = certificate.name
+            library[idx].localIPAURL = signedURL
         }
     }
 
-    /// Drives the (still simulated) signing + installation stages of a job,
-    /// starting from `start` on the overall 0...1 progress bar.
-    private func simulateSignAndInstall(_ job: InstallJob, from start: Double = 0.4) async {
-        job.progress = max(job.progress, start)
-        for (stage, target) in [(InstallJob.Stage.signing, 0.7), (.installing, 1.0)] {
-            job.stage = stage
-            job.message = stage.label
-            while job.progress < target {
-                try? await Task.sleep(nanoseconds: 90_000_000)
-                job.progress = min(target, job.progress + 0.06)
-            }
+    /// Re-signs `ipaURL` off the main actor and returns the signed .ipa URL.
+    private func sign(_ ipaURL: URL, certificate: SigningCertificate,
+                      job: InstallJob) async throws -> URL {
+        job.stage = .signing
+        job.message = InstallJob.Stage.signing.label
+        job.progress = max(job.progress, 0.45)
+
+        let output = ipaURL.deletingPathExtension()
+            .appendingPathExtension("signed").appendingPathExtension("ipa")
+        let store = certStore
+        try await Task.detached(priority: .userInitiated) {
+            try Signer.sign(ipaURL: ipaURL, outputURL: output,
+                            certificate: certificate, store: store)
+        }.value
+        job.progress = max(job.progress, 0.7)
+        return output
+    }
+
+    /// Simulated installation stage (real device install lands in Faz 5).
+    private func simulateInstall(_ job: InstallJob) async {
+        job.stage = .installing
+        job.message = InstallJob.Stage.installing.label
+        job.progress = max(job.progress, 0.7)
+        while job.progress < 1.0 {
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            job.progress = min(1.0, job.progress + 0.06)
         }
     }
 }

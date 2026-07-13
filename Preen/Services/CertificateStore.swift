@@ -4,7 +4,7 @@ import Foundation
 /// Persists imported signing certificates: metadata as JSON, the p12 and
 /// provisioning files on disk (for signing in Faz 4), and the p12 password in
 /// the Keychain.
-struct CertificateStore {
+struct CertificateStore: Sendable {
     private var directory: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Preen/Certificates", isDirectory: true)

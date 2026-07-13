@@ -67,6 +67,7 @@ struct InstallSheet: View {
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
+    @State private var removeExisting = false
 
     private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
@@ -143,6 +144,13 @@ struct InstallSheet: View {
                         }
                     }
                 }
+
+                Section {
+                    Toggle("Kurulumdan önce mevcut sürümü kaldır", isOn: $removeExisting)
+                } footer: {
+                    Text("Cihazda farklı bir imzayla kurulmuş aynı uygulama varsa, kimlik uyuşmazlığı hatasını önler. Uygulamanın verileri silinir.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             .formStyle(.grouped)
 
@@ -178,11 +186,12 @@ struct InstallSheet: View {
         switch target {
         case .store(let app, let sourceName):
             if let v = selectedVersion {
-                model.signAndInstall(app, version: v, certificate: cert,
-                                     device: device, sourceName: sourceName)
+                model.signAndInstall(app, version: v, certificate: cert, device: device,
+                                     sourceName: sourceName, removeExisting: removeExisting)
             }
         case .local(let app):
-            model.installLibraryApp(app, certificate: cert, device: device)
+            model.installLibraryApp(app, certificate: cert, device: device,
+                                    removeExisting: removeExisting)
         }
         dismiss()
     }

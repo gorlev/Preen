@@ -115,6 +115,26 @@ async fn enable_wifi(udid: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Uninstalls the app with `bundle_id` from the device with `udid`.
+#[no_mangle]
+pub extern "C" fn preen_idevice_uninstall(udid: *const c_char, bundle_id: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    let bundle_id = from_c(bundle_id);
+    match runtime().block_on(uninstall(udid, bundle_id)) {
+        Ok(()) => into_c("{\"ok\":true}".to_string()),
+        Err(e) => into_c(err_json(&e)),
+    }
+}
+
+async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
+    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
+    let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
+    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
+    let mut inst = InstallationProxyClient::connect(&provider).await.map_err(estr)?;
+    inst.uninstall(bundle_id, None).await.map_err(estr)?;
+    Ok(())
+}
+
 async fn list_devices() -> Result<String, String> {
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     let devices = usbmuxd.get_devices().await.map_err(estr)?;

@@ -18,6 +18,10 @@ char *preen_idevice_install(const char *udid, const char *ipa_path);
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_enable_wifi(const char *udid);
 
+// Uninstalls the app with bundle_id from the device with udid.
+// Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
+char *preen_idevice_uninstall(const char *udid, const char *bundle_id);
+
 // Frees a string returned by this library.
 void preen_string_free(char *ptr);
 

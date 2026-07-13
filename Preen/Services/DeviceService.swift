@@ -58,6 +58,17 @@ enum DeviceService {
             ?? "Wi-Fi bağlantısı etkinleştirilemedi.")
     }
 
+    /// Uninstalls an app by bundle id. Blocking; call off the main actor.
+    static func uninstall(udid: String, bundleId: String) throws {
+        guard let raw = preen_idevice_uninstall(udid, bundleId) else {
+            throw DeviceServiceError.backend("Cihaz backend'i yanıt vermedi.")
+        }
+        defer { preen_string_free(raw) }
+        let response = String(cString: raw)
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response) ?? "Kaldırma başarısız oldu.")
+    }
+
     /// Installs the signed .ipa onto the device. Blocking; call off the main actor.
     static func install(udid: String, ipaPath: String) throws {
         guard let raw = preen_idevice_install(udid, ipaPath) else {

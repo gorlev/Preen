@@ -303,16 +303,17 @@ final class AppModel {
     @discardableResult
     func signAndInstall(_ app: StoreApp, version: AppVersion,
                         certificate: SigningCertificate, device: Device,
-                        sourceName: String? = nil) -> InstallJob {
+                        sourceName: String? = nil, removeExisting: Bool = false) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
-        Task { await run(job, app: app, version: version,
-                         certificate: certificate, device: device, sourceName: sourceName) }
+        Task { await run(job, app: app, version: version, certificate: certificate,
+                         device: device, sourceName: sourceName, removeExisting: removeExisting) }
         return job
     }
 
     private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
-                     certificate: SigningCertificate, device: Device, sourceName: String?) async {
+                     certificate: SigningCertificate, device: Device, sourceName: String?,
+                     removeExisting: Bool) async {
         // 1. Real download (0 -> 0.4 of the overall bar).
         job.stage = .downloading
         job.message = InstallJob.Stage.downloading.label
@@ -338,8 +339,10 @@ final class AppModel {
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
         // 3. Real installation onto the device via the idevice backend.
-        do { try await installToDevice(job, device: device, ipaURL: signedURL) }
-        catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
+        do {
+            try await installToDevice(job, device: device, ipaURL: signedURL,
+                                      bundleID: app.bundleIdentifier, removeExisting: removeExisting)
+        } catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -363,16 +366,19 @@ final class AppModel {
 
     @discardableResult
     func installLibraryApp(_ app: LibraryApp, certificate: SigningCertificate,
-                           device: Device) -> InstallJob {
+                           device: Device, removeExisting: Bool = false) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
-        Task { await runLocal(job, appID: app.id, certificate: certificate, device: device) }
+        Task { await runLocal(job, appID: app.id, certificate: certificate,
+                              device: device, removeExisting: removeExisting) }
         return job
     }
 
     private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
-                          certificate: SigningCertificate, device: Device) async {
-        guard let input = library.first(where: { $0.id == appID })?.localIPAURL else {
+                          certificate: SigningCertificate, device: Device,
+                          removeExisting: Bool) async {
+        guard let libApp = library.first(where: { $0.id == appID }),
+              let input = libApp.localIPAURL else {
             job.fail("Yerel IPA dosyası bulunamadı.")
             return
         }
@@ -384,8 +390,10 @@ final class AppModel {
         do { signedURL = try await sign(input, certificate: certificate, job: job) }
         catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
 
-        do { try await installToDevice(job, device: device, ipaURL: signedURL) }
-        catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
+        do {
+            try await installToDevice(job, device: device, ipaURL: signedURL,
+                                      bundleID: libApp.bundleIdentifier, removeExisting: removeExisting)
+        } catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
         job.stage = .done
         job.message = "Tamamlandı"
 
@@ -434,7 +442,8 @@ final class AppModel {
     }
 
     /// Uploads and installs the signed IPA onto the device via the idevice backend.
-    private func installToDevice(_ job: InstallJob, device: Device, ipaURL: URL) async throws {
+    private func installToDevice(_ job: InstallJob, device: Device, ipaURL: URL,
+                                bundleID: String, removeExisting: Bool) async throws {
         // Guard against a platform mismatch (e.g. an iOS app onto an Apple TV) —
         // the most common cause of "application verification failed".
         if let meta = try? await Task.detached(priority: .utility, operation: {
@@ -443,11 +452,24 @@ final class AppModel {
             throw DeviceServiceError.backend(message)
         }
 
+        let udid = device.udid
+
+        // Optionally remove any existing install first. This resolves upgrade
+        // conflicts (e.g. MismatchedApplicationIdentifierEntitlement) when the
+        // installed copy was signed with a different identity. Best-effort: an
+        // absent app is fine.
+        if removeExisting {
+            job.stage = .installing
+            job.message = "Mevcut sürüm kaldırılıyor"
+            _ = try? await Task.detached(priority: .userInitiated) {
+                try DeviceService.uninstall(udid: udid, bundleId: bundleID)
+            }.value
+        }
+
         job.stage = .installing
         job.message = InstallJob.Stage.installing.label
         job.progress = max(job.progress, 0.75)
         let path = ipaURL.path
-        let udid = device.udid
         try await Task.detached(priority: .userInitiated) {
             try DeviceService.install(udid: udid, ipaPath: path)
         }.value

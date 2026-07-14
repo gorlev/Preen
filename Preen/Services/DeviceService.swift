@@ -15,6 +15,18 @@ enum DeviceServiceError: LocalizedError {
 /// connected devices and install a signed .ipa.
 enum DeviceService {
 
+    /// Serializes all calls into the Rust backend. Each FFI entry point spins up
+    /// its own tokio runtime and usbmuxd connection; letting a long install run
+    /// concurrently with background device polling could crash the backend, so
+    /// every call is funnelled through this lock.
+    private static let ffiLock = NSLock()
+
+    private static func withBackend<T>(_ body: () -> T) -> T {
+        ffiLock.lock()
+        defer { ffiLock.unlock() }
+        return body()
+    }
+
     private struct DeviceDTO: Decodable {
         var udid: String
         var connection: String
@@ -23,12 +35,19 @@ enum DeviceService {
         var productVersion: String
     }
 
+    /// Runs an FFI call under the serialization lock and returns its (freed) string.
+    private static func callBackend(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
+        withBackend {
+            guard let raw = ffi() else { return nil }
+            defer { preen_string_free(raw) }
+            return String(cString: raw)
+        }
+    }
+
     /// Enumerates connected USB/network devices. Blocking; call off the main actor.
     static func listDevices() -> [Device] {
-        guard let raw = preen_idevice_list_json() else { return [] }
-        defer { preen_string_free(raw) }
-        let json = String(cString: raw)
-        guard let data = json.data(using: .utf8),
+        guard let json = callBackend({ preen_idevice_list_json() }),
+              let data = json.data(using: .utf8),
               let dtos = try? JSONDecoder().decode([DeviceDTO].self, from: data) else {
             return []  // an {"error":...} object or malformed payload -> no devices
         }
@@ -48,11 +67,9 @@ enum DeviceService {
 
     /// Enables Wi-Fi visibility for a USB-connected device. Blocking; call off main.
     static func enableWifi(udid: String) throws {
-        guard let raw = preen_idevice_enable_wifi(udid) else {
+        guard let response = callBackend({ preen_idevice_enable_wifi(udid) }) else {
             throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
         }
-        defer { preen_string_free(raw) }
-        let response = String(cString: raw)
         if response.contains("\"ok\":true") { return }
         throw DeviceServiceError.backend(errorMessage(from: response)
             ?? String(localized: "Wi-Fi bağlantısı etkinleştirilemedi."))
@@ -60,22 +77,18 @@ enum DeviceService {
 
     /// Uninstalls an app by bundle id. Blocking; call off the main actor.
     static func uninstall(udid: String, bundleId: String) throws {
-        guard let raw = preen_idevice_uninstall(udid, bundleId) else {
+        guard let response = callBackend({ preen_idevice_uninstall(udid, bundleId) }) else {
             throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
         }
-        defer { preen_string_free(raw) }
-        let response = String(cString: raw)
         if response.contains("\"ok\":true") { return }
         throw DeviceServiceError.backend(errorMessage(from: response) ?? String(localized: "Kaldırma başarısız oldu."))
     }
 
     /// Installs the signed .ipa onto the device. Blocking; call off the main actor.
     static func install(udid: String, ipaPath: String) throws {
-        guard let raw = preen_idevice_install(udid, ipaPath) else {
+        guard let response = callBackend({ preen_idevice_install(udid, ipaPath) }) else {
             throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
         }
-        defer { preen_string_free(raw) }
-        let response = String(cString: raw)
         if response.contains("\"ok\":true") { return }
         throw DeviceServiceError.backend(errorMessage(from: response)
             ?? String(localized: "Kurulum başarısız oldu."))

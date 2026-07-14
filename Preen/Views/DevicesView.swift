@@ -59,9 +59,12 @@ struct DevicesView: View {
         }
         .task {
             // Live-refresh while the Devices view is visible so plugging in or
-            // unplugging a device is reflected without a manual rescan.
+            // unplugging a device is reflected without a manual rescan. Pause while
+            // an install is running to avoid concurrent backend calls.
             while !Task.isCancelled {
-                await model.refreshDevices(showIndicator: false)
+                if !model.jobs.contains(where: { !$0.isFinished }) {
+                    await model.refreshDevices(showIndicator: false)
+                }
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
             }
         }

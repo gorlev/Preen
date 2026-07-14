@@ -569,6 +569,14 @@ bool ZArchO::Sign(ZSignAsset* pSignAsset,
 					const string& strInfoSHA256, 
 					const string& strCodeResourcesData)
 {
+	if (MH_OBJECT == m_uFileType) {
+		// Relocatable object files (e.g. Python's config-*/python.o) can't hold a
+		// code signature; Apple's codesign skips them too. Leave unsigned and
+		// continue instead of failing the whole bundle.
+		ZLog::WarnV(">>> Skipping object file (not signable): MH_OBJECT\n");
+		return true;
+	}
+
 	if (NULL == m_pSignBase) {
 		m_bEnoughSpace = false;
 		ZLog::Warn(">>> Can't find CodeSignature segment!\n");

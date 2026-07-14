@@ -19,9 +19,9 @@ enum IPAError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notReadable: return "IPA dosyası okunamadı."
-        case .noAppBundle: return "IPA içinde bir uygulama paketi (Payload/*.app) bulunamadı."
-        case .missingBundleIdentifier: return "Info.plist içinde bundle identifier yok."
+        case .notReadable: return String(localized: "IPA dosyası okunamadı.")
+        case .noAppBundle: return String(localized: "IPA içinde bir uygulama paketi (Payload/*.app) bulunamadı.")
+        case .missingBundleIdentifier: return String(localized: "Info.plist içinde bundle identifier yok.")
         }
     }
 }

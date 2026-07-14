@@ -25,9 +25,9 @@ struct LibraryApp: Identifiable, Hashable {
 
         var label: String {
             switch self {
-            case .downloaded: return "İndirildi"
-            case .signed: return "İmzalandı"
-            case .installed: return "Kuruldu"
+            case .downloaded: return String(localized: "İndirildi")
+            case .signed: return String(localized: "İmzalandı")
+            case .installed: return String(localized: "Kuruldu")
             }
         }
 

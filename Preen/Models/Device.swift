@@ -43,7 +43,7 @@ struct Device: Identifiable, Hashable {
     enum Connection: String {
         case usb, wireless
 
-        var label: String { self == .usb ? "USB" : "Kablosuz" }
+        var label: String { self == .usb ? "USB" : String(localized: "Kablosuz") }
         var symbol: String { self == .usb ? "cable.connector" : "wifi" }
     }
 

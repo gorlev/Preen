@@ -10,7 +10,7 @@ struct DevicesView: View {
         Task {
             do {
                 try await model.enableWifi(device)
-                wifiMessage = "\(device.name) için Wi-Fi bağlantısı etkinleştirildi. USB'yi çıkardıktan sonra aynı ağda görünecektir."
+                wifiMessage = String(localized: "\(device.name) için Wi-Fi bağlantısı etkinleştirildi. USB'yi çıkardıktan sonra aynı ağda görünecektir.")
             } catch {
                 wifiMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

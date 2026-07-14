@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Turkish is the development/base language: the string keys are already Turkish,
+   so this table is intentionally empty and keys fall back to themselves. */

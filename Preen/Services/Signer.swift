@@ -6,7 +6,7 @@ enum SignerError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingMaterial: return "Sertifikaya ait .p12 dosyası bulunamadı."
+        case .missingMaterial: return String(localized: "Sertifikaya ait .p12 dosyası bulunamadı.")
         }
     }
 }

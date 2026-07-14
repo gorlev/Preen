@@ -10,10 +10,10 @@ enum CertificateImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .badPassword: return "p12 parolası hatalı."
-        case .invalidP12: return "Geçersiz veya okunamayan .p12 dosyası."
-        case .invalidProfile: return "Geçersiz .mobileprovision dosyası."
-        case .profileMismatch: return "Profil bu sertifikayla eşleşmiyor gibi görünüyor."
+        case .badPassword: return String(localized: "p12 parolası hatalı.")
+        case .invalidP12: return String(localized: "Geçersiz veya okunamayan .p12 dosyası.")
+        case .invalidProfile: return String(localized: "Geçersiz .mobileprovision dosyası.")
+        case .profileMismatch: return String(localized: "Profil bu sertifikayla eşleşmiyor gibi görünüyor.")
         }
     }
 }

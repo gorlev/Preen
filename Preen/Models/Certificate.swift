@@ -23,7 +23,7 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
 
         var label: String {
             switch self {
-            case .development: return "Development"
+            case .development: return "Development"  // proper nouns; same in all languages
             case .distribution: return "Distribution"
             case .adhoc: return "Ad Hoc"
             }

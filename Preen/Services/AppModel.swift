@@ -20,12 +20,12 @@ final class InstallJob: Identifiable {
 
         var label: String {
             switch self {
-            case .queued: return "Sırada"
-            case .downloading: return "İndiriliyor"
-            case .signing: return "İmzalanıyor"
-            case .installing: return "Kuruluyor"
-            case .done: return "Tamamlandı"
-            case .failed: return "Başarısız"
+            case .queued: return String(localized: "Sırada")
+            case .downloading: return String(localized: "İndiriliyor")
+            case .signing: return String(localized: "İmzalanıyor")
+            case .installing: return String(localized: "Kuruluyor")
+            case .done: return String(localized: "Tamamlandı")
+            case .failed: return String(localized: "Başarısız")
             }
         }
     }
@@ -86,10 +86,10 @@ final class AppModel {
     var certificateWarning: String? {
         guard let cert = defaultCertificate else { return nil }
         if cert.isExpired {
-            return "\"\(cert.name)\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın."
+            return String(localized: "\"\(cert.name)\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın.")
         }
         if cert.isExpiringSoon {
-            return "\"\(cert.name)\" sertifikası \(cert.daysUntilExpiration) gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın."
+            return String(localized: "\"\(cert.name)\" sertifikası \(cert.daysUntilExpiration) gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın.")
         }
         return nil
     }
@@ -287,7 +287,7 @@ final class AppModel {
             name: meta.name,
             bundleIdentifier: meta.bundleIdentifier,
             version: meta.version,
-            developerName: "İçe aktarılan IPA",
+            developerName: String(localized: "İçe aktarılan IPA"),
             iconSymbol: "app.gift.fill",
             tintHex: "8E8E93",
             sizeBytes: size,
@@ -324,7 +324,7 @@ final class AppModel {
                 Task { @MainActor in job.progress = fraction * 0.4 }
             }
         } catch {
-            job.fail("İndirme başarısız: \(error.localizedDescription)")
+            job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
             return
         }
 
@@ -336,15 +336,15 @@ final class AppModel {
         // 3. Real re-signing with zsign.
         let signedURL: URL
         do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job) }
-        catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
+        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
 
         // 3. Real installation onto the device via the idevice backend.
         do {
             try await installToDevice(job, device: device, ipaURL: signedURL,
                                       bundleID: app.bundleIdentifier, removeExisting: removeExisting)
-        } catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
+        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
         job.stage = .done
-        job.message = "Tamamlandı"
+        job.message = String(localized: "Tamamlandı")
 
         library.insert(LibraryApp(
             name: app.name,
@@ -379,7 +379,7 @@ final class AppModel {
                           removeExisting: Bool) async {
         guard let libApp = library.first(where: { $0.id == appID }),
               let input = libApp.localIPAURL else {
-            job.fail("Yerel IPA dosyası bulunamadı.")
+            job.fail(String(localized: "Yerel IPA dosyası bulunamadı."))
             return
         }
         if let problem = provisioningProblem(certificate, device: device) {
@@ -388,14 +388,14 @@ final class AppModel {
         // The IPA is already local — no download stage; real sign + install.
         let signedURL: URL
         do { signedURL = try await sign(input, certificate: certificate, job: job) }
-        catch { job.fail("İmzalama başarısız: \(error.localizedDescription)"); return }
+        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
 
         do {
             try await installToDevice(job, device: device, ipaURL: signedURL,
                                       bundleID: libApp.bundleIdentifier, removeExisting: removeExisting)
-        } catch { job.fail("Kurulum başarısız: \(error.localizedDescription)"); return }
+        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
         job.stage = .done
-        job.message = "Tamamlandı"
+        job.message = String(localized: "Tamamlandı")
 
         if let idx = library.firstIndex(where: { $0.id == appID }) {
             library[idx].state = .installed
@@ -413,12 +413,12 @@ final class AppModel {
             return nil
         }
         if info.provisionedDevices.isEmpty {
-            return "Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın."
+            return String(localized: "Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın.")
         }
         let normalize = { (s: String) in s.uppercased().replacingOccurrences(of: "-", with: "") }
         let allowed = Set(info.provisionedDevices.map(normalize))
         if !allowed.contains(normalize(device.udid)) {
-            return "Bu profil \(device.name) cihazının UDID'sini içermiyor. Apple Developer hesabında bu UDID'yi profile ekleyip yeniden indirin.\nUDID: \(device.udid)"
+            return String(localized: "Bu profil \(device.name) cihazının UDID'sini içermiyor. Apple Developer hesabında bu UDID'yi profile ekleyip yeniden indirin.\nUDID: \(device.udid)")
         }
         return nil
     }
@@ -460,7 +460,7 @@ final class AppModel {
         // absent app is fine.
         if removeExisting {
             job.stage = .installing
-            job.message = "Mevcut sürüm kaldırılıyor"
+            job.message = String(localized: "Mevcut sürüm kaldırılıyor")
             _ = try? await Task.detached(priority: .userInitiated) {
                 try DeviceService.uninstall(udid: udid, bundleId: bundleID)
             }.value
@@ -484,10 +484,10 @@ final class AppModel {
         let isPhoneOrPad = families.contains(1) || families.contains(2)
         switch kind {
         case .appletv where !isTV:
-            return "Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir."
+            return String(localized: "Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir.")
         case .iphone, .ipad:
             if isTV && !isPhoneOrPad {
-                return "Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz."
+                return String(localized: "Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz.")
             }
         default:
             break

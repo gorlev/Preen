@@ -9,10 +9,10 @@ enum SourceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "Geçersiz kaynak adresi."
-        case .network(let e): return "Kaynağa ulaşılamadı: \(e.localizedDescription)"
-        case .decoding: return "Kaynak biçimi okunamadı (geçerli bir AltStore JSON değil)."
-        case .emptySource: return "Kaynak boş görünüyor."
+        case .invalidURL: return String(localized: "Geçersiz kaynak adresi.")
+        case .network(let e): return String(localized: "Kaynağa ulaşılamadı: \(e.localizedDescription)")
+        case .decoding: return String(localized: "Kaynak biçimi okunamadı (geçerli bir AltStore JSON değil).")
+        case .emptySource: return String(localized: "Kaynak boş görünüyor.")
         }
     }
 }

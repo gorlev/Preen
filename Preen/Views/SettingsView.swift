@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("autoResign") private var autoResign = true
     @AppStorage("installAfterSign") private var installAfterSign = true
+    @State private var language = LanguageChoice.current
 
     var body: some View {
         TabView {
@@ -21,6 +22,20 @@ struct SettingsView: View {
                     Toggle("Süresi dolan sertifikaları otomatik yeniden imzala", isOn: $autoResign)
                     Toggle("İmzaladıktan sonra cihaza kur", isOn: $installAfterSign)
                 }
+
+                Section {
+                    Picker("Dil", selection: $language) {
+                        Text("Sistem").tag(LanguageChoice.system)
+                        Text("Türkçe").tag(LanguageChoice.turkish)
+                        Text("English").tag(LanguageChoice.english)
+                    }
+                    .onChange(of: language) { _, new in new.apply() }
+                } header: {
+                    Text("Dil")
+                } footer: {
+                    Text("Değişiklik uygulamayı yeniden başlatınca geçerli olur.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             .formStyle(.grouped)
             .tabItem { Label("Genel", systemImage: "gearshape") }
@@ -28,7 +43,7 @@ struct SettingsView: View {
             Form {
                 Section("Preen Hakkında") {
                     LabeledContent("Sürüm", value: "0.1.0")
-                    LabeledContent("Backend", value: "Mock (Faz 1)")
+                    LabeledContent("Backend", value: "zsign + idevice")
                 }
                 Section {
                     Text("Preen, kendi sertifikanla iOS/tvOS cihazlarına uygulama sideload etmen için bir geliştirici aracıdır.")
@@ -37,6 +52,29 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Hakkında", systemImage: "info.circle") }
+        }
+    }
+}
+
+/// Per-app language override via the standard `AppleLanguages` default. Takes
+/// effect on next launch.
+enum LanguageChoice: Hashable {
+    case system, turkish, english
+
+    static var current: LanguageChoice {
+        guard let langs = UserDefaults.standard.array(forKey: "AppleLanguages") as? [String],
+              let first = langs.first else { return .system }
+        if first.hasPrefix("tr") { return .turkish }
+        if first.hasPrefix("en") { return .english }
+        return .system
+    }
+
+    func apply() {
+        let defaults = UserDefaults.standard
+        switch self {
+        case .system: defaults.removeObject(forKey: "AppleLanguages")
+        case .turkish: defaults.set(["tr"], forKey: "AppleLanguages")
+        case .english: defaults.set(["en"], forKey: "AppleLanguages")
         }
     }
 }

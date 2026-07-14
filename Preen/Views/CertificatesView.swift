@@ -63,9 +63,9 @@ struct CertificateRow: View {
     }
 
     private var statusText: String {
-        if cert.isExpired { return "Süresi doldu" }
-        if cert.isExpiringSoon { return "\(cert.daysUntilExpiration) gün kaldı" }
-        return "Geçerli"
+        if cert.isExpired { return String(localized: "Süresi doldu") }
+        if cert.isExpiringSoon { return String(localized: "\(cert.daysUntilExpiration) gün kaldı") }
+        return String(localized: "Geçerli")
     }
 
     var body: some View {

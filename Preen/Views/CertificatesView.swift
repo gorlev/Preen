@@ -4,17 +4,25 @@ import SwiftUI
 struct CertificatesView: View {
     @Environment(AppModel.self) private var model
     @State private var showImport = false
+    @State private var showGuide = false
 
     var body: some View {
         Group {
             if model.certificates.isEmpty {
-                EmptyStateView(
-                    symbol: "checkmark.seal",
-                    title: "Sertifika yok",
-                    message: "İmzalama için .p12 ve .mobileprovision dosyalarını içe aktar.",
-                    actionTitle: "Sertifika İçe Aktar",
-                    action: { showImport = true }
-                )
+                VStack(spacing: 14) {
+                    EmptyStateView(
+                        symbol: "checkmark.seal",
+                        title: "Sertifika yok",
+                        message: "İmzalama için .p12 ve .mobileprovision dosyalarını içe aktar.",
+                        actionTitle: "Sertifika İçe Aktar",
+                        action: { showImport = true }
+                    )
+                    Button("Sertifika nasıl oluşturulur?", systemImage: "questionmark.circle") {
+                        showGuide = true
+                    }
+                    .buttonStyle(.link)
+                    .padding(.bottom, 40)
+                }
             } else {
                 List {
                     ForEach(model.certificates) { cert in
@@ -31,10 +39,14 @@ struct CertificatesView: View {
         .navigationTitle("Sertifikalar")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button("Rehber", systemImage: "questionmark.circle") { showGuide = true }
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("İçe Aktar", systemImage: "square.and.arrow.down") { showImport = true }
             }
         }
         .sheet(isPresented: $showImport) { ImportCertificateSheet() }
+        .sheet(isPresented: $showGuide) { SigningGuideView() }
     }
 }
 

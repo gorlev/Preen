@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What an install sheet is operating on: an app from a source (needs a version
 /// choice and a download) or an already-local library app / imported IPA.
@@ -64,10 +65,14 @@ struct InstallSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let target: InstallTarget
+    @AppStorage("preen.lastDeviceUDID") private var lastDeviceUDID = ""
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
     @State private var removeExisting = false
+    @State private var showAdvanced = false
+    @State private var options = SigningOptions()
+    @State private var importingDylib = false
 
     private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
@@ -84,6 +89,29 @@ struct InstallSheet: View {
     private var canInstall: Bool {
         selectedCert != nil && selectedDevice != nil
             && (target.versions == nil || selectedVersion != nil)
+    }
+
+    /// Restores the last-used device and picks a certificate matching it.
+    private func restoreSelection() {
+        if selectedDeviceID == nil {
+            selectedDeviceID = connectedDevices.first(where: { $0.udid == lastDeviceUDID })?.id
+                ?? connectedDevices.first?.id
+        }
+        if let device = selectedDevice { autoSelectCertificate(for: device) }
+    }
+
+    /// Chooses a certificate whose provisioning profile matches the device's
+    /// platform (tvOS profile for Apple TV, iOS profile for iPhone/iPad).
+    private func autoSelectCertificate(for device: Device) {
+        if let current = model.certificates.first(where: { $0.id == selectedCertID }),
+           current.supports(device.kind) { return }
+        if let def = model.defaultCertificate, def.supports(device.kind) {
+            selectedCertID = def.id
+        } else if let match = model.certificates.first(where: { $0.supports(device.kind) }) {
+            selectedCertID = match.id
+        } else {
+            selectedCertID = model.defaultCertificate?.id
+        }
     }
 
     var body: some View {
@@ -142,6 +170,11 @@ struct InstallSheet: View {
                                     .tag(Optional(device.id))
                             }
                         }
+                        if let device = selectedDevice, let cert = selectedCert, !cert.supports(device.kind) {
+                            Label("Seçili sertifika bu cihazın platformuyla eşleşmiyor olabilir.",
+                                  systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange).font(.caption)
+                        }
                     }
                 }
 
@@ -151,8 +184,14 @@ struct InstallSheet: View {
                     Text("Cihazda farklı bir imzayla kurulmuş aynı uygulama varsa, kimlik uyuşmazlığı hatasını önler. Uygulamanın verileri silinir.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+
+                advancedSection
             }
             .formStyle(.grouped)
+            .onAppear { restoreSelection() }
+            .onChange(of: selectedDeviceID) {
+                if let device = selectedDevice { autoSelectCertificate(for: device) }
+            }
 
             Divider()
             HStack {
@@ -165,7 +204,41 @@ struct InstallSheet: View {
             }
             .padding(20)
         }
-        .frame(width: 500, height: 520)
+        .frame(width: 500, height: 560)
+    }
+
+    @ViewBuilder private var advancedSection: some View {
+        Section {
+            DisclosureGroup("Gelişmiş Seçenekler", isExpanded: $showAdvanced) {
+                TextField("Uygulama adı", text: $options.displayName, prompt: Text(target.name))
+                TextField("Bundle identifier", text: $options.bundleIdentifier,
+                          prompt: Text(target.bundleIdentifier))
+                TextField("Sürüm", text: $options.bundleVersion, prompt: Text(verbatim: "1.0"))
+
+                ForEach(options.injectDylibs, id: \.self) { url in
+                    HStack {
+                        Image(systemName: "puzzlepiece.extension.fill").foregroundStyle(.secondary)
+                        Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button {
+                            options.injectDylibs.removeAll { $0 == url }
+                        } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Button("Dylib Ekle…", systemImage: "plus") { importingDylib = true }
+                Toggle("Zayıf bağla (weak inject)", isOn: $options.weakInject)
+            }
+        } footer: {
+            Text("Boş alanlar uygulamanın özgün değerini korur. Bu seçenekler ileri düzey kullanıcılar içindir; yanlış bir bundle identifier profil eşleşmesini bozabilir.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .fileImporter(isPresented: $importingDylib,
+                      allowedContentTypes: [.dylibType], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { options.injectDylibs.append(contentsOf: urls) }
+        }
     }
 
     private var header: some View {
@@ -183,15 +256,17 @@ struct InstallSheet: View {
 
     private func startInstall() {
         guard let cert = selectedCert, let device = selectedDevice else { return }
+        lastDeviceUDID = device.udid  // remember for next time
         switch target {
         case .store(let app, let sourceName):
             if let v = selectedVersion {
                 model.signAndInstall(app, version: v, certificate: cert, device: device,
-                                     sourceName: sourceName, removeExisting: removeExisting)
+                                     sourceName: sourceName, removeExisting: removeExisting,
+                                     options: options)
             }
         case .local(let app):
             model.installLibraryApp(app, certificate: cert, device: device,
-                                    removeExisting: removeExisting)
+                                    removeExisting: removeExisting, options: options)
         }
         dismiss()
     }

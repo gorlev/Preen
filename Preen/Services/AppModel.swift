@@ -236,6 +236,7 @@ final class AppModel {
             expirationDate: expiry,
             platform: provision?.platform ?? .development,
             hasProvisioningProfile: provisionData != nil,
+            platforms: provision?.platforms ?? [],
             p12FileName: files.p12Name,
             provisionFileName: files.provisionName
         )
@@ -303,17 +304,19 @@ final class AppModel {
     @discardableResult
     func signAndInstall(_ app: StoreApp, version: AppVersion,
                         certificate: SigningCertificate, device: Device,
-                        sourceName: String? = nil, removeExisting: Bool = false) -> InstallJob {
+                        sourceName: String? = nil, removeExisting: Bool = false,
+                        options: SigningOptions = .none) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
         Task { await run(job, app: app, version: version, certificate: certificate,
-                         device: device, sourceName: sourceName, removeExisting: removeExisting) }
+                         device: device, sourceName: sourceName,
+                         removeExisting: removeExisting, options: options) }
         return job
     }
 
     private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
                      certificate: SigningCertificate, device: Device, sourceName: String?,
-                     removeExisting: Bool) async {
+                     removeExisting: Bool, options: SigningOptions) async {
         // 1. Real download (0 -> 0.4 of the overall bar).
         job.stage = .downloading
         job.message = InstallJob.Stage.downloading.label
@@ -335,7 +338,7 @@ final class AppModel {
 
         // 3. Real re-signing with zsign.
         let signedURL: URL
-        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job) }
+        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job, options: options) }
         catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
 
         // 3. Real installation onto the device via the idevice backend.
@@ -366,17 +369,18 @@ final class AppModel {
 
     @discardableResult
     func installLibraryApp(_ app: LibraryApp, certificate: SigningCertificate,
-                           device: Device, removeExisting: Bool = false) -> InstallJob {
+                           device: Device, removeExisting: Bool = false,
+                           options: SigningOptions = .none) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: device.name)
         jobs.insert(job, at: 0)
         Task { await runLocal(job, appID: app.id, certificate: certificate,
-                              device: device, removeExisting: removeExisting) }
+                              device: device, removeExisting: removeExisting, options: options) }
         return job
     }
 
     private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
                           certificate: SigningCertificate, device: Device,
-                          removeExisting: Bool) async {
+                          removeExisting: Bool, options: SigningOptions) async {
         guard let libApp = library.first(where: { $0.id == appID }),
               let input = libApp.localIPAURL else {
             job.fail(String(localized: "Yerel IPA dosyası bulunamadı."))
@@ -387,7 +391,7 @@ final class AppModel {
         }
         // The IPA is already local — no download stage; real sign + install.
         let signedURL: URL
-        do { signedURL = try await sign(input, certificate: certificate, job: job) }
+        do { signedURL = try await sign(input, certificate: certificate, job: job, options: options) }
         catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
 
         do {
@@ -425,7 +429,7 @@ final class AppModel {
 
     /// Re-signs `ipaURL` off the main actor and returns the signed .ipa URL.
     private func sign(_ ipaURL: URL, certificate: SigningCertificate,
-                      job: InstallJob) async throws -> URL {
+                      job: InstallJob, options: SigningOptions) async throws -> URL {
         job.stage = .signing
         job.message = InstallJob.Stage.signing.label
         job.progress = max(job.progress, 0.45)
@@ -435,7 +439,7 @@ final class AppModel {
         let store = certStore
         try await Task.detached(priority: .userInitiated) {
             try Signer.sign(ipaURL: ipaURL, outputURL: output,
-                            certificate: certificate, store: store)
+                            certificate: certificate, store: store, options: options)
         }.value
         job.progress = max(job.progress, 0.7)
         return output

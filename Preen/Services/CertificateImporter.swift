@@ -33,6 +33,7 @@ struct ProvisionInfo {
     var expirationDate: Date?
     var isDevelopment: Bool
     var provisionedDevices: [String]
+    var platforms: [String]
 
     var hasProvisionedDevices: Bool { !provisionedDevices.isEmpty }
 
@@ -112,7 +113,8 @@ enum CertificateImporter {
             teamIdentifier: teamID,
             expirationDate: dict["ExpirationDate"] as? Date,
             isDevelopment: getTaskAllow,
-            provisionedDevices: devices
+            provisionedDevices: devices,
+            platforms: dict["Platform"] as? [String] ?? []
         )
     }
 

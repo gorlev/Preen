@@ -72,6 +72,13 @@
 "Süresi dolmuş" = "Expired";
 "%lld gün içinde dolacak" = "Expires in %lld days";
 "Kurulumdan önce mevcut sürümü kaldır" = "Remove existing version before installing";
+"Seçili sertifika bu cihazın platformuyla eşleşmiyor olabilir." = "The selected certificate may not match this device's platform.";
+"Gelişmiş Seçenekler" = "Advanced Options";
+"Uygulama adı" = "App name";
+"Bundle identifier" = "Bundle identifier";
+"Dylib Ekle…" = "Add Dylib…";
+"Zayıf bağla (weak inject)" = "Weak inject";
+"Boş alanlar uygulamanın özgün değerini korur. Bu seçenekler ileri düzey kullanıcılar içindir; yanlış bir bundle identifier profil eşleşmesini bozabilir." = "Empty fields keep the app's original value. These options are for advanced users; a wrong bundle identifier can break profile matching.";
 "Cihazda farklı bir imzayla kurulmuş aynı uygulama varsa, kimlik uyuşmazlığı hatasını önler. Uygulamanın verileri silinir." = "Prevents an identity-mismatch error if the same app is already installed with a different signature. The app's data is deleted.";
 
 /* Certificates */

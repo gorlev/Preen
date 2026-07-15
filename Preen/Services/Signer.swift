@@ -14,8 +14,8 @@ enum SignerError: LocalizedError {
 /// Swift-facing wrapper over `ZsignBridge`: re-signs an .ipa with a stored
 /// signing certificate (its p12 + provisioning profile, password from Keychain).
 enum Signer {
-    static func sign(ipaURL: URL, outputURL: URL,
-                     certificate: SigningCertificate, store: CertificateStore) throws {
+    static func sign(ipaURL: URL, outputURL: URL, certificate: SigningCertificate,
+                     store: CertificateStore, options: SigningOptions = .none) throws {
         guard let p12Name = certificate.p12FileName else { throw SignerError.missingMaterial }
         let p12Path = store.fileURL(p12Name).path
         let provisionPath = certificate.provisionFileName.map { store.fileURL($0).path }
@@ -25,6 +25,11 @@ enum Signer {
                                 outputPath: outputURL.path,
                                 p12Path: p12Path,
                                 provisionPath: provisionPath,
-                                password: password)
+                                password: password,
+                                bundleId: options.bundleIdentifier.isEmpty ? nil : options.bundleIdentifier,
+                                bundleName: options.displayName.isEmpty ? nil : options.displayName,
+                                bundleVersion: options.bundleVersion.isEmpty ? nil : options.bundleVersion,
+                                dylibs: options.injectDylibs.map(\.path),
+                                weakInject: options.weakInject)
     }
 }

@@ -25,6 +25,11 @@ static NSError *ZsignError(NSString *message) {
               p12Path:(NSString *)p12Path
         provisionPath:(nullable NSString *)provisionPath
              password:(NSString *)password
+             bundleId:(nullable NSString *)bundleId
+           bundleName:(nullable NSString *)bundleName
+        bundleVersion:(nullable NSString *)bundleVersion
+               dylibs:(nullable NSArray<NSString *> *)dylibs
+           weakInject:(BOOL)weakInject
                 error:(NSError * _Nullable * _Nullable)error {
     @autoreleasepool {
         NSFileManager *fm = [NSFileManager defaultManager];
@@ -49,11 +54,21 @@ static NSError *ZsignError(NSString *message) {
                 break;
             }
 
-            // 3. Re-sign every Mach-O in the app bundle.
+            // 3. Optional overrides and dylibs to inject.
+            const string strBundleId = bundleId ? string(bundleId.UTF8String) : string();
+            const string strBundleName = bundleName ? string(bundleName.UTF8String) : string();
+            const string strBundleVersion = bundleVersion ? string(bundleVersion.UTF8String) : string();
+            vector<string> injectDylibs;
+            for (NSString *path in dylibs) {
+                injectDylibs.push_back(string(path.UTF8String));
+            }
+
+            // 4. Re-sign every Mach-O in the app bundle.
             ZBundle bundle;
-            const bool signed_ok = bundle.SignFolder(&asset, strFolder, "", "", "",
-                                                     vector<string>(), vector<string>(),
-                                                     true /*force*/, false /*weak*/,
+            const bool signed_ok = bundle.SignFolder(&asset, strFolder,
+                                                     strBundleId, strBundleVersion, strBundleName,
+                                                     injectDylibs, vector<string>(),
+                                                     true /*force*/, weakInject ? true : false,
                                                      false /*cache*/, false /*rmProvision*/);
             if (!signed_ok) {
                 if (error) *error = ZsignError(@"İmzalama başarısız oldu.");

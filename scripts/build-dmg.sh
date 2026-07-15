@@ -68,4 +68,4 @@ rm -rf "$STAGING"
 
 echo "==> Done: $DMG ($(du -h "$DMG" | cut -f1))"
 echo "    Not notarized; first launch needs right-click -> Open."
-echo "    Architecture: $(lipo -archs "$APP/Contents/MacOS/Preen")"
+echo "    Architecture: $(lipo -archs "$APP/Contents/MacOS/Preen") (Apple Silicon only)"

@@ -19,7 +19,8 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 
 ## Requirements
 
-- macOS 14 (Sonoma) or later
+- macOS 14 (Sonoma) or later — **Apple Silicon** (the native dependencies are
+  built for arm64; released builds are Apple Silicon only)
 - Xcode 15 or later
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 - OpenSSL 3 (`brew install openssl@3`) — the bundled zsign signer links against it

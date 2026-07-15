@@ -9,6 +9,7 @@ Preen/Vendor/preen-idevice/target/
 Preen.xcodeproj/
 build/
 DerivedData/
+*.dmg
 *.xcuserstate
 xcuserdata/
 .DS_Store

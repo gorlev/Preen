@@ -60,6 +60,7 @@
 "Kaynak URL'sini Aç" = "Open Source URL";
 "Kaynağı Kaldır" = "Remove Source";
 "İmzala & Kur" = "Sign & Install";
+"Sadece indir (kütüphaneye ekle, kurma)" = "Download only (add to library, don't install)";
 "AltStore uyumlu bir JSON kaynağının adresini gir." = "Enter the address of an AltStore-compatible JSON source.";
 "Kaynak yükleniyor…" = "Loading source…";
 "AltStore Resmî" = "AltStore Official";
@@ -132,6 +133,10 @@
 "Dil" = "Language";
 "Sistem" = "System";
 "Değişiklik uygulamayı yeniden başlatınca geçerli olur." = "The change takes effect after you restart the app.";
+"Yeniden başlat" = "Restart";
+"Şimdi Yeniden Başlat" = "Restart Now";
+"Sonra" = "Later";
+"Dil değişikliğinin uygulanması için Preen'in yeniden başlatılması gerekiyor." = "Preen needs to restart to apply the language change.";
 "Hakkında" = "About";
 "Preen Hakkında" = "About Preen";
 "Sürüm" = "Version";

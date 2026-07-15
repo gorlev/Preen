@@ -35,9 +35,13 @@ struct SourcesView: View {
                     ForEach(model.sources) { source in
                         Section {
                             ForEach(source.apps.filter(matches)) { app in
-                                StoreAppRow(app: app) {
+                                StoreAppRow(app: app, onInstall: {
                                     selected = SelectedApp(app: app, sourceName: source.name)
-                                }
+                                }, onDownload: {
+                                    if let v = app.latest {
+                                        model.downloadOnly(app, version: v, sourceName: source.name)
+                                    }
+                                })
                             }
                             if source.apps.isEmpty {
                                 Text("Bu kaynakta uygulama bulunamadı.")
@@ -109,6 +113,7 @@ struct SourceHeader: View {
 struct StoreAppRow: View {
     let app: StoreApp
     let onInstall: () -> Void
+    var onDownload: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 12) {
@@ -122,6 +127,12 @@ struct StoreAppRow: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer()
+            Button(action: onDownload) {
+                Image(systemName: "arrow.down.circle")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.large)
+            .help("Sadece indir (kütüphaneye ekle, kurma)")
             Button(action: onInstall) {
                 Label("İmzala & Kur", systemImage: "square.and.arrow.down.fill")
             }

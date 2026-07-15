@@ -315,6 +315,50 @@ final class AppModel {
         return app
     }
 
+    // MARK: - Download only (to library, without installing)
+
+    @discardableResult
+    func downloadOnly(_ app: StoreApp, version: AppVersion, sourceName: String?) -> InstallJob {
+        let job = InstallJob(appName: app.name, deviceName: String(localized: "Kütüphane"))
+        jobs.insert(job, at: 0)
+        Task { await runDownload(job, app: app, version: version, sourceName: sourceName) }
+        return job
+    }
+
+    private func runDownload(_ job: InstallJob, app: StoreApp, version: AppVersion,
+                             sourceName: String?) async {
+        job.stage = .downloading
+        job.message = InstallJob.Stage.downloading.label
+        let fileName = "\(app.bundleIdentifier)-\(version.version).ipa"
+        let downloadedURL: URL
+        do {
+            downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
+                Task { @MainActor in job.progress = fraction }
+            }
+        } catch {
+            job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
+            return
+        }
+        job.progress = 1.0
+        job.stage = .done
+        job.message = String(localized: "İndirildi")
+
+        library.removeAll { $0.bundleIdentifier == app.bundleIdentifier }
+        library.insert(LibraryApp(
+            name: app.name,
+            bundleIdentifier: app.bundleIdentifier,
+            version: version.version,
+            developerName: app.developerName,
+            iconSymbol: app.iconSymbol,
+            iconURL: app.iconURL,
+            tintHex: app.tintHex,
+            sizeBytes: version.sizeBytes,
+            state: .downloaded,
+            sourceName: sourceName,
+            localIPAURL: downloadedURL
+        ), at: 0)
+    }
+
     // MARK: - Sign & Install (from a source)
 
     @discardableResult

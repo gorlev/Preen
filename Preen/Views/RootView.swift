@@ -9,10 +9,10 @@ enum SidebarSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .library: return "Kütüphane"
-        case .browse: return "Kaynaklar"
-        case .certificates: return "Sertifikalar"
-        case .devices: return "Cihazlar"
+        case .library: return String(localized: "Kütüphane")
+        case .browse: return String(localized: "Kaynaklar")
+        case .certificates: return String(localized: "Sertifikalar")
+        case .devices: return String(localized: "Cihazlar")
         }
     }
 
@@ -29,6 +29,7 @@ enum SidebarSection: String, CaseIterable, Identifiable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var selection: SidebarSection? = .library
+    @State private var urlSourceMessage: String?
 
     var body: some View {
         NavigationSplitView {
@@ -72,6 +73,28 @@ struct RootView: View {
         .task {
             await model.bootstrapSources()
             await model.refreshDevices()
+        }
+        .onOpenURL { handleIncoming($0) }
+        .alert("Kaynak", isPresented: Binding(
+            get: { urlSourceMessage != nil }, set: { if !$0 { urlSourceMessage = nil } })) {
+            Button("Tamam", role: .cancel) { urlSourceMessage = nil }
+        } message: { Text(urlSourceMessage ?? "") }
+    }
+
+    /// Handles `preen://source?url=…` / `altstore://source?url=…` deep links by
+    /// adding the referenced AltStore source.
+    private func handleIncoming(_ url: URL) {
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let sourceURL = comps.queryItems?.first(where: { $0.name == "url" })?.value,
+              !sourceURL.isEmpty else { return }
+        selection = .browse
+        Task {
+            do {
+                try await model.addSource(urlString: sourceURL)
+                urlSourceMessage = String(localized: "Kaynak eklendi.")
+            } catch {
+                urlSourceMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 }

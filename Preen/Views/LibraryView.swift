@@ -56,7 +56,8 @@ struct LibraryView: View {
             } else {
                 List {
                     ForEach(filtered) { app in
-                        LibraryRow(app: app) { installTarget = .local(app) }
+                        LibraryRow(app: app, onInstall: { installTarget = .local(app) },
+                                   onDelete: { model.removeLibraryApp(app) })
                     }
                 }
                 .listStyle(.inset)
@@ -75,6 +76,7 @@ struct LibraryView: View {
 struct LibraryRow: View {
     let app: LibraryApp
     var onInstall: () -> Void = {}
+    var onDelete: () -> Void = {}
 
     private var stateColor: Color {
         switch app.state {
@@ -107,7 +109,7 @@ struct LibraryRow: View {
                 Menu {
                     Button("Cihaza Kur", systemImage: "square.and.arrow.down", action: onInstall)
                     Divider()
-                    Button("Kaldır", systemImage: "trash", role: .destructive) {}
+                    Button("Kaldır", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }

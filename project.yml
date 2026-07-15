@@ -82,3 +82,9 @@ targets:
           - tr
           - en
         CFBundleDevelopmentRegion: tr
+        CFBundleURLTypes:
+          - CFBundleURLName: com.preen.source
+            CFBundleURLSchemes:
+              - preen
+              - altstore
+              - sidestore

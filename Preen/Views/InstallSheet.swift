@@ -229,7 +229,13 @@ struct InstallSheet: View {
                     }
                 }
                 Button("Dylib Ekle…", systemImage: "plus") { importingDylib = true }
-                Toggle("Zayıf bağla (weak inject)", isOn: $options.weakInject)
+                    .help("Uygulamaya yüklenecek .dylib dosyaları ekle (tweak/eklenti). Dosyalar uygulama paketine kopyalanır ve yürütülebilir dosyaya bağlanır.")
+                HStack(spacing: 6) {
+                    Toggle("Zayıf bağla (weak inject)", isOn: $options.weakInject)
+                    Image(systemName: "questionmark.circle")
+                        .foregroundStyle(.secondary)
+                        .help("Dylib'i LC_LOAD_WEAK_DYLIB olarak bağlar: dosya cihazda bulunamazsa uygulama çökmez, yüklemeyi atlar. Emin değilsen kapalı bırak.")
+                }
             }
         } footer: {
             Text("Boş alanlar uygulamanın özgün değerini korur. Bu seçenekler ileri düzey kullanıcılar içindir; yanlış bir bundle identifier profil eşleşmesini bozabilir.")

@@ -8,6 +8,8 @@
 "Cihazlar" = "Devices";
 "Etkinlik" = "Activity";
 "Ayarlar" = "Settings";
+"Kaynak" = "Source";
+"Kaynak eklendi." = "Source added.";
 
 /* Common buttons */
 "İptal" = "Cancel";
@@ -65,6 +67,8 @@
 
 /* Install sheet */
 "Sürüm" = "Version";
+"Sertifika" = "Certificate";
+"Cihaz" = "Device";
 "İmzalama Sertifikası" = "Signing Certificate";
 "Hedef Cihaz" = "Target Device";
 "Önce bir sertifika içe aktar." = "Import a certificate first.";
@@ -79,6 +83,8 @@
 "Dylib Ekle…" = "Add Dylib…";
 "Zayıf bağla (weak inject)" = "Weak inject";
 "Boş alanlar uygulamanın özgün değerini korur. Bu seçenekler ileri düzey kullanıcılar içindir; yanlış bir bundle identifier profil eşleşmesini bozabilir." = "Empty fields keep the app's original value. These options are for advanced users; a wrong bundle identifier can break profile matching.";
+"Uygulamaya yüklenecek .dylib dosyaları ekle (tweak/eklenti). Dosyalar uygulama paketine kopyalanır ve yürütülebilir dosyaya bağlanır." = "Add .dylib files (tweaks/plugins) to load into the app. Files are copied into the app bundle and linked into its executable.";
+"Dylib'i LC_LOAD_WEAK_DYLIB olarak bağlar: dosya cihazda bulunamazsa uygulama çökmez, yüklemeyi atlar. Emin değilsen kapalı bırak." = "Links the dylib as LC_LOAD_WEAK_DYLIB: if the file is missing on the device the app won't crash, it skips loading. Leave off if unsure.";
 "Cihazda farklı bir imzayla kurulmuş aynı uygulama varsa, kimlik uyuşmazlığı hatasını önler. Uygulamanın verileri silinir." = "Prevents an identity-mismatch error if the same app is already installed with a different signature. The app's data is deleted.";
 
 /* Certificates */

@@ -51,7 +51,9 @@ final class InstallJob: Identifiable {
 @MainActor
 final class AppModel {
     var sources: [Source]
-    var library: [LibraryApp]
+    var library: [LibraryApp] {
+        didSet { libraryStore.save(library) }
+    }
     var certificates: [SigningCertificate]
     var devices: [Device]
     var defaultCertificateID: UUID?
@@ -67,6 +69,7 @@ final class AppModel {
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
     private let certStore = CertificateStore()
+    private let libraryStore = LibraryStore()
 
     init(sources: [Source] = [], library: [LibraryApp] = [],
          certificates: [SigningCertificate] = [], devices: [Device] = []) {
@@ -254,6 +257,19 @@ final class AppModel {
         certStore.persist(certificates)
     }
 
+    // MARK: - Library
+
+    /// Removes a library app and deletes its .ipa files from disk.
+    func removeLibraryApp(_ app: LibraryApp) {
+        if let url = app.localIPAURL {
+            try? FileManager.default.removeItem(at: url)
+            let signed = url.deletingPathExtension()
+                .appendingPathExtension("signed").appendingPathExtension("ipa")
+            try? FileManager.default.removeItem(at: signed)
+        }
+        library.removeAll { $0.id == app.id }
+    }
+
     // MARK: - Activity / jobs
 
     func removeJob(_ job: InstallJob) {
@@ -349,6 +365,9 @@ final class AppModel {
         job.stage = .done
         job.message = String(localized: "Tamamlandı")
 
+        // Keep the original (unsigned) download so the app can be re-signed and
+        // re-installed later from the Library without downloading again.
+        library.removeAll { $0.bundleIdentifier == app.bundleIdentifier }
         library.insert(LibraryApp(
             name: app.name,
             bundleIdentifier: app.bundleIdentifier,
@@ -361,7 +380,7 @@ final class AppModel {
             state: .installed,
             signedWithCertificate: certificate.name,
             sourceName: sourceName,
-            localIPAURL: signedURL
+            localIPAURL: downloadedURL
         ), at: 0)
     }
 
@@ -404,7 +423,7 @@ final class AppModel {
         if let idx = library.firstIndex(where: { $0.id == appID }) {
             library[idx].state = .installed
             library[idx].signedWithCertificate = certificate.name
-            library[idx].localIPAURL = signedURL
+            // Keep the original localIPAURL so it can be re-signed again later.
         }
     }
 
@@ -504,7 +523,7 @@ extension AppModel {
     /// The running app: real sources (seeded on first launch), real persisted
     /// certificates, and real devices discovered via the idevice backend.
     static func live() -> AppModel {
-        AppModel(sources: [], library: [],
+        AppModel(sources: [], library: LibraryStore().load(),
                  certificates: CertificateStore().load(), devices: [])
     }
 }

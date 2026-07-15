@@ -2,7 +2,7 @@
 import Foundation
 
 /// An app the user has downloaded and/or installed through Preen.
-struct LibraryApp: Identifiable, Hashable {
+struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
     let id: UUID
     var name: String
     var bundleIdentifier: String
@@ -18,7 +18,7 @@ struct LibraryApp: Identifiable, Hashable {
     /// Local .ipa on disk (set for imported apps or completed downloads).
     var localIPAURL: URL?
 
-    enum State: String, CaseIterable {
+    enum State: String, CaseIterable, Codable, Sendable {
         case downloaded   // IPA on disk, not yet signed
         case signed       // Re-signed with a certificate, ready to install
         case installed    // Pushed to a device

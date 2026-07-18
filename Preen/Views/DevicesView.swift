@@ -49,7 +49,7 @@ struct DevicesView: View {
                 .disabled(model.isScanningDevices)
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Apple TV Eşleştir", systemImage: "wifi") { showPairing = true }
+                Button("Cihaz Ekle", systemImage: "plus") { showPairing = true }
             }
         }
         .overlay(alignment: .top) {
@@ -68,7 +68,7 @@ struct DevicesView: View {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
             }
         }
-        .sheet(isPresented: $showPairing) { PairAppleTVSheet() }
+        .sheet(isPresented: $showPairing) { AddDeviceSheet() }
     }
 }
 
@@ -115,9 +115,9 @@ struct DeviceRow: View {
     }
 }
 
-/// Wireless (tvOS) pairing helper: shows Apple TVs already visible on the
-/// network and explains how to make a new one appear.
-struct PairAppleTVSheet: View {
+/// Explains how to connect each device type and lists any already visible on
+/// the network.
+struct AddDeviceSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
@@ -128,26 +128,32 @@ struct PairAppleTVSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
-                Image(systemName: "appletv.fill").font(.title2).foregroundStyle(Color.accentColor)
+                Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                    .font(.title2).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading) {
-                    Text("Apple TV Eşleştir").font(.headline)
-                    Text("Aynı Wi-Fi ağındaki, eşleştirilmiş cihazlar otomatik görünür.")
+                    Text("Cihaz Ekle").font(.headline)
+                    Text("Bağlı ve eşleştirilmiş cihazlar Cihazlar listesinde otomatik görünür.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
 
-            if networkDevices.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Apple TV'de: Ayarlar › Genel › AirPlay ve HomeKit › \"Uygulamalar ve Cihazlar\" bölümünden Mac'ini eşleştir.",
-                          systemImage: "1.circle.fill")
-                    Label("Mac ve Apple TV aynı ağda olmalı.", systemImage: "2.circle.fill")
-                    Label("Eşleştikten sonra cihaz burada ve Cihazlar listesinde görünür.",
-                          systemImage: "3.circle.fill")
-                }
-                .font(.callout)
-                .padding(12)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
-            } else {
+            DeviceHelpBox(icon: "iphone", title: "iPhone / iPad") {
+                Label("USB kabloyla bağla, kilidini aç ve \"Bu Bilgisayara Güven\"e dokun.",
+                      systemImage: "1.circle.fill")
+                Label("Kablosuz için: USB'yle bağlıyken cihaz satırındaki menüden \"Wi-Fi bağlantısını etkinleştir\"i seç.",
+                      systemImage: "2.circle.fill")
+            }
+
+            DeviceHelpBox(icon: "appletv", title: "Apple TV") {
+                Label("Apple TV ve Mac aynı Wi-Fi ağında olmalı.", systemImage: "1.circle.fill")
+                Label("Apple TV'de: Ayarlar › Genel › AirPlay ve HomeKit › \"Uygulamalar ve Cihazlar\".",
+                      systemImage: "2.circle.fill")
+                Label("Not: tvOS 17+ cihazlar yalnızca Xcode'un kullandığı yeni bağlantı yöntemiyle görünebilir; klasik yöntemi kullanan Preen ve Apple Configurator bunları henüz göremeyebilir.",
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
+
+            if !networkDevices.isEmpty {
                 Text("Ağda görünen cihazlar").font(.caption).foregroundStyle(.secondary)
                 ForEach(networkDevices) { device in
                     HStack(spacing: 10) {
@@ -173,6 +179,22 @@ struct PairAppleTVSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 460)
+        .frame(width: 480)
+    }
+}
+
+private struct DeviceHelpBox<Content: View>: View {
+    let icon: String
+    let title: LocalizedStringKey
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon).font(.subheadline).fontWeight(.semibold)
+            content.font(.callout)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
     }
 }

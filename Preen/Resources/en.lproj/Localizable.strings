@@ -109,6 +109,15 @@
 "Cihazlar aranıyor…" = "Scanning for devices…";
 "USB ile bir iPhone/iPad bağla veya bir Apple TV'yi kablosuz eşleştir, sonra yeniden tara." = "Connect an iPhone/iPad over USB or pair an Apple TV wirelessly, then rescan.";
 "Apple TV Eşleştir" = "Pair Apple TV";
+"Cihaz Ekle" = "Add Device";
+"Bağlı ve eşleştirilmiş cihazlar Cihazlar listesinde otomatik görünür." = "Connected and paired devices appear automatically in the Devices list.";
+"iPhone / iPad" = "iPhone / iPad";
+"Apple TV" = "Apple TV";
+"USB kabloyla bağla, kilidini aç ve \"Bu Bilgisayara Güven\"e dokun." = "Connect over USB, unlock it and tap \"Trust This Computer\".";
+"Kablosuz için: USB'yle bağlıyken cihaz satırındaki menüden \"Wi-Fi bağlantısını etkinleştir\"i seç." = "For wireless: while connected over USB, choose \"Enable Wi-Fi connection\" from the device row's menu.";
+"Apple TV ve Mac aynı Wi-Fi ağında olmalı." = "The Apple TV and Mac must be on the same Wi-Fi network.";
+"Apple TV'de: Ayarlar › Genel › AirPlay ve HomeKit › \"Uygulamalar ve Cihazlar\"." = "On the Apple TV: Settings › General › AirPlay & HomeKit › \"Apps and Devices\".";
+"Not: tvOS 17+ cihazlar yalnızca Xcode'un kullandığı yeni bağlantı yöntemiyle görünebilir; klasik yöntemi kullanan Preen ve Apple Configurator bunları henüz göremeyebilir." = "Note: tvOS 17+ devices may only appear over the newer connection method Xcode uses; Preen and Apple Configurator, which use the classic method, may not see them yet.";
 "Bağlı" = "Connected";
 "Çevrimdışı" = "Offline";
 "Eşleşti" = "Paired";

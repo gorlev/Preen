@@ -11,8 +11,10 @@ crate-type = ["staticlib"]
 
 [dependencies]
 # Pinned: the idevice crate makes breaking changes on point releases before 0.2.
-idevice = { version = "=0.1.65", default-features = false, features = ["ring", "usbmuxd", "pair", "afc", "installation_proxy"] }
-tokio = { version = "1", features = ["rt-multi-thread"] }
+idevice = { version = "=0.1.65", default-features = false, features = ["ring", "usbmuxd", "pair", "afc", "installation_proxy", "mdns", "remote_pairing", "rsd", "tcp", "tunnel_tcp_stack"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+mdns-sd = "=0.20.0"
+plist = "1"
 # Pin chrono (pulled in transitively by idevice's `afc` feature): newer 0.4.4x
 # requires a windows-link version not present in the index.
 chrono = "=0.4.38"

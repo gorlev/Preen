@@ -84,7 +84,9 @@ struct DeviceRow: View {
                 .frame(width: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name).fontWeight(.semibold)
-                Text("\(device.kind.label) · \(device.kind.osName) \(device.osVersion)")
+                Text(device.osVersion.isEmpty
+                     ? device.kind.label
+                     : "\(device.kind.label) · \(device.kind.osName) \(device.osVersion)")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 6) {
                     Badge(text: device.connection.label, systemImage: device.connection.symbol,
@@ -120,9 +122,102 @@ struct DeviceRow: View {
 struct AddDeviceSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var appleTVs: [AppleTVPairingCandidate] = []
+    @State private var selectedAppleTVID = ""
+    @State private var pairingCode = ""
+    @State private var isDiscoveringAppleTVs = false
+    @State private var isPairingAppleTV = false
+    @State private var appleTVPairingState = "idle"
+    @State private var appleTVMessage: String?
+    @State private var appleTVPairingSucceeded = false
+    @State private var pairingTask: Task<Void, Never>?
 
     private var networkDevices: [Device] {
         model.devices.filter { $0.connection == .wireless }
+    }
+
+    private var selectedAppleTV: AppleTVPairingCandidate? {
+        appleTVs.first { $0.id == selectedAppleTVID }
+    }
+
+    private func discoverAppleTVs() {
+        Task {
+            isDiscoveringAppleTVs = true
+            appleTVMessage = nil
+            appleTVPairingSucceeded = false
+            defer { isDiscoveringAppleTVs = false }
+            do {
+                let discovered = try await model.discoverAppleTVs()
+                if !discovered.contains(where: { $0.id == selectedAppleTVID }) {
+                    selectedAppleTVID = discovered.first?.id ?? ""
+                }
+                appleTVs = discovered
+                if discovered.isEmpty {
+                    appleTVMessage = String(localized: "Eşleştirme modunda Apple TV bulunamadı. Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranını açık bırakıp yeniden ara.")
+                }
+            } catch {
+                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func startSelectedAppleTVPairing() {
+        guard let selectedAppleTV else { return }
+        pairingTask?.cancel()
+        pairingTask = Task {
+            isPairingAppleTV = true
+            appleTVPairingState = "connecting"
+            appleTVMessage = nil
+            appleTVPairingSucceeded = false
+            defer { isPairingAppleTV = false }
+            do {
+                try await model.startAppleTVPairing(selectedAppleTV)
+                while !Task.isCancelled {
+                    let status = try await model.appleTVPairingStatus()
+                    appleTVPairingState = status.state
+                    switch status.state {
+                    case "connecting":
+                        appleTVMessage = String(localized: "Apple TV'ye bağlanılıyor…")
+                    case "awaitingPin":
+                        appleTVMessage = String(localized: "Kod artık Apple TV ekranında görünmeli. 6 haneli kodu aşağıya gir.")
+                    case "pairing":
+                        appleTVMessage = String(localized: "Kod gönderildi; Apple TV eşleştiriliyor…")
+                    case "paired":
+                        appleTVPairingSucceeded = true
+                        appleTVMessage = String(localized: "Apple TV eşleştirildi. Artık Preen üzerinden bağlanabilirsin.")
+                        pairingCode = ""
+                        await model.refreshDevices(showIndicator: false)
+                        return
+                    case "error":
+                        throw DeviceServiceError.backend(status.message
+                            ?? String(localized: "Apple TV eşleştirilemedi."))
+                    case "idle":
+                        return
+                    default:
+                        break
+                    }
+                    try await Task.sleep(for: .milliseconds(250))
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                appleTVPairingState = "error"
+                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func submitPairingCode() {
+        let pin = pairingCode
+        Task {
+            do {
+                try await model.submitAppleTVPairingPIN(pin)
+                appleTVPairingState = "pairing"
+                appleTVMessage = String(localized: "Kod gönderildi; Apple TV eşleştiriliyor…")
+            } catch {
+                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
     }
 
     var body: some View {
@@ -145,12 +240,65 @@ struct AddDeviceSheet: View {
             }
 
             DeviceHelpBox(icon: "appletv", title: "Apple TV") {
-                Label("Apple TV ve Mac aynı Wi-Fi ağında olmalı.", systemImage: "1.circle.fill")
-                Label("Apple TV'de: Ayarlar › Genel › AirPlay ve HomeKit › \"Uygulamalar ve Cihazlar\".",
+                Label("Apple TV ve Mac aynı yerel ağda olmalı; ağ IPv6 ve mDNS/Bonjour trafiğine izin vermeli.", systemImage: "1.circle.fill")
+                Label("Apple TV'de: Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar. Bu ekranı açık bırak.",
                       systemImage: "2.circle.fill")
-                Label("Not: tvOS 17+ cihazlar yalnızca Xcode'un kullandığı yeni bağlantı yöntemiyle görünebilir; klasik yöntemi kullanan Preen ve Apple Configurator bunları henüz göremeyebilir.",
-                      systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                Label("Aşağıdan Apple TV'yi seçip eşleştirmeyi başlat. Bağlantı kurulunca televizyonda görünen 6 haneli kodu gir.",
+                      systemImage: "3.circle.fill")
+
+                HStack {
+                    Button("Apple TV'leri Ara", systemImage: "magnifyingglass") {
+                        discoverAppleTVs()
+                    }
+                    .disabled(isDiscoveringAppleTVs || isPairingAppleTV)
+                    if isDiscoveringAppleTVs {
+                        ProgressView().controlSize(.small)
+                        Text("Apple TV'ler aranıyor…").foregroundStyle(.secondary)
+                    }
+                }
+
+                if !appleTVs.isEmpty {
+                    Picker("Apple TV", selection: $selectedAppleTVID) {
+                        ForEach(appleTVs) { device in
+                            Text(device.name).tag(device.id)
+                        }
+                    }
+
+                    if !isPairingAppleTV {
+                        Button("Eşleştirmeyi Başlat", systemImage: "link.badge.plus") {
+                            startSelectedAppleTVPairing()
+                        }
+                        .disabled(selectedAppleTV == nil)
+                    } else if appleTVPairingState != "awaitingPin" {
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text(appleTVPairingState == "pairing"
+                                 ? "Apple TV eşleştiriliyor…"
+                                 : "Apple TV'ye bağlanılıyor…")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    if appleTVPairingState == "awaitingPin" {
+                        TextField("6 haneli kod", text: $pairingCode)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 150)
+                            .onChange(of: pairingCode) { _, value in
+                                pairingCode = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                            }
+                        Button("Kodu Gönder", systemImage: "arrow.up.circle") {
+                            submitPairingCode()
+                        }
+                        .disabled(pairingCode.count != 6)
+                    }
+                }
+
+                if let appleTVMessage {
+                    Label(appleTVMessage,
+                          systemImage: appleTVPairingSucceeded ? "checkmark.circle.fill" : "info.circle")
+                        .foregroundStyle(appleTVPairingSucceeded ? .green : .secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             if !networkDevices.isEmpty {
@@ -160,7 +308,9 @@ struct AddDeviceSheet: View {
                         Image(systemName: device.kind.symbol).foregroundStyle(Color.accentColor)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(device.name).fontWeight(.medium)
-                            Text("\(device.kind.osName) \(device.osVersion)")
+                            Text(device.osVersion.isEmpty
+                                 ? device.kind.label
+                                 : "\(device.kind.osName) \(device.osVersion)")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -179,7 +329,12 @@ struct AddDeviceSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 480)
+        .frame(width: 540)
+        .task { discoverAppleTVs() }
+        .onDisappear {
+            pairingTask?.cancel()
+            Task { await model.cancelAppleTVPairing() }
+        }
     }
 }
 

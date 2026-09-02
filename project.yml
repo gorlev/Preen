@@ -82,6 +82,10 @@ targets:
           - tr
           - en
         CFBundleDevelopmentRegion: tr
+        NSLocalNetworkUsageDescription: "Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır."
+        NSBonjourServices:
+          - _remotepairing-manual-pairing._tcp
+          - _remotepairing._tcp
         CFBundleURLTypes:
           - CFBundleURLName: com.preen.source
             CFBundleURLSchemes:

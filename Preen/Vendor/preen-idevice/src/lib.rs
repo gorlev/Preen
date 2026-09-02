@@ -2,17 +2,89 @@
 //! C FFI over the `idevice` crate: list USB/network devices and install a
 //! signed .ipa. Consumed by Preen's Swift layer through `preen_idevice.h`.
 
+use std::collections::HashMap;
 use std::ffi::{CStr, CString};
+use std::net::{IpAddr, SocketAddr, SocketAddrV6};
 use std::os::raw::c_char;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::thread;
+use std::time::Duration;
 
 use idevice::{
     afc::{opcode::AfcFopenMode, AfcClient},
     installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
     provider::IdeviceProvider,
+    remote_pairing::{
+        connect_tls_psk_tunnel_native, PeerDevice, RemotePairingClient, RpPairingFile,
+        RpPairingSocket,
+    },
+    rsd::RsdHandshake,
+    tcp::{adapter::Adapter, handle::AdapterHandle},
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection},
-    IdeviceService,
+    IdeviceService, RsdService,
 };
+use mdns_sd::{ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent};
+use tokio::net::TcpStream;
+use tokio::sync::oneshot;
+
+const HOST_LABEL: &str = "Preen";
+const MANUAL_PAIRING_SERVICE: &str = "_remotepairing-manual-pairing._tcp.local.";
+const REMOTE_PAIRING_SERVICE: &str = "_remotepairing._tcp.local.";
+const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(3);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+const PAIRING_TIMEOUT: Duration = Duration::from_secs(120);
+
+#[derive(Clone)]
+struct RemoteDevice {
+    udid: String,
+    name: String,
+    model: String,
+    product_version: String,
+    pairing_file: RpPairingFile,
+}
+
+#[derive(Clone)]
+struct AppleTvCandidate {
+    id: String,
+    name: String,
+    address: SocketAddr,
+}
+
+static REMOTE_DEVICES: OnceLock<Mutex<HashMap<String, RemoteDevice>>> = OnceLock::new();
+static REMOTE_STORAGE: OnceLock<PathBuf> = OnceLock::new();
+static PAIRING_SESSION: OnceLock<Mutex<PairingSession>> = OnceLock::new();
+
+#[derive(Clone)]
+enum PairingPhase {
+    Idle,
+    Connecting { name: String },
+    AwaitingPin { name: String },
+    Pairing { name: String },
+    Paired { name: String, udid: String },
+    Error { message: String },
+}
+
+struct PairingSession {
+    generation: u64,
+    phase: PairingPhase,
+    pin_sender: Option<oneshot::Sender<String>>,
+}
+
+fn pairing_session() -> &'static Mutex<PairingSession> {
+    PAIRING_SESSION.get_or_init(|| {
+        Mutex::new(PairingSession {
+            generation: 0,
+            phase: PairingPhase::Idle,
+            pin_sender: None,
+        })
+    })
+}
+
+fn remote_devices() -> &'static Mutex<HashMap<String, RemoteDevice>> {
+    REMOTE_DEVICES.get_or_init(|| Mutex::new(HashMap::new()))
+}
 
 fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_multi_thread()
@@ -29,7 +101,9 @@ fn from_c(ptr: *const c_char) -> String {
     if ptr.is_null() {
         return String::new();
     }
-    unsafe { CStr::from_ptr(ptr) }.to_string_lossy().into_owned()
+    unsafe { CStr::from_ptr(ptr) }
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn err_json(e: &str) -> String {
@@ -73,10 +147,506 @@ pub extern "C" fn preen_idevice_list_json() -> *mut c_char {
     }
 }
 
+/// Configures the app-owned directory used to persist Apple TV RemotePairing
+/// records, then restores any records created by an earlier launch.
+#[no_mangle]
+pub extern "C" fn preen_idevice_configure_remote_storage(directory: *const c_char) -> *mut c_char {
+    let path = PathBuf::from(from_c(directory));
+    if path.as_os_str().is_empty() {
+        return into_c(err_json("remote pairing storage path is empty"));
+    }
+    let configured = REMOTE_STORAGE.get_or_init(|| path);
+    match load_remote_devices(configured) {
+        Ok(()) => into_c("{\"ok\":true}".to_string()),
+        Err(e) => into_c(err_json(&e)),
+    }
+}
+
+/// Returns Apple TVs advertising manual RemotePairing mode on the local
+/// network. The caller presents these candidates before asking for the PIN.
+#[no_mangle]
+pub extern "C" fn preen_idevice_discover_apple_tvs_json() -> *mut c_char {
+    match runtime().block_on(discover_apple_tvs()) {
+        Ok(devices) => {
+            let items = devices
+                .iter()
+                .map(|device| {
+                    format!(
+                        "{{\"id\":{},\"name\":{}}}",
+                        json_str(&device.id),
+                        json_str(&device.name)
+                    )
+                })
+                .collect::<Vec<_>>();
+            into_c(format!("[{}]", items.join(",")))
+        }
+        Err(e) => into_c(err_json(&e)),
+    }
+}
+
+/// Starts PIN-based RemotePairing in a worker thread. Connecting first is
+/// essential: tvOS does not display its code until the protocol reaches the PIN
+/// callback. The UI polls status and submits the code in a second FFI call.
+#[no_mangle]
+pub extern "C" fn preen_idevice_start_apple_tv_pairing(candidate_id: *const c_char) -> *mut c_char {
+    let candidate_id = from_c(candidate_id);
+    if candidate_id.is_empty() {
+        return into_c(err_json("Apple TV pairing candidate is missing"));
+    }
+
+    let generation = {
+        let mut session = match pairing_session().lock() {
+            Ok(session) => session,
+            Err(error) => return into_c(err_json(&error.to_string())),
+        };
+        if matches!(
+            session.phase,
+            PairingPhase::Connecting { .. }
+                | PairingPhase::AwaitingPin { .. }
+                | PairingPhase::Pairing { .. }
+        ) {
+            return into_c(err_json("an Apple TV pairing session is already active"));
+        }
+        session.generation = session.generation.wrapping_add(1);
+        session.phase = PairingPhase::Connecting {
+            name: "Apple TV".to_string(),
+        };
+        session.pin_sender = None;
+        session.generation
+    };
+
+    thread::spawn(move || {
+        let result = runtime().block_on(async {
+            match tokio::time::timeout(
+                PAIRING_TIMEOUT,
+                pair_apple_tv_interactive(&candidate_id, generation),
+            )
+            .await
+            {
+                Ok(result) => result,
+                Err(_) => Err("Apple TV pairing timed out".to_string()),
+            }
+        });
+
+        if let Ok(mut session) = pairing_session().lock() {
+            if session.generation != generation {
+                return;
+            }
+            session.pin_sender = None;
+            session.phase = match result {
+                Ok(device) => PairingPhase::Paired {
+                    name: device.name,
+                    udid: device.udid,
+                },
+                Err(message) => PairingPhase::Error { message },
+            };
+        }
+    });
+
+    into_c("{\"ok\":true}".to_string())
+}
+
+/// Reports progress for the active RemotePairing exchange.
+#[no_mangle]
+pub extern "C" fn preen_idevice_apple_tv_pairing_status_json() -> *mut c_char {
+    let phase = match pairing_session().lock() {
+        Ok(session) => session.phase.clone(),
+        Err(error) => return into_c(err_json(&error.to_string())),
+    };
+    let json = match phase {
+        PairingPhase::Idle => "{\"state\":\"idle\"}".to_string(),
+        PairingPhase::Connecting { name } => {
+            format!("{{\"state\":\"connecting\",\"name\":{}}}", json_str(&name))
+        }
+        PairingPhase::AwaitingPin { name } => {
+            format!("{{\"state\":\"awaitingPin\",\"name\":{}}}", json_str(&name))
+        }
+        PairingPhase::Pairing { name } => {
+            format!("{{\"state\":\"pairing\",\"name\":{}}}", json_str(&name))
+        }
+        PairingPhase::Paired { name, udid } => format!(
+            "{{\"state\":\"paired\",\"name\":{},\"udid\":{}}}",
+            json_str(&name),
+            json_str(&udid)
+        ),
+        PairingPhase::Error { message } => {
+            format!("{{\"state\":\"error\",\"message\":{}}}", json_str(&message))
+        }
+    };
+    into_c(json)
+}
+
+/// Delivers the tvOS-displayed PIN to the already connected pairing task.
+#[no_mangle]
+pub extern "C" fn preen_idevice_submit_apple_tv_pairing_pin(pin: *const c_char) -> *mut c_char {
+    let pin = from_c(pin);
+    if !is_valid_pairing_pin(&pin) {
+        return into_c(err_json("Apple TV pairing code must contain six digits"));
+    }
+
+    let sender = {
+        let mut session = match pairing_session().lock() {
+            Ok(session) => session,
+            Err(error) => return into_c(err_json(&error.to_string())),
+        };
+        let name = match &session.phase {
+            PairingPhase::AwaitingPin { name } => name.clone(),
+            _ => return into_c(err_json("Apple TV is not waiting for a pairing code")),
+        };
+        let Some(sender) = session.pin_sender.take() else {
+            return into_c(err_json("Apple TV pairing code was already submitted"));
+        };
+        session.phase = PairingPhase::Pairing { name };
+        sender
+    };
+    if sender.send(pin).is_err() {
+        return into_c(err_json(
+            "Apple TV pairing session ended before receiving the code",
+        ));
+    }
+    into_c("{\"ok\":true}".to_string())
+}
+
+/// Cancels by invalidating the worker generation and dropping its PIN channel.
+#[no_mangle]
+pub extern "C" fn preen_idevice_cancel_apple_tv_pairing() -> *mut c_char {
+    if let Ok(mut session) = pairing_session().lock() {
+        session.generation = session.generation.wrapping_add(1);
+        session.pin_sender = None;
+        session.phase = PairingPhase::Idle;
+    }
+    into_c("{\"ok\":true}".to_string())
+}
+
+fn is_valid_pairing_pin(pin: &str) -> bool {
+    pin.len() == 6 && pin.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+async fn discover_apple_tvs() -> Result<Vec<AppleTvCandidate>, String> {
+    let daemon = ServiceDaemon::new().map_err(estr)?;
+    let receiver = daemon.browse(MANUAL_PAIRING_SERVICE).map_err(estr)?;
+    let deadline = tokio::time::Instant::now() + DISCOVERY_TIMEOUT;
+    let mut found = HashMap::new();
+
+    loop {
+        match tokio::time::timeout_at(deadline, receiver.recv_async()).await {
+            Ok(Ok(ServiceEvent::ServiceResolved(service))) => {
+                if let Some(address) = service_address(&service) {
+                    let id = service.fullname.clone();
+                    let name = service
+                        .get_property_val_str("name")
+                        .unwrap_or_else(|| service.fullname.split('.').next().unwrap_or("Apple TV"))
+                        .to_string();
+                    found.insert(id.clone(), AppleTvCandidate { id, name, address });
+                }
+            }
+            Ok(Ok(_)) => {}
+            Ok(Err(error)) => {
+                let _ = daemon.shutdown();
+                return Err(estr(error));
+            }
+            Err(_) => break,
+        }
+    }
+
+    let _ = daemon.stop_browse(MANUAL_PAIRING_SERVICE);
+    let _ = daemon.shutdown();
+    let mut devices = found.into_values().collect::<Vec<_>>();
+    devices.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    Ok(devices)
+}
+
+async fn pair_apple_tv_interactive(
+    candidate_id: &str,
+    generation: u64,
+) -> Result<RemoteDevice, String> {
+    // Re-resolve the advertised service rather than treating the UI-provided ID
+    // as an arbitrary socket address.
+    let candidate = discover_apple_tvs()
+        .await?
+        .into_iter()
+        .find(|candidate| candidate.id == candidate_id)
+        .ok_or_else(|| "Apple TV is no longer advertising pairing mode".to_string())?;
+
+    let stream = connect(candidate.address).await?;
+    let mut pairing_file = RpPairingFile::generate(HOST_LABEL);
+    let mut client = RemotePairingClient::new(RpPairingSocket::new(stream), HOST_LABEL);
+    update_pairing_name(generation, &candidate.name)?;
+    let (pin_sender, pin_receiver) = oneshot::channel();
+    {
+        let mut session = pairing_session().lock().map_err(estr)?;
+        if session.generation != generation {
+            return Err("Apple TV pairing was cancelled".to_string());
+        }
+        session.pin_sender = Some(pin_sender);
+    }
+    let pin_receiver = std::sync::Arc::new(tokio::sync::Mutex::new(Some(pin_receiver)));
+    let candidate_name = candidate.name.clone();
+    client
+        .connect(&mut pairing_file, move || {
+            let pin_receiver = pin_receiver.clone();
+            let candidate_name = candidate_name.clone();
+            async move {
+                if let Ok(mut session) = pairing_session().lock() {
+                    if session.generation == generation {
+                        session.phase = PairingPhase::AwaitingPin {
+                            name: candidate_name,
+                        };
+                    }
+                }
+                let receiver = pin_receiver.lock().await.take();
+                match receiver {
+                    Some(receiver) => receiver.await.unwrap_or_default(),
+                    None => String::new(),
+                }
+            }
+        })
+        .await
+        .map_err(estr)?;
+
+    let peer = client.paired_peer_device().map_err(estr)?.clone();
+    let mut device = RemoteDevice {
+        udid: peer.remotepairing_udid,
+        name: peer.name,
+        model: peer.model,
+        product_version: String::new(),
+        pairing_file,
+    };
+
+    // The PIN exchange transitions the device from the manual pairing service
+    // to its authenticated RemotePairing service. Query tvOS best-effort; the
+    // pairing itself remains valid if the follow-up service takes longer to show.
+    if let Ok(mut link) = open_remote_link(&mut device.pairing_file).await {
+        if let Ok(mut lockdown) = link.service::<LockdownClient>().await {
+            device.product_version = lockdown
+                .get_value(Some("ProductVersion"), None)
+                .await
+                .ok()
+                .and_then(|value| value.as_string().map(str::to_owned))
+                .unwrap_or_default();
+        }
+    }
+
+    remote_devices()
+        .lock()
+        .map_err(estr)?
+        .insert(device.udid.clone(), device.clone());
+    if let Some(directory) = REMOTE_STORAGE.get() {
+        persist_remote_device(&device, directory)?;
+    }
+    Ok(device)
+}
+
+fn update_pairing_name(generation: u64, name: &str) -> Result<(), String> {
+    let mut session = pairing_session().lock().map_err(estr)?;
+    if session.generation != generation {
+        return Err("Apple TV pairing was cancelled".to_string());
+    }
+    session.phase = PairingPhase::Connecting {
+        name: name.to_string(),
+    };
+    Ok(())
+}
+
+fn service_address(service: &ResolvedService) -> Option<SocketAddr> {
+    service.addresses.iter().next().map(|ip| match ip {
+        ScopedIp::V6(v6) => SocketAddr::V6(SocketAddrV6::new(
+            *v6.addr(),
+            service.port,
+            0,
+            v6.scope_id().index,
+        )),
+        ip => SocketAddr::new(ip.to_ip_addr(), service.port),
+    })
+}
+
+async fn connect(address: SocketAddr) -> Result<TcpStream, String> {
+    match tokio::time::timeout(CONNECT_TIMEOUT, TcpStream::connect(address)).await {
+        Ok(Ok(stream)) => Ok(stream),
+        Ok(Err(error)) => Err(estr(error)),
+        Err(_) => Err(format!("connection to {address} timed out")),
+    }
+}
+
+async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
+    let daemon = ServiceDaemon::new().map_err(estr)?;
+    let receiver = daemon.browse(REMOTE_PAIRING_SERVICE).map_err(estr)?;
+    let deadline = tokio::time::Instant::now() + DISCOVERY_TIMEOUT;
+    let mut found = None;
+
+    loop {
+        match tokio::time::timeout_at(deadline, receiver.recv_async()).await {
+            Ok(Ok(ServiceEvent::ServiceResolved(service))) => {
+                let identifier = service.get_property_val_str("identifier");
+                let auth_tag = service.get_property_val_str("authTag");
+                if let (Some(identifier), Some(auth_tag)) = (identifier, auth_tag) {
+                    if PeerDevice::validate_auth_tag(alt_irk, identifier, auth_tag) {
+                        found = service_address(&service);
+                        break;
+                    }
+                }
+            }
+            Ok(Ok(_)) => {}
+            Ok(Err(error)) => {
+                let _ = daemon.shutdown();
+                return Err(estr(error));
+            }
+            Err(_) => break,
+        }
+    }
+
+    let _ = daemon.stop_browse(REMOTE_PAIRING_SERVICE);
+    let _ = daemon.shutdown();
+    found.ok_or_else(|| "paired Apple TV was not found on the local network".to_string())
+}
+
+struct RemoteLink {
+    handle: AdapterHandle,
+    rsd: RsdHandshake,
+    _control: RemotePairingClient<RpPairingSocket<TcpStream>>,
+}
+
+impl RemoteLink {
+    async fn service<T: IdeviceService + RsdService>(&mut self) -> Result<T, String> {
+        self.rsd.connect::<T>(&mut self.handle).await.map_err(estr)
+    }
+}
+
+async fn open_remote_link(pairing_file: &mut RpPairingFile) -> Result<RemoteLink, String> {
+    let alt_irk = pairing_file
+        .alt_irk
+        .as_ref()
+        .ok_or_else(|| "remote pairing record has no identity key".to_string())?;
+    let address = find_remote_pairing(alt_irk).await?;
+    let mut control =
+        RemotePairingClient::new(RpPairingSocket::new(connect(address).await?), HOST_LABEL);
+    control.attempt_pair_verify().await.map_err(estr)?;
+    control.validate_pairing(pairing_file).await.map_err(estr)?;
+
+    let tunnel_port = control.create_tcp_listener().await.map_err(estr)?;
+    let mut tunnel_address = address;
+    tunnel_address.set_port(tunnel_port);
+    let tunnel =
+        connect_tls_psk_tunnel_native(connect(tunnel_address).await?, control.encryption_key())
+            .await
+            .map_err(estr)?;
+
+    let client_ip: IpAddr = tunnel.info.client_address.parse().map_err(estr)?;
+    let server_ip: IpAddr = tunnel.info.server_address.parse().map_err(estr)?;
+    let mtu = tunnel.info.mtu as usize;
+    let rsd_port = tunnel.info.server_rsd_port;
+    let mut adapter = Adapter::new(Box::new(tunnel.into_inner()), client_ip, server_ip);
+    adapter.set_mss(mtu.saturating_sub(60));
+    let mut handle = adapter.to_async_handle();
+    let rsd = RsdHandshake::new(handle.connect(rsd_port).await.map_err(estr)?)
+        .await
+        .map_err(estr)?;
+    Ok(RemoteLink {
+        handle,
+        rsd,
+        _control: control,
+    })
+}
+
+fn persist_remote_device(device: &RemoteDevice, directory: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(directory).map_err(estr)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700))
+            .map_err(estr)?;
+    }
+
+    let mut record = plist::Dictionary::new();
+    record.insert("UDID".into(), device.udid.clone().into());
+    record.insert("Name".into(), device.name.clone().into());
+    record.insert("Model".into(), device.model.clone().into());
+    record.insert(
+        "ProductVersion".into(),
+        device.product_version.clone().into(),
+    );
+    record.insert(
+        "PairingData".into(),
+        plist::Value::Data(device.pairing_file.to_bytes()),
+    );
+    let path = remote_record_path(directory, &device.udid);
+    plist::to_file_xml(&path, &plist::Value::Dictionary(record)).map_err(estr)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).map_err(estr)?;
+    }
+    Ok(())
+}
+
+fn load_remote_devices(directory: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(directory).map_err(estr)?;
+    let entries = std::fs::read_dir(directory).map_err(estr)?;
+    let mut loaded = HashMap::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|value| value.to_str()) != Some("preenpairing") {
+            continue;
+        }
+        let Ok(value) = plist::Value::from_file(&path) else {
+            continue;
+        };
+        let Some(record) = value.as_dictionary() else {
+            continue;
+        };
+        let string = |key: &str| {
+            record
+                .get(key)
+                .and_then(|value| value.as_string())
+                .map(str::to_owned)
+        };
+        let Some(udid) = string("UDID") else { continue };
+        let Some(name) = string("Name") else { continue };
+        let Some(model) = string("Model") else {
+            continue;
+        };
+        let Some(pairing_data) = record.get("PairingData").and_then(|value| value.as_data()) else {
+            continue;
+        };
+        let Ok(pairing_file) = RpPairingFile::from_bytes(pairing_data) else {
+            continue;
+        };
+        loaded.insert(
+            udid.clone(),
+            RemoteDevice {
+                udid,
+                name,
+                model,
+                product_version: string("ProductVersion").unwrap_or_default(),
+                pairing_file,
+            },
+        );
+    }
+    remote_devices().lock().map_err(estr)?.extend(loaded);
+    Ok(())
+}
+
+fn remote_record_path(directory: &Path, udid: &str) -> PathBuf {
+    let safe = udid
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect::<String>();
+    directory.join(format!("{safe}.preenpairing"))
+}
+
 /// Installs the signed .ipa at `ipa_path` onto the device with `udid`.
 /// Returns `{"ok":true}` or `{"error":"..."}`.
 #[no_mangle]
-pub extern "C" fn preen_idevice_install(udid: *const c_char, ipa_path: *const c_char) -> *mut c_char {
+pub extern "C" fn preen_idevice_install(
+    udid: *const c_char,
+    ipa_path: *const c_char,
+) -> *mut c_char {
     let udid = from_c(udid);
     let path = from_c(ipa_path);
     match runtime().block_on(install(udid, path)) {
@@ -117,7 +687,10 @@ async fn enable_wifi(udid: String) -> Result<(), String> {
 
 /// Uninstalls the app with `bundle_id` from the device with `udid`.
 #[no_mangle]
-pub extern "C" fn preen_idevice_uninstall(udid: *const c_char, bundle_id: *const c_char) -> *mut c_char {
+pub extern "C" fn preen_idevice_uninstall(
+    udid: *const c_char,
+    bundle_id: *const c_char,
+) -> *mut c_char {
     let udid = from_c(udid);
     let bundle_id = from_c(bundle_id);
     match runtime().block_on(uninstall(udid, bundle_id)) {
@@ -127,10 +700,19 @@ pub extern "C" fn preen_idevice_uninstall(udid: *const c_char, bundle_id: *const
 }
 
 async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
+    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    if let Some(mut device) = remote {
+        let mut link = open_remote_link(&mut device.pairing_file).await?;
+        let mut inst = link.service::<InstallationProxyClient>().await?;
+        return inst.uninstall(bundle_id, None).await.map_err(estr);
+    }
+
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
     let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
-    let mut inst = InstallationProxyClient::connect(&provider).await.map_err(estr)?;
+    let mut inst = InstallationProxyClient::connect(&provider)
+        .await
+        .map_err(estr)?;
     inst.uninstall(bundle_id, None).await.map_err(estr)?;
     Ok(())
 }
@@ -157,27 +739,58 @@ async fn list_devices() -> Result<String, String> {
             json_str(&product_version.unwrap_or_default()),
         ));
     }
+    let remote = remote_devices()
+        .lock()
+        .map_err(estr)?
+        .values()
+        .cloned()
+        .collect::<Vec<_>>();
+    for device in remote {
+        items.push(format!(
+            "{{\"udid\":{},\"connection\":\"network\",\"name\":{},\"productType\":{},\"productVersion\":{}}}",
+            json_str(&device.udid),
+            json_str(&device.name),
+            json_str(&device.model),
+            json_str(&device.product_version),
+        ));
+    }
     Ok(format!("[{}]", items.join(",")))
 }
 
 /// Best-effort lockdown query for display fields. Requires the device to be
 /// paired/trusted; any failure is non-fatal and yields `None`.
-async fn device_info<P: IdeviceProvider>(provider: &P) -> (Option<String>, Option<String>, Option<String>) {
+async fn device_info<P: IdeviceProvider>(
+    provider: &P,
+) -> (Option<String>, Option<String>, Option<String>) {
     let mut lockdown = match LockdownClient::connect(provider).await {
         Ok(client) => client,
         Err(_) => return (None, None, None),
     };
     // `get_value` yields a plist::Value; `.as_string()` resolves via method lookup.
-    let name = lockdown.get_value(Some("DeviceName"), None).await
-        .ok().and_then(|v| v.as_string().map(str::to_owned));
-    let product_type = lockdown.get_value(Some("ProductType"), None).await
-        .ok().and_then(|v| v.as_string().map(str::to_owned));
-    let product_version = lockdown.get_value(Some("ProductVersion"), None).await
-        .ok().and_then(|v| v.as_string().map(str::to_owned));
+    let name = lockdown
+        .get_value(Some("DeviceName"), None)
+        .await
+        .ok()
+        .and_then(|v| v.as_string().map(str::to_owned));
+    let product_type = lockdown
+        .get_value(Some("ProductType"), None)
+        .await
+        .ok()
+        .and_then(|v| v.as_string().map(str::to_owned));
+    let product_version = lockdown
+        .get_value(Some("ProductVersion"), None)
+        .await
+        .ok()
+        .and_then(|v| v.as_string().map(str::to_owned));
     (name, product_type, product_version)
 }
 
 async fn install(udid: String, ipa_path: String) -> Result<(), String> {
+    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    if let Some(mut device) = remote {
+        return install_remote(&mut device.pairing_file, &ipa_path).await;
+    }
+
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
     let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
@@ -195,18 +808,75 @@ async fn install(udid: String, ipa_path: String) -> Result<(), String> {
     // it leaves the staged file incomplete and installd rejects it.
     let mut afc = AfcClient::connect(&provider).await.map_err(estr)?;
     let _ = afc.mk_dir("PublicStaging").await; // ignore "already exists"
-    let mut fd = afc.open(&remote, AfcFopenMode::WrOnly).await.map_err(estr)?;
+    let mut fd = afc
+        .open(&remote, AfcFopenMode::WrOnly)
+        .await
+        .map_err(estr)?;
     fd.write_entire(&bytes).await.map_err(estr)?;
     fd.close().await.map_err(estr)?;
 
     // Ask installd to install the staged package.
-    let mut inst = InstallationProxyClient::connect(&provider).await.map_err(estr)?;
+    let mut inst = InstallationProxyClient::connect(&provider)
+        .await
+        .map_err(estr)?;
     inst.install_with_callback(remote, None, |(_progress, _state): (u64, ())| async {}, ())
         .await
         .map_err(estr)?;
     Ok(())
 }
 
+async fn install_remote(pairing_file: &mut RpPairingFile, ipa_path: &str) -> Result<(), String> {
+    let bytes = std::fs::read(ipa_path).map_err(estr)?;
+    let file_name = Path::new(ipa_path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("app.ipa");
+    let remote = format!("PublicStaging/{file_name}");
+    let mut link = open_remote_link(pairing_file).await?;
+
+    let mut afc = link.service::<AfcClient>().await?;
+    let _ = afc.mk_dir("PublicStaging").await;
+    let mut fd = afc
+        .open(&remote, AfcFopenMode::WrOnly)
+        .await
+        .map_err(estr)?;
+    fd.write_entire(&bytes).await.map_err(estr)?;
+    fd.close().await.map_err(estr)?;
+
+    let mut inst = link.service::<InstallationProxyClient>().await?;
+    inst.install_with_callback(remote, None, |(_progress, _state): (u64, ())| async {}, ())
+        .await
+        .map_err(estr)
+}
+
 fn estr<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pairing_pin_requires_exactly_six_ascii_digits() {
+        assert!(is_valid_pairing_pin("012345"));
+        assert!(!is_valid_pairing_pin("12345"));
+        assert!(!is_valid_pairing_pin("1234567"));
+        assert!(!is_valid_pairing_pin("１２３４５６"));
+        assert!(!is_valid_pairing_pin("12345a"));
+    }
+
+    #[test]
+    fn pairing_record_name_cannot_escape_storage_directory() {
+        let directory = Path::new("/tmp/preen-pairing-test");
+        assert_eq!(
+            remote_record_path(directory, "../../tv:living-room"),
+            directory.join("______tv_living-room.preenpairing")
+        );
+    }
+
+    #[test]
+    fn json_fields_are_safely_escaped() {
+        assert_eq!(json_str("Salon \"TV\"\n"), "\"Salon \\\"TV\\\"\\n\"");
+    }
 }

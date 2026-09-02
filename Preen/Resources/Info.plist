@@ -40,7 +40,14 @@
 	<string>public.app-category.developer-tools</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_remotepairing-manual-pairing._tcp</string>
+		<string>_remotepairing._tcp</string>
+	</array>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır.</string>
 </dict>
 </plist>

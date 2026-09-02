@@ -199,6 +199,27 @@ final class AppModel {
         await refreshDevices(showIndicator: false)
     }
 
+    func discoverAppleTVs() async throws -> [AppleTVPairingCandidate] {
+        try await Task.detached { try DeviceService.discoverAppleTVs() }.value
+    }
+
+    func startAppleTVPairing(_ candidate: AppleTVPairingCandidate) async throws {
+        let id = candidate.id
+        try await Task.detached { try DeviceService.startAppleTVPairing(candidateID: id) }.value
+    }
+
+    func appleTVPairingStatus() async throws -> AppleTVPairingStatus {
+        try await Task.detached { try DeviceService.appleTVPairingStatus() }.value
+    }
+
+    func submitAppleTVPairingPIN(_ pin: String) async throws {
+        try await Task.detached { try DeviceService.submitAppleTVPairingPIN(pin) }.value
+    }
+
+    func cancelAppleTVPairing() async {
+        await Task.detached { DeviceService.cancelAppleTVPairing() }.value
+    }
+
     // MARK: - Certificates
 
     /// Parses a user-provided .p12 (+ optional .mobileprovision), persists the

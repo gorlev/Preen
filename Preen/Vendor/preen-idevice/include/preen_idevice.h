@@ -10,6 +10,27 @@ extern "C" {
 // Free the result with preen_string_free.
 char *preen_idevice_list_json(void);
 
+// Loads persisted RemotePairing records from the supplied app-owned directory.
+// Safe to call repeatedly. Returns {"ok":true} or {"error":"..."}.
+char *preen_idevice_configure_remote_storage(const char *directory);
+
+// Discovers Apple TVs currently showing Settings > Remotes and Devices >
+// Remote App and Devices. Returns a JSON array of {id,name} objects.
+char *preen_idevice_discover_apple_tvs_json(void);
+
+// Starts RemotePairing. The Apple TV displays its code only after this call
+// advances far enough; poll status until state is "awaitingPin".
+char *preen_idevice_start_apple_tv_pairing(const char *candidate_id);
+
+// Returns {"state":"idle|connecting|awaitingPin|pairing|paired|error",...}.
+char *preen_idevice_apple_tv_pairing_status_json(void);
+
+// Supplies the six-digit code after status becomes "awaitingPin".
+char *preen_idevice_submit_apple_tv_pairing_pin(const char *pin);
+
+// Cancels an in-progress pairing session. Safe to call repeatedly.
+char *preen_idevice_cancel_apple_tv_pairing(void);
+
 // Installs the signed .ipa at ipa_path onto the device with the given udid.
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_install(const char *udid, const char *ipa_path);

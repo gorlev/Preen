@@ -11,6 +11,18 @@ enum DeviceServiceError: LocalizedError {
     }
 }
 
+struct AppleTVPairingCandidate: Identifiable, Decodable, Hashable {
+    let id: String
+    let name: String
+}
+
+struct AppleTVPairingStatus: Decodable {
+    let state: String
+    let name: String?
+    let udid: String?
+    let message: String?
+}
+
 /// Swift front-end for the Rust `idevice` backend (via the C FFI): enumerate
 /// connected devices and install a signed .ipa.
 enum DeviceService {
@@ -35,6 +47,12 @@ enum DeviceService {
         var productVersion: String
     }
 
+    private static var remotePairingDirectory: String {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory,
+                                            in: .userDomainMask).first!
+        return base.appendingPathComponent("Preen/RemotePairing", isDirectory: true).path
+    }
+
     /// Runs an FFI call under the serialization lock and returns its (freed) string.
     private static func callBackend(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
         withBackend {
@@ -46,6 +64,7 @@ enum DeviceService {
 
     /// Enumerates connected USB/network devices. Blocking; call off the main actor.
     static func listDevices() -> [Device] {
+        configureRemotePairingStorage()
         guard let json = callBackend({ preen_idevice_list_json() }),
               let data = json.data(using: .utf8),
               let dtos = try? JSONDecoder().decode([DeviceDTO].self, from: data) else {
@@ -63,6 +82,62 @@ enum DeviceService {
             result.append(device)
         }
         return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Finds Apple TVs that currently have Settings > Remotes and Devices >
+    /// Remote App and Devices open. Blocking; call off the main actor.
+    static func discoverAppleTVs() throws -> [AppleTVPairingCandidate] {
+        configureRemotePairingStorage()
+        guard let response = callBackend({ preen_idevice_discover_apple_tvs_json() }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let message = errorMessage(from: response) {
+            throw DeviceServiceError.backend(message)
+        }
+        guard let data = response.data(using: .utf8),
+              let devices = try? JSONDecoder().decode([AppleTVPairingCandidate].self, from: data) else {
+            throw DeviceServiceError.backend(String(localized: "Apple TV arama yanıtı okunamadı."))
+        }
+        return devices
+    }
+
+    /// Opens the RemotePairing connection first. tvOS displays its PIN only
+    /// after the backend reaches the awaitingPin protocol state.
+    static func startAppleTVPairing(candidateID: String) throws {
+        configureRemotePairingStorage()
+        guard let response = callBackend({ preen_idevice_start_apple_tv_pairing(candidateID) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? String(localized: "Apple TV eşleştirilemedi."))
+    }
+
+    static func appleTVPairingStatus() throws -> AppleTVPairingStatus {
+        guard let response = callBackend({ preen_idevice_apple_tv_pairing_status_json() }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let message = errorMessage(from: response) {
+            throw DeviceServiceError.backend(message)
+        }
+        guard let data = response.data(using: .utf8),
+              let status = try? JSONDecoder().decode(AppleTVPairingStatus.self, from: data) else {
+            throw DeviceServiceError.backend(String(localized: "Apple TV eşleştirme durumu okunamadı."))
+        }
+        return status
+    }
+
+    static func submitAppleTVPairingPIN(_ pin: String) throws {
+        guard let response = callBackend({ preen_idevice_submit_apple_tv_pairing_pin(pin) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? String(localized: "Apple TV eşleştirilemedi."))
+    }
+
+    static func cancelAppleTVPairing() {
+        _ = callBackend { preen_idevice_cancel_apple_tv_pairing() }
     }
 
     /// Enables Wi-Fi visibility for a USB-connected device. Blocking; call off main.
@@ -109,6 +184,11 @@ enum DeviceService {
             isPaired: true,
             isConnected: true
         )
+    }
+
+    private static func configureRemotePairingStorage() {
+        let path = remotePairingDirectory
+        _ = callBackend { preen_idevice_configure_remote_storage(path) }
     }
 
     private static func errorMessage(from response: String) -> String? {

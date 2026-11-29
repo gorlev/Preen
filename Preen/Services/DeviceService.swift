@@ -27,10 +27,10 @@ struct AppleTVPairingStatus: Decodable {
 /// connected devices and install a signed .ipa.
 enum DeviceService {
 
-    /// Serializes all calls into the Rust backend. Each FFI entry point spins up
-    /// its own tokio runtime and usbmuxd connection; letting a long install run
-    /// concurrently with background device polling could crash the backend, so
-    /// every call is funnelled through this lock.
+    /// Serializes the calls that talk to usbmuxd or a device (list, install,
+    /// Wi-Fi, discovery). The Apple TV pairing status, PIN and cancel calls only
+    /// touch the backend's mutex-guarded pairing state, so they skip this lock;
+    /// otherwise a long install would freeze the pairing sheet.
     private static let ffiLock = NSLock()
 
     private static func withBackend<T>(_ body: () -> T) -> T {
@@ -60,6 +60,13 @@ enum DeviceService {
             defer { preen_string_free(raw) }
             return String(cString: raw)
         }
+    }
+
+    /// Runs an FFI call that is safe to run concurrently with others.
+    private static func callUnlocked(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
+        guard let raw = ffi() else { return nil }
+        defer { preen_string_free(raw) }
+        return String(cString: raw)
     }
 
     /// Enumerates connected USB/network devices. Blocking; call off the main actor.
@@ -114,7 +121,7 @@ enum DeviceService {
     }
 
     static func appleTVPairingStatus() throws -> AppleTVPairingStatus {
-        guard let response = callBackend({ preen_idevice_apple_tv_pairing_status_json() }) else {
+        guard let response = callUnlocked({ preen_idevice_apple_tv_pairing_status_json() }) else {
             throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
         }
         if let message = errorMessage(from: response) {
@@ -128,7 +135,7 @@ enum DeviceService {
     }
 
     static func submitAppleTVPairingPIN(_ pin: String) throws {
-        guard let response = callBackend({ preen_idevice_submit_apple_tv_pairing_pin(pin) }) else {
+        guard let response = callUnlocked({ preen_idevice_submit_apple_tv_pairing_pin(pin) }) else {
             throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
         }
         if response.contains("\"ok\":true") { return }
@@ -137,7 +144,7 @@ enum DeviceService {
     }
 
     static func cancelAppleTVPairing() {
-        _ = callBackend { preen_idevice_cancel_apple_tv_pairing() }
+        _ = callUnlocked { preen_idevice_cancel_apple_tv_pairing() }
     }
 
     /// Enables Wi-Fi visibility for a USB-connected device. Blocking; call off main.

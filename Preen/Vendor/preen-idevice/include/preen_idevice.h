@@ -43,7 +43,8 @@ char *preen_idevice_enable_wifi(const char *udid);
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_uninstall(const char *udid, const char *bundle_id);
 
-// Frees a string returned by this library.
+// Frees a string returned by any function above (every one returns a malloc'd
+// string the caller owns). NULL is ignored; free each string exactly once.
 void preen_string_free(char *ptr);
 
 #ifdef __cplusplus

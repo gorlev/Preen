@@ -35,6 +35,8 @@ const REMOTE_PAIRING_SERVICE: &str = "_remotepairing._tcp.local.";
 const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(3);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(120);
+const LINK_TIMEOUT: Duration = Duration::from_secs(30);
+const INFO_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 struct RemoteDevice {
@@ -88,6 +90,7 @@ fn remote_devices() -> &'static Mutex<HashMap<String, RemoteDevice>> {
 
 fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
         .enable_all()
         .build()
         .expect("failed to build tokio runtime")
@@ -95,6 +98,24 @@ fn runtime() -> tokio::runtime::Runtime {
 
 fn into_c(s: String) -> *mut c_char {
     CString::new(s).unwrap_or_default().into_raw()
+}
+
+/// Runs an FFI body and converts a panic into an error payload, so no unwind
+/// reaches the C caller (which would abort the whole app).
+fn ffi_guard(body: impl FnOnce() -> String) -> *mut c_char {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)) {
+        Ok(json) => into_c(json),
+        Err(payload) => into_c(err_json(&panic_message(payload.as_ref()))),
+    }
+}
+
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    let detail = payload
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "unknown panic".to_string());
+    format!("device backend failed unexpectedly: {detail}")
 }
 
 fn from_c(ptr: *const c_char) -> String {
@@ -130,8 +151,11 @@ fn json_str(s: &str) -> String {
 }
 
 /// Frees a string previously returned by this library.
+///
+/// # Safety
+/// `ptr` must be null or a pointer returned by this library, freed only once.
 #[no_mangle]
-pub extern "C" fn preen_string_free(ptr: *mut c_char) {
+pub unsafe extern "C" fn preen_string_free(ptr: *mut c_char) {
     if !ptr.is_null() {
         unsafe { drop(CString::from_raw(ptr)) };
     }
@@ -141,10 +165,10 @@ pub extern "C" fn preen_string_free(ptr: *mut c_char) {
 /// The caller owns the returned string and must free it with `preen_string_free`.
 #[no_mangle]
 pub extern "C" fn preen_idevice_list_json() -> *mut c_char {
-    match runtime().block_on(list_devices()) {
-        Ok(json) => into_c(json),
-        Err(e) => into_c(err_json(&e)),
-    }
+    ffi_guard(|| match runtime().block_on(list_devices()) {
+        Ok(json) => json,
+        Err(e) => err_json(&e),
+    })
 }
 
 /// Configures the app-owned directory used to persist Apple TV RemotePairing
@@ -155,18 +179,20 @@ pub extern "C" fn preen_idevice_configure_remote_storage(directory: *const c_cha
     if path.as_os_str().is_empty() {
         return into_c(err_json("remote pairing storage path is empty"));
     }
-    let configured = REMOTE_STORAGE.get_or_init(|| path);
-    match load_remote_devices(configured) {
-        Ok(()) => into_c("{\"ok\":true}".to_string()),
-        Err(e) => into_c(err_json(&e)),
-    }
+    ffi_guard(|| {
+        let configured = REMOTE_STORAGE.get_or_init(|| path);
+        match load_remote_devices(configured) {
+            Ok(()) => "{\"ok\":true}".to_string(),
+            Err(e) => err_json(&e),
+        }
+    })
 }
 
 /// Returns Apple TVs advertising manual RemotePairing mode on the local
 /// network. The caller presents these candidates before asking for the PIN.
 #[no_mangle]
 pub extern "C" fn preen_idevice_discover_apple_tvs_json() -> *mut c_char {
-    match runtime().block_on(discover_apple_tvs()) {
+    ffi_guard(|| match runtime().block_on(discover_apple_tvs()) {
         Ok(devices) => {
             let items = devices
                 .iter()
@@ -178,10 +204,10 @@ pub extern "C" fn preen_idevice_discover_apple_tvs_json() -> *mut c_char {
                     )
                 })
                 .collect::<Vec<_>>();
-            into_c(format!("[{}]", items.join(",")))
+            format!("[{}]", items.join(","))
         }
-        Err(e) => into_c(err_json(&e)),
-    }
+        Err(e) => err_json(&e),
+    })
 }
 
 /// Starts PIN-based RemotePairing in a worker thread. Connecting first is
@@ -216,17 +242,22 @@ pub extern "C" fn preen_idevice_start_apple_tv_pairing(candidate_id: *const c_ch
     };
 
     thread::spawn(move || {
-        let result = runtime().block_on(async {
-            match tokio::time::timeout(
-                PAIRING_TIMEOUT,
-                pair_apple_tv_interactive(&candidate_id, generation),
-            )
-            .await
-            {
-                Ok(result) => result,
-                Err(_) => Err("Apple TV pairing timed out".to_string()),
-            }
-        });
+        // A panic here would otherwise leave the phase stuck in an active state
+        // and block every later pairing attempt.
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            runtime().block_on(async {
+                match tokio::time::timeout(
+                    PAIRING_TIMEOUT,
+                    pair_apple_tv_interactive(&candidate_id, generation),
+                )
+                .await
+                {
+                    Ok(result) => result,
+                    Err(_) => Err("Apple TV pairing timed out".to_string()),
+                }
+            })
+        }))
+        .unwrap_or_else(|payload| Err(panic_message(payload.as_ref())));
 
         if let Ok(mut session) = pairing_session().lock() {
             if session.generation != generation {
@@ -413,26 +444,41 @@ async fn pair_apple_tv_interactive(
         pairing_file,
     };
 
-    // The PIN exchange transitions the device from the manual pairing service
-    // to its authenticated RemotePairing service. Query tvOS best-effort; the
-    // pairing itself remains valid if the follow-up service takes longer to show.
-    if let Ok(mut link) = open_remote_link(&mut device.pairing_file).await {
-        if let Ok(mut lockdown) = link.service::<LockdownClient>().await {
-            device.product_version = lockdown
-                .get_value(Some("ProductVersion"), None)
-                .await
-                .ok()
-                .and_then(|value| value.as_string().map(str::to_owned))
-                .unwrap_or_default();
-        }
-    }
-
+    // Store the record as soon as the PIN exchange succeeds, so a slow or
+    // failing follow-up query cannot lose a pairing tvOS already accepted.
     remote_devices()
         .lock()
         .map_err(estr)?
         .insert(device.udid.clone(), device.clone());
     if let Some(directory) = REMOTE_STORAGE.get() {
         persist_remote_device(&device, directory)?;
+    }
+
+    // The PIN exchange transitions the device from the manual pairing service
+    // to its authenticated RemotePairing service. Query tvOS best-effort; the
+    // pairing itself remains valid if the follow-up service takes longer to show.
+    if let Ok(mut link) = open_remote_link(&mut device.pairing_file).await {
+        if let Ok(Ok(mut lockdown)) =
+            tokio::time::timeout(INFO_TIMEOUT, link.service::<LockdownClient>()).await
+        {
+            if let Ok(Ok(value)) = tokio::time::timeout(
+                INFO_TIMEOUT,
+                lockdown.get_value(Some("ProductVersion"), None),
+            )
+            .await
+            {
+                device.product_version = value.as_string().unwrap_or_default().to_owned();
+            }
+        }
+    }
+    if !device.product_version.is_empty() {
+        remote_devices()
+            .lock()
+            .map_err(estr)?
+            .insert(device.udid.clone(), device.clone());
+        if let Some(directory) = REMOTE_STORAGE.get() {
+            let _ = persist_remote_device(&device, directory);
+        }
     }
     Ok(device)
 }
@@ -449,7 +495,14 @@ fn update_pairing_name(generation: u64, name: &str) -> Result<(), String> {
 }
 
 fn service_address(service: &ResolvedService) -> Option<SocketAddr> {
-    service.addresses.iter().next().map(|ip| match ip {
+    // Prefer IPv4: the set is unordered and may hold IPv6 addresses that are
+    // not routable from this Mac.
+    service
+        .addresses
+        .iter()
+        .find(|ip| matches!(ip, ScopedIp::V4(_)))
+        .or_else(|| service.addresses.iter().next())
+        .map(|ip| match ip {
         ScopedIp::V6(v6) => SocketAddr::V6(SocketAddrV6::new(
             *v6.addr(),
             service.port,
@@ -513,6 +566,15 @@ impl RemoteLink {
 }
 
 async fn open_remote_link(pairing_file: &mut RpPairingFile) -> Result<RemoteLink, String> {
+    // Every step after the TCP connect waits on the Apple TV; bound the whole
+    // handshake so a stalled device cannot hang the caller forever.
+    match tokio::time::timeout(LINK_TIMEOUT, open_remote_link_inner(pairing_file)).await {
+        Ok(result) => result,
+        Err(_) => Err("connection to the Apple TV timed out".to_string()),
+    }
+}
+
+async fn open_remote_link_inner(pairing_file: &mut RpPairingFile) -> Result<RemoteLink, String> {
     let alt_irk = pairing_file
         .alt_irk
         .as_ref()
@@ -570,17 +632,38 @@ fn persist_remote_device(device: &RemoteDevice, directory: &Path) -> Result<(), 
         plist::Value::Data(device.pairing_file.to_bytes()),
     );
     let path = remote_record_path(directory, &device.udid);
-    plist::to_file_xml(&path, &plist::Value::Dictionary(record)).map_err(estr)?;
+    // The record holds a private key: create it owner-only from the start and
+    // swap it in atomically so an interrupted write cannot corrupt a pairing.
+    let temp = path.with_extension("preenpairing.tmp");
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options.open(&temp).map_err(estr)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).map_err(estr)?;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))
+            .map_err(estr)?;
     }
+    plist::to_writer_xml(&file, &plist::Value::Dictionary(record)).map_err(estr)?;
+    file.sync_all().map_err(estr)?;
+    drop(file);
+    std::fs::rename(&temp, &path).map_err(estr)?;
     Ok(())
 }
 
 fn load_remote_devices(directory: &Path) -> Result<(), String> {
     std::fs::create_dir_all(directory).map_err(estr)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700))
+            .map_err(estr)?;
+    }
     let entries = std::fs::read_dir(directory).map_err(estr)?;
     let mut loaded = HashMap::new();
     for entry in entries.flatten() {
@@ -649,10 +732,10 @@ pub extern "C" fn preen_idevice_install(
 ) -> *mut c_char {
     let udid = from_c(udid);
     let path = from_c(ipa_path);
-    match runtime().block_on(install(udid, path)) {
-        Ok(()) => into_c("{\"ok\":true}".to_string()),
-        Err(e) => into_c(err_json(&e)),
-    }
+    ffi_guard(|| match runtime().block_on(install(udid, path)) {
+        Ok(()) => "{\"ok\":true}".to_string(),
+        Err(e) => err_json(&e),
+    })
 }
 
 /// Enables Wi-Fi (network) visibility for the device with `udid`, so it shows
@@ -660,10 +743,10 @@ pub extern "C" fn preen_idevice_install(
 #[no_mangle]
 pub extern "C" fn preen_idevice_enable_wifi(udid: *const c_char) -> *mut c_char {
     let udid = from_c(udid);
-    match runtime().block_on(enable_wifi(udid)) {
-        Ok(()) => into_c("{\"ok\":true}".to_string()),
-        Err(e) => into_c(err_json(&e)),
-    }
+    ffi_guard(|| match runtime().block_on(enable_wifi(udid)) {
+        Ok(()) => "{\"ok\":true}".to_string(),
+        Err(e) => err_json(&e),
+    })
 }
 
 async fn enable_wifi(udid: String) -> Result<(), String> {
@@ -693,10 +776,10 @@ pub extern "C" fn preen_idevice_uninstall(
 ) -> *mut c_char {
     let udid = from_c(udid);
     let bundle_id = from_c(bundle_id);
-    match runtime().block_on(uninstall(udid, bundle_id)) {
-        Ok(()) => into_c("{\"ok\":true}".to_string()),
-        Err(e) => into_c(err_json(&e)),
-    }
+    ffi_guard(|| match runtime().block_on(uninstall(udid, bundle_id)) {
+        Ok(()) => "{\"ok\":true}".to_string(),
+        Err(e) => err_json(&e),
+    })
 }
 
 async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
@@ -729,7 +812,11 @@ async fn list_devices() -> Result<String, String> {
             Connection::Unknown(_) => "unknown",
         };
         let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
-        let (name, product_type, product_version) = device_info(&provider).await;
+        // A sleeping Wi-Fi device can stall lockdown; keep the listing responsive.
+        let (name, product_type, product_version) =
+            tokio::time::timeout(INFO_TIMEOUT, device_info(&provider))
+                .await
+                .unwrap_or((None, None, None));
         items.push(format!(
             "{{\"udid\":{},\"connection\":{},\"name\":{},\"productType\":{},\"productVersion\":{}}}",
             json_str(&dev.udid),

@@ -1,144 +1,244 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// Wraps a store app together with the name of the source it came from, so the
-/// install sheet can record provenance.
-struct SelectedApp: Identifiable {
-    let app: StoreApp
-    let sourceName: String
-    var id: UUID { app.id }
-}
-
-struct SourcesView: View {
+/// Apps from one source, or from every source when `sourceURL` is nil.
+struct StoreAppList: View {
     @Environment(AppModel.self) private var model
-    @State private var showAddSource = false
-    @State private var selected: SelectedApp?
-    @State private var query = ""
+    @Environment(AppRouter.self) private var router
+    let sourceURL: URL?
+
+    private var shownSources: [Source] {
+        guard let sourceURL else { return model.sources }
+        return model.sources.filter { $0.sourceURL == sourceURL }
+    }
+
+    private func matches(_ app: StoreApp) -> Bool {
+        let query = router.searchText
+        return query.isEmpty
+            || app.name.localizedStandardContains(query)
+            || app.developerName.localizedStandardContains(query)
+            || app.bundleIdentifier.localizedStandardContains(query)
+    }
+
+    private var resultCount: Int {
+        shownSources.reduce(0) { $0 + $1.apps.filter(matches).count }
+    }
+
+    private var title: String {
+        if let sourceURL, let source = model.sources.first(where: { $0.sourceURL == sourceURL }) {
+            return source.name
+        }
+        return String(localized: "Tüm Uygulamalar")
+    }
 
     var body: some View {
+        @Bindable var router = router
+
         Group {
             if model.sources.isEmpty && !model.isRefreshing {
-                EmptyStateView(
-                    symbol: "shippingbox",
-                    title: "Henüz kaynak yok",
-                    message: "AltStore uyumlu bir kaynak (JSON) ekleyerek uygulamalara göz at.",
-                    actionTitle: "Kaynak Ekle",
-                    action: { showAddSource = true }
-                )
+                ContentUnavailableView {
+                    Label("Kaynak yok", systemImage: "shippingbox")
+                } description: {
+                    Text("AltStore uyumlu bir kaynak ekleyerek uygulamalara göz atın.")
+                } actions: {
+                    Button("Kaynak Ekle…") { router.present(.addSource) }
+                }
+            } else if !router.searchText.isEmpty && resultCount == 0 {
+                ContentUnavailableView.search(text: router.searchText)
             } else {
-                List {
+                List(selection: $router.storeSelection) {
                     if let error = model.lastSourceError {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                             .font(.callout)
+                            .selectionDisabled()
                     }
-                    ForEach(model.sources) { source in
-                        Section {
-                            ForEach(source.apps.filter(matches)) { app in
-                                StoreAppRow(app: app, onInstall: {
-                                    selected = SelectedApp(app: app, sourceName: source.name)
-                                }, onDownload: {
-                                    if let v = app.latest {
-                                        model.downloadOnly(app, version: v, sourceName: source.name)
-                                    }
-                                })
-                            }
+                    if sourceURL == nil {
+                        ForEach(shownSources) { source in
+                            Section(source.name) { rows(for: source) }
+                        }
+                    } else {
+                        ForEach(shownSources) { source in
+                            rows(for: source)
                             if source.apps.isEmpty {
-                                Text("Bu kaynakta uygulama bulunamadı.")
-                                    .font(.callout).foregroundStyle(.secondary)
+                                Text("Bu kaynakta uygulama yok.")
+                                    .foregroundStyle(.secondary)
+                                    .selectionDisabled()
                             }
-                        } header: {
-                            SourceHeader(source: source) { model.removeSource(source) }
                         }
                     }
                 }
-                .listStyle(.inset)
             }
         }
-        .navigationTitle("Kaynaklar")
-        .searchable(text: $query, prompt: "Uygulama ara")
+        .navigationTitle(title)
+        .navigationSubtitle(router.searchText.isEmpty ? "" : String(localized: "\(resultCount) sonuç"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                ToolbarSearchField(text: $router.searchText, prompt: String(localized: "Uygulama Ara"))
+            }
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("Yenile", systemImage: "arrow.clockwise") {
                     Task { await model.refreshSources() }
                 }
                 .disabled(model.isRefreshing)
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Kaynak Ekle", systemImage: "plus") { showAddSource = true }
-            }
-        }
-        .overlay(alignment: .top) {
-            if model.isRefreshing {
-                ProgressView().controlSize(.small).padding(6)
+                .help("Kaynakları yeniden yükle (⌘R)")
+                Button("Kaynak Ekle…", systemImage: "plus") { router.present(.addSource) }
+                    .help("AltStore uyumlu bir kaynak ekle (⌘N)")
             }
         }
-        .sheet(isPresented: $showAddSource) { AddSourceSheet() }
-        .sheet(item: $selected) { sel in
-            InstallSheet(target: .store(sel.app, sourceName: sel.sourceName))
+        .overlay {
+            if model.isRefreshing && model.sources.isEmpty {
+                ProgressView("Kaynaklar yükleniyor…")
+            }
         }
     }
 
-    private func matches(_ app: StoreApp) -> Bool {
-        query.isEmpty || app.name.localizedCaseInsensitiveContains(query)
-    }
-}
-
-struct SourceHeader: View {
-    let source: Source
-    let onRemove: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            RemoteIcon(url: source.iconURL, symbol: source.iconSymbol,
-                       tintHex: source.tintHex, size: 22)
-            Text(source.name).font(.headline)
-            Text("\(source.apps.count) uygulama")
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer()
-            Menu {
-                Link("Kaynak URL'sini Aç", destination: source.sourceURL)
-                Button("Kaynağı Kaldır", systemImage: "trash", role: .destructive, action: onRemove)
-            } label: {
-                Image(systemName: "ellipsis.circle")
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+    @ViewBuilder private func rows(for source: Source) -> some View {
+        ForEach(source.apps.filter(matches)) { app in
+            StoreAppRow(app: app)
+                .tag(StoreAppKey(sourceURL: source.sourceURL, bundleIdentifier: app.bundleIdentifier))
+                .contextMenu {
+                    Button("İmzala ve Kur…") {
+                        router.present(.install(.store(app, sourceName: source.name)))
+                    }
+                    if let latest = app.latest {
+                        Button("Yalnızca İndir") {
+                            model.downloadOnly(app, version: latest, sourceName: source.name)
+                        }
+                    }
+                    Divider()
+                    Button("Bundle ID'yi Kopyala") { copyToPasteboard(app.bundleIdentifier) }
+                }
         }
-        .padding(.vertical, 4)
-        .textCase(nil)
     }
 }
 
 struct StoreAppRow: View {
     let app: StoreApp
-    let onInstall: () -> Void
-    var onDownload: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 12) {
-            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(app.name).fontWeight(.semibold)
-                    if let v = app.latest?.version { Badge(text: "v\(v)", color: .secondary) }
-                }
-                Text(app.localizedDescription)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        HStack(spacing: 10) {
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.name).lineLimit(1)
+                Text(app.developerName)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
-            Button(action: onDownload) {
-                Image(systemName: "arrow.down.circle")
+            Spacer(minLength: 4)
+            if let version = app.latest?.version {
+                Text(version)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
-            .buttonStyle(.borderless)
-            .controlSize(.large)
-            .help("Sadece indir (kütüphaneye ekle, kurma)")
-            Button(action: onInstall) {
-                Label("İmzala & Kur", systemImage: "square.and.arrow.down.fill")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 3)
+    }
+}
+
+struct StoreAppDetailContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        if let key = router.storeSelection,
+           let source = model.sources.first(where: { $0.sourceURL == key.sourceURL }),
+           let app = source.apps.first(where: { $0.bundleIdentifier == key.bundleIdentifier }) {
+            StoreAppDetail(app: app, source: source)
+        } else {
+            NoSelectionView(title: "Bir uygulama seçin", systemImage: "square.grid.2x2")
+        }
+    }
+}
+
+struct StoreAppDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    let app: StoreApp
+    let source: Source
+
+    var body: some View {
+        Form {
+            Section {
+                DetailHeader(title: app.name, subtitle: app.developerName) {
+                    RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
+                } actions: {
+                    Button("İmzala ve Kur…") {
+                        router.present(.install(.store(app, sourceName: source.name)))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(app.versions.isEmpty)
+                    if let latest = app.latest {
+                        Button("İndir") {
+                            model.downloadOnly(app, version: latest, sourceName: source.name)
+                        }
+                        .help("Uygulamayı imzalamadan kütüphaneye indir")
+                    }
+                }
+            }
+
+            if !app.localizedDescription.isEmpty {
+                Section("Açıklama") {
+                    Text(app.localizedDescription)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Section("Bilgiler") {
+                if let latest = app.latest {
+                    PlatformRow(id: latest.downloadURL) { await model.platform(of: app, version: latest) }
+                    LabeledContent("Sürüm", value: latest.version)
+                    LabeledContent("Boyut", value: formatBytes(latest.sizeBytes))
+                    if let minOS = latest.minOSVersion {
+                        LabeledContent("En düşük sistem", value: minOS)
+                    }
+                }
+                LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
+                LabeledContent("Kaynak", value: source.name)
+            }
+
+            if app.versions.count > 0 {
+                Section("Sürüm Geçmişi") {
+                    ForEach(app.versions) { version in
+                        VersionRow(version: version) {
+                            model.downloadOnly(app, version: version, sourceName: source.name)
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle(app.name)
+    }
+}
+
+private struct VersionRow: View {
+    let version: AppVersion
+    let onDownload: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(version.version).fontWeight(.medium).monospacedDigit()
+                Text(version.date, format: .dateTime.day().month().year())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(formatBytes(version.sizeBytes))
+                    .foregroundStyle(.secondary)
+                Button("İndir", action: onDownload)
+                    .controlSize(.small)
+            }
+            if !version.localizedDescription.isEmpty {
+                Text(version.localizedDescription)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(4)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }

@@ -17,6 +17,11 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
     var sourceName: String?
     /// Local .ipa on disk (set for imported apps or completed downloads).
     var localIPAURL: URL?
+    /// iOS or tvOS, read from the .ipa. Nil for entries saved by older builds
+    /// until the file is inspected again.
+    var platform: AppPlatform?
+    /// Where a source download came from; used to reuse the file later.
+    var downloadURL: URL?
 
     enum State: String, CaseIterable, Codable, Sendable {
         case downloaded   // IPA on disk, not yet signed
@@ -43,7 +48,8 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, version: String,
          developerName: String, iconSymbol: String, iconURL: URL? = nil, tintHex: String,
          sizeBytes: Int64, state: State, signedWithCertificate: String? = nil,
-         sourceName: String? = nil, localIPAURL: URL? = nil) {
+         sourceName: String? = nil, localIPAURL: URL? = nil, platform: AppPlatform? = nil,
+         downloadURL: URL? = nil) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
@@ -57,5 +63,7 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
         self.signedWithCertificate = signedWithCertificate
         self.sourceName = sourceName
         self.localIPAURL = localIPAURL
+        self.platform = platform
+        self.downloadURL = downloadURL
     }
 }

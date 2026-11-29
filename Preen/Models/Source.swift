@@ -79,3 +79,35 @@ struct AppVersion: Identifiable, Hashable {
         self.localizedDescription = localizedDescription
     }
 }
+
+extension Source {
+    /// Returns this (freshly loaded) source carrying the ids of `old`: the
+    /// source itself, apps matched by bundle id and versions by version/build.
+    /// Keeps list selections and open detail views stable across refreshes.
+    func preservingIdentity(of old: Source?) -> Source {
+        guard let old else { return self }
+        var usedApps = Set<StoreApp.ID>()
+        let apps = self.apps.map { app -> StoreApp in
+            guard let oldApp = old.apps.first(where: {
+                $0.bundleIdentifier == app.bundleIdentifier && !usedApps.contains($0.id)
+            }) else { return app }
+            usedApps.insert(oldApp.id)
+            var usedVersions = Set<AppVersion.ID>()
+            let versions = app.versions.map { v -> AppVersion in
+                guard let ov = oldApp.versions.first(where: {
+                    $0.version == v.version && $0.buildVersion == v.buildVersion && !usedVersions.contains($0.id)
+                }) else { return v }
+                usedVersions.insert(ov.id)
+                return AppVersion(id: ov.id, version: v.version, buildVersion: v.buildVersion, date: v.date,
+                                  downloadURL: v.downloadURL, sizeBytes: v.sizeBytes,
+                                  minOSVersion: v.minOSVersion, localizedDescription: v.localizedDescription)
+            }
+            return StoreApp(id: oldApp.id, name: app.name, bundleIdentifier: app.bundleIdentifier,
+                            developerName: app.developerName, localizedDescription: app.localizedDescription,
+                            iconSymbol: app.iconSymbol, iconURL: app.iconURL, tintHex: app.tintHex,
+                            versions: versions)
+        }
+        return Source(id: old.id, name: name, identifier: identifier, sourceURL: sourceURL,
+                      iconSymbol: iconSymbol, iconURL: iconURL, tintHex: tintHex, apps: apps)
+    }
+}

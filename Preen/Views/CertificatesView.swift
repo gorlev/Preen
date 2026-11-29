@@ -1,106 +1,214 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-struct CertificatesView: View {
+extension SigningCertificate {
+    var statusText: String {
+        if isExpired { return String(localized: "Süresi doldu") }
+        if isExpiringSoon { return String(localized: "\(daysUntilExpiration) gün kaldı") }
+        return String(localized: "Geçerli")
+    }
+
+    var statusSymbol: String {
+        if isExpired { return "xmark.seal.fill" }
+        if isExpiringSoon { return "exclamationmark.triangle.fill" }
+        return "checkmark.seal.fill"
+    }
+
+    var statusColor: Color {
+        if isExpired { return .red }
+        if isExpiringSoon { return .orange }
+        return .green
+    }
+
+    /// "iOS, tvOS" or nil when the profile did not say.
+    var platformList: String? {
+        platforms.isEmpty ? nil : platforms.joined(separator: ", ")
+    }
+}
+
+struct CertificateList: View {
     @Environment(AppModel.self) private var model
-    @State private var showImport = false
-    @State private var showGuide = false
+    @Environment(AppRouter.self) private var router
+    @Environment(\.openWindow) private var openWindow
+    @State private var pendingRemoval: SigningCertificate?
 
     var body: some View {
+        @Bindable var router = router
+
         Group {
             if model.certificates.isEmpty {
-                VStack(spacing: 14) {
-                    EmptyStateView(
-                        symbol: "checkmark.seal",
-                        title: "Sertifika yok",
-                        message: "İmzalama için .p12 ve .mobileprovision dosyalarını içe aktar.",
-                        actionTitle: "Sertifika İçe Aktar",
-                        action: { showImport = true }
-                    )
-                    Button("Sertifika nasıl oluşturulur?", systemImage: "questionmark.circle") {
-                        showGuide = true
-                    }
-                    .buttonStyle(.link)
-                    .padding(.bottom, 40)
+                ContentUnavailableView {
+                    Label("Sertifika yok", systemImage: "checkmark.seal")
+                } description: {
+                    Text("İmzalamak için bir .p12 sertifikası ve onunla eşleşen .mobileprovision profili gerekir.")
+                } actions: {
+                    Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+                    Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
                 }
             } else {
-                List {
-                    ForEach(model.certificates) { cert in
-                        CertificateRow(cert: cert, isDefault: cert.id == model.defaultCertificateID) {
-                            model.defaultCertificateID = cert.id
-                        } onRemove: {
-                            model.removeCertificate(cert)
+                List(model.certificates, selection: $router.certificateSelection) { cert in
+                    CertificateRow(cert: cert, isDefault: cert.id == model.defaultCertificate?.id)
+                        .tag(cert.id)
+                        .contextMenu {
+                            if cert.id != model.defaultCertificate?.id {
+                                Button("Varsayılan Yap") { model.defaultCertificateID = cert.id }
+                            }
+                            Button("Takım ID'sini Kopyala") { copyToPasteboard(cert.teamIdentifier) }
+                            Divider()
+                            Button("Sertifikayı Kaldır…", role: .destructive) { pendingRemoval = cert }
                         }
-                    }
                 }
-                .listStyle(.inset)
+                .onDeleteCommand {
+                    pendingRemoval = model.certificates.first { $0.id == router.certificateSelection }
+                }
             }
         }
         .navigationTitle("Sertifikalar")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Rehber", systemImage: "questionmark.circle") { showGuide = true }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("İçe Aktar", systemImage: "square.and.arrow.down") { showImport = true }
+                Button("Sertifika İçe Aktar…", systemImage: "plus") { router.present(.importCertificate) }
+                    .help(".p12 ve .mobileprovision içe aktar (⇧⌘O)")
             }
         }
-        .sheet(isPresented: $showImport) { ImportCertificateSheet() }
-        .sheet(isPresented: $showGuide) { SigningGuideView() }
+        .confirmCertificateRemoval($pendingRemoval)
     }
 }
 
 struct CertificateRow: View {
     let cert: SigningCertificate
     let isDefault: Bool
-    let onMakeDefault: () -> Void
-    let onRemove: () -> Void
 
-    private var statusColor: Color {
-        if cert.isExpired { return .red }
-        if cert.isExpiringSoon { return .orange }
-        return .green
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: cert.statusSymbol)
+                .font(.title2)
+                .foregroundStyle(cert.statusColor)
+                .frame(width: 32)
+                .accessibilityLabel(cert.statusText)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(cert.name).lineLimit(1)
+                    if isDefault {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .help("Varsayılan sertifika")
+                            .accessibilityLabel("Varsayılan")
+                    }
+                }
+                Text(verbatim: "\(cert.platform.label) · \(cert.statusText)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.vertical, 3)
     }
+}
 
-    private var statusText: String {
-        if cert.isExpired { return String(localized: "Süresi doldu") }
-        if cert.isExpiringSoon { return String(localized: "\(cert.daysUntilExpiration) gün kaldı") }
-        return String(localized: "Geçerli")
+struct CertificateDetailContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        if let cert = model.certificates.first(where: { $0.id == router.certificateSelection }) {
+            CertificateDetail(cert: cert)
+        } else {
+            NoSelectionView(title: "Bir sertifika seçin", systemImage: "checkmark.seal")
+        }
+    }
+}
+
+struct CertificateDetail: View {
+    @Environment(AppModel.self) private var model
+    let cert: SigningCertificate
+    @State private var pendingRemoval: SigningCertificate?
+
+    private var isDefault: Binding<Bool> {
+        Binding(
+            get: { model.defaultCertificate?.id == cert.id },
+            set: { if $0 { model.defaultCertificateID = cert.id } }
+        )
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.title)
-                .foregroundStyle(statusColor)
-                .frame(width: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(cert.name).fontWeight(.semibold)
-                    if isDefault { Badge(text: "Varsayılan", systemImage: "star.fill", color: .accentColor) }
+        Form {
+            Section {
+                DetailHeader(title: cert.name, subtitle: cert.teamName) {
+                    Image(systemName: cert.statusSymbol)
+                        .font(.system(size: 44))
+                        .foregroundStyle(cert.statusColor)
+                        .frame(width: 64, height: 64)
+                } actions: {
+                    Label(cert.statusText, systemImage: "clock")
+                        .foregroundStyle(cert.statusColor)
                 }
-                Text("\(cert.teamName) · \(cert.teamIdentifier)")
-                    .font(.caption).foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    Badge(text: cert.platform.label, color: .secondary)
-                    Badge(text: statusText, systemImage: "clock", color: statusColor)
-                    if !cert.hasProvisioningProfile {
-                        Badge(text: "Profil eksik", systemImage: "exclamationmark.triangle", color: .orange)
+            }
+
+            Section {
+                Toggle("Varsayılan sertifika", isOn: isDefault)
+                    .disabled(isDefault.wrappedValue)
+            } footer: {
+                Text("Kurulum penceresi önce bu sertifikayı seçer; cihazın platformuyla eşleşmiyorsa uygun olan başka bir sertifikayı seçer.")
+            }
+
+            Section("Bilgiler") {
+                LabeledContent("Tür", value: cert.platform.label)
+                LabeledContent("Takım", value: cert.teamName)
+                LabeledContent("Takım ID") { CopyableValue(value: cert.teamIdentifier) }
+                LabeledContent("Bitiş tarihi") {
+                    Text(cert.expirationDate, format: .dateTime.day().month(.wide).year().hour().minute())
+                }
+                LabeledContent("Provizyon profili") {
+                    if cert.hasProvisioningProfile {
+                        Label("Var", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Label("Eksik", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
                     }
                 }
-            }
-            Spacer()
-            Menu {
-                if !isDefault {
-                    Button("Varsayılan Yap", systemImage: "star", action: onMakeDefault)
+                if let platforms = cert.platformList {
+                    LabeledContent("Profil platformu", value: platforms)
                 }
-                Button("Kaldır", systemImage: "trash", role: .destructive, action: onRemove)
-            } label: {
-                Image(systemName: "ellipsis.circle")
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+
+            Section {
+                Button("Sertifikayı Kaldır…", role: .destructive) { pendingRemoval = cert }
+            }
         }
-        .padding(.vertical, 6)
+        .formStyle(.grouped)
+        .navigationTitle(cert.name)
+        .confirmCertificateRemoval($pendingRemoval)
+    }
+}
+
+private extension View {
+    /// Removing a certificate deletes its stored .p12, profile and password,
+    /// which cannot be undone, so it asks first.
+    func confirmCertificateRemoval(_ pending: Binding<SigningCertificate?>) -> some View {
+        modifier(CertificateRemovalConfirmation(pending: pending))
+    }
+}
+
+private struct CertificateRemovalConfirmation: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    @Binding var pending: SigningCertificate?
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            String(localized: "“\(pending?.name ?? "")” kaldırılsın mı?"),
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            presenting: pending
+        ) { cert in
+            Button("Kaldır", role: .destructive) {
+                if router.certificateSelection == cert.id { router.certificateSelection = nil }
+                model.removeCertificate(cert)
+            }
+            Button("Vazgeç", role: .cancel) {}
+        } message: { _ in
+            Text("Preen'in sakladığı .p12, profil ve parola silinir. Bu sertifikayı yeniden kullanmak için dosyaları tekrar içe aktarmanız gerekir.")
+        }
     }
 }

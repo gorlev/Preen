@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import SwiftUI
+import AppKit
+
+/// A row in the main window's sidebar.
+enum SidebarItem: Hashable {
+    case library
+    case allApps
+    case source(URL)
+    case certificates
+    case devices
+
+    /// Stable text form used to restore the selection on relaunch.
+    var storageValue: String {
+        switch self {
+        case .library: return "library"
+        case .allApps: return "allApps"
+        case .source(let url): return "source:" + url.absoluteString
+        case .certificates: return "certificates"
+        case .devices: return "devices"
+        }
+    }
+
+    init?(storageValue: String) {
+        switch storageValue {
+        case "library": self = .library
+        case "allApps": self = .allApps
+        case "certificates": self = .certificates
+        case "devices": self = .devices
+        default:
+            guard storageValue.hasPrefix("source:"),
+                  let url = URL(string: String(storageValue.dropFirst("source:".count))) else { return nil }
+            self = .source(url)
+        }
+    }
+
+    var isStorePage: Bool {
+        switch self {
+        case .allApps, .source: return true
+        default: return false
+        }
+    }
+}
+
+/// Identifies a store app across source refreshes (store app ids are
+/// regenerated each time a source is loaded).
+struct StoreAppKey: Hashable {
+    let sourceURL: URL
+    let bundleIdentifier: String
+}
+
+/// A sheet shown over the main window.
+enum MainSheet: Identifiable {
+    case addSource
+    case importCertificate
+    case addDevice
+    case install(InstallTarget)
+
+    var id: String {
+        switch self {
+        case .addSource: return "addSource"
+        case .importCertificate: return "importCertificate"
+        case .addDevice: return "addDevice"
+        case .install(let target): return "install-\(target.id)"
+        }
+    }
+}
+
+/// Window-level UI state shared by the main window and the menu bar commands.
+@Observable
+@MainActor
+final class AppRouter {
+    var sidebar: SidebarItem? = .library
+    var librarySelection: LibraryApp.ID?
+    var storeSelection: StoreAppKey?
+    var certificateSelection: SigningCertificate.ID?
+    /// Devices are keyed by UDID because device ids change on every scan.
+    var deviceSelection: String?
+    var sheet: MainSheet?
+    var isImportingIPA = false
+    var searchText = ""
+
+    func show(_ item: SidebarItem) {
+        sidebar = item
+    }
+
+    func present(_ sheet: MainSheet) {
+        self.sheet = sheet
+    }
+
+    func importIPA() {
+        sidebar = .library
+        isImportingIPA = true
+    }
+
+    /// Refreshes whatever the current page shows.
+    func refresh(_ model: AppModel) async {
+        switch sidebar ?? .library {
+        case .devices: await model.refreshDevices()
+        case .allApps, .source: await model.refreshSources()
+        default: break
+        }
+    }
+}
+
+/// Menu bar commands. Every toolbar button has one here too.
+struct PreenCommands: Commands {
+    let router: AppRouter
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Kaynak Ekle…") { router.present(.addSource) }
+                .keyboardShortcut("n")
+            Button("Cihaz Ekle…") { router.present(.addDevice) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Divider()
+            Button("IPA İçe Aktar…") { router.importIPA() }
+                .keyboardShortcut("o")
+            Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+            Divider()
+            Button("İndirilenler Klasörünü Göster") {
+                NSWorkspace.shared.open(DownloadManager.downloadsDirectory())
+            }
+        }
+
+        CommandGroup(after: .sidebar) {
+            Divider()
+            Button("Kütüphane") { router.show(.library) }
+                .keyboardShortcut("1")
+            Button("Tüm Uygulamalar") { router.show(.allApps) }
+                .keyboardShortcut("2")
+            Button("Sertifikalar") { router.show(.certificates) }
+                .keyboardShortcut("3")
+            Button("Cihazlar") { router.show(.devices) }
+                .keyboardShortcut("4")
+            Divider()
+            Button("Yenile") { Task { await router.refresh(model) } }
+                .keyboardShortcut("r")
+                .disabled(!(router.sidebar?.isStorePage ?? false) && router.sidebar != .devices)
+        }
+
+        CommandGroup(replacing: .help) {
+            Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
+        }
+    }
+}

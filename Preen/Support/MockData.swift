@@ -105,10 +105,13 @@ enum MockData {
     static let certificates: [SigningCertificate] = [
         SigningCertificate(name: "iPhone Developer", teamName: "Example Team",
                            teamIdentifier: "A1B2C3D4E5", expirationDate: daysFromNow(340),
-                           platform: .development),
+                           platform: .development, platforms: ["iOS"]),
+        SigningCertificate(name: "Apple TV Ad Hoc", teamName: "Example Team",
+                           teamIdentifier: "A1B2C3D4E5", expirationDate: daysFromNow(300),
+                           platform: .adhoc, platforms: ["tvOS"]),
         SigningCertificate(name: "Free Developer (7 gün)", teamName: "Example Team",
                            teamIdentifier: "F6G7H8I9J0", expirationDate: daysFromNow(4),
-                           platform: .development)
+                           platform: .development, platforms: ["iOS"])
     ]
 
     static let devices: [Device] = [

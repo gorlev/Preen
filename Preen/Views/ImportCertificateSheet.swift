@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 /// the files with Security.framework.
 struct ImportCertificateSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
 
     @State private var p12URL: URL?
     @State private var provisionURL: URL?
@@ -15,51 +17,49 @@ struct ImportCertificateSheet: View {
     @State private var isImporting = false
     @State private var errorText: String?
 
-    private var canImport: Bool { p12URL != nil && !isImporting }
+    /// Installing always needs a profile, so both files are required.
+    private var canImport: Bool { p12URL != nil && provisionURL != nil && !isImporting }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading) {
-                    Text("Sertifika İçe Aktar").font(.headline)
-                    Text(".p12 anahtar/sertifika ve .mobileprovision profilini seç.")
-                        .font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    FilePickerRow(title: "Sertifika (.p12)", url: $p12URL, allowedTypes: [.p12Type])
+                    SecureField("Parola", text: $password, prompt: Text("Dışa aktarırken belirlediğiniz parola"))
+                    FilePickerRow(title: "Provizyon profili", url: $provisionURL,
+                                  allowedTypes: [.mobileProvisionType])
+                } header: {
+                    Text("Sertifika İçe Aktar")
+                } footer: {
+                    if let errorText {
+                        Label(errorText, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    } else {
+                        Text("Profil, sertifikayla aynı takıma ait olmalı ve kuracağınız cihazların UDID'lerini içermeli. Apple TV için tvOS profili gerekir.")
+                    }
                 }
             }
-            .padding(20)
-            Divider()
+            .formStyle(.grouped)
+            .fitsContent()
 
-            VStack(alignment: .leading, spacing: 14) {
-                FilePickerRow(title: "Sertifika (.p12)", symbol: "key.fill",
-                              url: $p12URL, allowedTypes: [.p12Type])
-                SecureField("p12 parolası (varsa)", text: $password)
-                    .textFieldStyle(.roundedBorder)
-                FilePickerRow(title: "Profil (.mobileprovision)", symbol: "doc.badge.gearshape",
-                              url: $provisionURL, allowedTypes: [.mobileProvisionType])
-                if let errorText {
-                    Label(errorText, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption).foregroundStyle(.red)
-                }
-            }
-            .padding(20)
-
-            Divider()
             HStack {
+                Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
                 if isImporting {
                     ProgressView().controlSize(.small)
-                    Text("Okunuyor…").font(.caption).foregroundStyle(.secondary)
+                    Text("Okunuyor…").foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("İptal") { dismiss() }.keyboardShortcut(.cancelAction).disabled(isImporting)
+                Button("Vazgeç") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(isImporting)
                 Button("İçe Aktar") { performImport() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
                     .disabled(!canImport)
             }
             .padding(20)
         }
-        .frame(width: 480)
+        .frame(width: 500)
+        .noInitialFocus()
     }
 
     private func performImport() {
@@ -71,40 +71,50 @@ struct ImportCertificateSheet: View {
                 try await model.importCertificate(p12URL: p12URL, password: password,
                                                   provisionURL: provisionURL)
                 isImporting = false
+                router.show(.certificates)
                 dismiss()
             } catch {
-                errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                errorText = describe(error)
                 isImporting = false
             }
         }
     }
 }
 
-/// A labeled "Choose file…" row that opens an NSOpenPanel via `.fileImporter`.
+/// A form row that shows the chosen file and opens the open panel. A file can
+/// also be dropped onto the row.
 private struct FilePickerRow: View {
-    let title: String
-    let symbol: String
+    let title: LocalizedStringKey
     @Binding var url: URL?
     let allowedTypes: [UTType]
     @State private var importing = false
+    @State private var isTargeted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.callout).fontWeight(.medium)
-            HStack {
-                Image(systemName: symbol).foregroundStyle(.secondary)
-                Text(url?.lastPathComponent ?? "Dosya seçilmedi")
-                    .foregroundStyle(url == nil ? .secondary : .primary)
-                    .lineLimit(1)
-                Spacer()
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                if let url {
+                    Label(url.lastPathComponent, systemImage: "doc")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                } else {
+                    Text("Seçilmedi").foregroundStyle(.secondary)
+                }
                 Button("Seç…") { importing = true }
             }
-            .padding(10)
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: allowedTypes) { result in
             if case .success(let picked) = result { url = picked }
         }
+        .dropDestination(for: URL.self) { urls, _ in
+            let wanted = Set(allowedTypes.compactMap(\.preferredFilenameExtension))
+            guard let first = urls.first(where: { wanted.contains($0.pathExtension.lowercased()) }) else {
+                return false
+            }
+            url = first
+            return true
+        } isTargeted: { isTargeted = $0 }
+        .listRowBackground(isTargeted ? Color.accentColor.opacity(0.12) : nil)
     }
 }
 

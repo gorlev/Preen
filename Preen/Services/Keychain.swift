@@ -7,16 +7,20 @@ import Security
 enum Keychain {
     private static let service = "app.preen.p12password"
 
-    static func setPassword(_ password: String, for id: UUID) {
+    /// Stores the password, throwing the Security framework status on failure
+    /// so a certificate is never saved without the password it needs to sign.
+    static func setPassword(_ password: String, for id: UUID) throws {
         deletePassword(for: id)
-        guard let data = password.data(using: .utf8) else { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: id.uuidString,
-            kSecValueData as String: data
+            kSecValueData as String: Data(password.utf8)
         ]
-        SecItemAdd(query as CFDictionary, nil)
+        let status = SecItemAdd(query as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 
     static func password(for id: UUID) -> String? {

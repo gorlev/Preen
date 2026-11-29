@@ -1,122 +1,219 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 
-struct LibraryView: View {
+struct LibraryList: View {
     @Environment(AppModel.self) private var model
-    @State private var query = ""
-    @State private var importing = false
-    @State private var installTarget: InstallTarget?
-    @State private var errorText: String?
+    @Environment(AppRouter.self) private var router
+    @State private var pendingRemoval: LibraryApp?
 
     private var filtered: [LibraryApp] {
+        let query = router.searchText
         guard !query.isEmpty else { return model.library }
         return model.library.filter {
-            $0.name.localizedCaseInsensitiveContains(query) ||
-            $0.bundleIdentifier.localizedCaseInsensitiveContains(query)
+            $0.name.localizedStandardContains(query) ||
+            $0.bundleIdentifier.localizedStandardContains(query)
         }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let warning = model.certificateWarning {
-                WarningBanner(text: warning)
-            }
-            content
-        }
-        .navigationTitle("Kütüphane")
-        .searchable(text: $query, prompt: "Uygulama ara")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("IPA İçe Aktar", systemImage: "square.and.arrow.down") { importing = true }
-            }
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.ipaType]) { result in
-            if case .success(let url) = result { importIPA(url) }
-        }
-        .alert("IPA içe aktarılamadı", isPresented: Binding(
-            get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
-            Button("Tamam", role: .cancel) { errorText = nil }
-        } message: {
-            Text(errorText ?? "")
-        }
-        .sheet(item: $installTarget) { target in InstallSheet(target: target) }
-    }
+        @Bindable var router = router
 
-    @ViewBuilder private var content: some View {
         Group {
             if model.library.isEmpty {
-                EmptyStateView(
-                    symbol: "square.stack.3d.up.slash",
-                    title: "Kütüphane boş",
-                    message: "Bir kaynaktan uygulama indir ya da elindeki bir .ipa dosyasını içe aktar.",
-                    actionTitle: "IPA İçe Aktar",
-                    action: { importing = true }
-                )
-            } else {
-                List {
-                    ForEach(filtered) { app in
-                        LibraryRow(app: app, onInstall: { installTarget = .local(app) },
-                                   onDelete: { model.removeLibraryApp(app) })
-                    }
+                ContentUnavailableView {
+                    Label("Henüz uygulama yok", systemImage: "square.stack.3d.up")
+                } description: {
+                    Text("Bir kaynaktan uygulama indirin ya da elinizdeki bir .ipa dosyasını içe aktarın. Dosyayı bu pencereye de sürükleyebilirsiniz.")
+                } actions: {
+                    Button("IPA İçe Aktar…") { router.importIPA() }
+                    Button("Kaynaklara Göz At") { router.show(.allApps) }
                 }
-                .listStyle(.inset)
+            } else if filtered.isEmpty {
+                ContentUnavailableView.search(text: router.searchText)
+            } else {
+                List(filtered, selection: $router.librarySelection) { app in
+                    LibraryRow(app: app)
+                        .tag(app.id)
+                        .contextMenu { menu(for: app) }
+                }
+                .onDeleteCommand {
+                    pendingRemoval = model.library.first { $0.id == router.librarySelection }
+                }
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let warning = model.certificateWarning {
+                CertificateWarningBar(text: warning)
+            }
+        }
+        .navigationTitle("Kütüphane")
+        .navigationSubtitle(router.searchText.isEmpty ? "" : String(localized: "\(filtered.count) sonuç"))
+        .toolbar {
+            ToolbarItem {
+                ToolbarSearchField(text: $router.searchText, prompt: String(localized: "Kütüphanede Ara"))
+            }
+            ToolbarItem {
+                Button("IPA İçe Aktar…", systemImage: "plus") { router.importIPA() }
+                    .help("Bir .ipa dosyasını kütüphaneye ekle (⌘O)")
+            }
+        }
+        .confirmLibraryRemoval($pendingRemoval)
     }
 
-    private func importIPA(_ url: URL) {
-        Task {
-            do { try await model.importIPA(from: url) }
-            catch { errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+    @ViewBuilder private func menu(for app: LibraryApp) -> some View {
+        Button("Cihaza Kur…") { router.present(.install(.local(app))) }
+        if let url = app.localIPAURL {
+            Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
+        Button("Bundle ID'yi Kopyala") { copyToPasteboard(app.bundleIdentifier) }
+        Divider()
+        Button("Kütüphaneden Kaldır…", role: .destructive) { pendingRemoval = app }
     }
 }
 
 struct LibraryRow: View {
     let app: LibraryApp
-    var onInstall: () -> Void = {}
-    var onDelete: () -> Void = {}
-
-    private var stateColor: Color {
-        switch app.state {
-        case .downloaded: return .blue
-        case .signed: return .orange
-        case .installed: return .green
-        }
-    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 46)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(app.name).fontWeight(.semibold)
-                Text("\(app.developerName) · \(app.bundleIdentifier)")
-                    .font(.caption)
+        HStack(spacing: 10) {
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.name).lineLimit(1)
+                Text(verbatim: "\(app.version) · \(formatBytes(app.sizeBytes))")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    Badge(text: "v\(app.version)", color: .secondary)
-                    Badge(text: formatBytes(app.sizeBytes), color: .secondary)
-                    if let cert = app.signedWithCertificate {
-                        Badge(text: cert, systemImage: "checkmark.seal", color: .accentColor)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: app.state.symbol)
+                .foregroundStyle(app.state == .installed ? Color.green : Color.secondary)
+                .help(app.state.label)
+                .accessibilityLabel(app.state.label)
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+/// A slim bar above the library list that warns about the default signing
+/// certificate and links to it.
+private struct CertificateWarningBar: View {
+    @Environment(AppRouter.self) private var router
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+            Text(text)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button("Göster") { router.show(.certificates) }
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+struct LibraryDetailContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        if let app = model.library.first(where: { $0.id == router.librarySelection }) {
+            LibraryDetail(app: app)
+        } else {
+            NoSelectionView(title: "Bir uygulama seçin", systemImage: "square.stack.3d.up")
+        }
+    }
+}
+
+struct LibraryDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    let app: LibraryApp
+    @State private var pendingRemoval: LibraryApp?
+
+    var body: some View {
+        Form {
+            Section {
+                DetailHeader(title: app.name, subtitle: app.developerName) {
+                    RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
+                } actions: {
+                    Button("Cihaza Kur…") { router.present(.install(.local(app))) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(app.localIPAURL == nil)
+                    if let url = app.localIPAURL {
+                        Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     }
                 }
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 8) {
-                Badge(text: app.state.label, systemImage: app.state.symbol, color: stateColor)
-                Menu {
-                    Button("Cihaza Kur", systemImage: "square.and.arrow.down", action: onInstall)
-                    Divider()
-                    Button("Kaldır", systemImage: "trash", role: .destructive, action: onDelete)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+
+            Section("Bilgiler") {
+                LabeledContent("Durum") {
+                    Label(app.state.label, systemImage: app.state.symbol)
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                PlatformRow(id: app.id) { await model.platform(of: app) }
+                LabeledContent("Sürüm", value: app.version)
+                LabeledContent("Boyut", value: formatBytes(app.sizeBytes))
+                LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
+                if let source = app.sourceName {
+                    LabeledContent("Kaynak", value: source)
+                }
+                if let cert = app.signedWithCertificate {
+                    LabeledContent("İmzalayan sertifika", value: cert)
+                }
+                if let url = app.localIPAURL {
+                    LabeledContent("Dosya") {
+                        Text(url.lastPathComponent)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+
+            Section {
+                Button("Kütüphaneden Kaldır…", role: .destructive) { pendingRemoval = app }
             }
         }
-        .padding(.vertical, 6)
+        .formStyle(.grouped)
+        .navigationTitle(app.name)
+        .confirmLibraryRemoval($pendingRemoval)
+    }
+}
+
+private extension View {
+    /// Removing a library app deletes its IPA from disk, which cannot be
+    /// undone, so it asks first.
+    func confirmLibraryRemoval(_ pending: Binding<LibraryApp?>) -> some View {
+        modifier(LibraryRemovalConfirmation(pending: pending))
+    }
+}
+
+private struct LibraryRemovalConfirmation: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    @Binding var pending: LibraryApp?
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            String(localized: "“\(pending?.name ?? "")” kütüphaneden kaldırılsın mı?"),
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            presenting: pending
+        ) { app in
+            Button("Kaldır", role: .destructive) {
+                if router.librarySelection == app.id { router.librarySelection = nil }
+                model.removeLibraryApp(app)
+            }
+            Button("Vazgeç", role: .cancel) {}
+        } message: { _ in
+            Text("İndirilen ve imzalanan IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama etkilenmez.")
+        }
     }
 }

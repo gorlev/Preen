@@ -2,10 +2,9 @@
 import Foundation
 import Observation
 
-/// A running sign-and-install operation, surfaced in the UI with live progress.
-///
-/// The download stage is real (URLSession); signing (zsign) and installation
-/// (idevice) are simulated until Faz 4/5 replace them behind this same interface.
+/// A running download, sign or install operation, surfaced in the UI with live
+/// progress. Downloads use URLSession, signing uses zsign and installation uses
+/// the idevice backend.
 @Observable
 final class InstallJob: Identifiable {
     let id = UUID()
@@ -13,7 +12,7 @@ final class InstallJob: Identifiable {
     let deviceName: String
     var stage: Stage = .queued
     var progress: Double = 0
-    var message: String = "Sırada"
+    var message: String = String(localized: "Sırada")
 
     enum Stage: String {
         case queued, downloading, signing, installing, done, failed
@@ -56,7 +55,9 @@ final class AppModel {
     }
     var certificates: [SigningCertificate]
     var devices: [Device]
-    var defaultCertificateID: UUID?
+    var defaultCertificateID: UUID? {
+        didSet { UserDefaults.standard.set(defaultCertificateID?.uuidString, forKey: Self.defaultCertificateKey) }
+    }
     var jobs: [InstallJob] = []
 
     /// True while any source is being fetched; drives the refresh indicator.
@@ -77,8 +78,12 @@ final class AppModel {
         self.library = library
         self.certificates = certificates
         self.devices = devices
-        self.defaultCertificateID = certificates.first?.id
+        // Restore the user's chosen default if that certificate still exists.
+        let storedID = UserDefaults.standard.string(forKey: Self.defaultCertificateKey).flatMap(UUID.init(uuidString:))
+        self.defaultCertificateID = certificates.first { $0.id == storedID }?.id ?? certificates.first?.id
     }
+
+    private static let defaultCertificateKey = "preen.defaultCertificateID"
 
     var defaultCertificate: SigningCertificate? {
         certificates.first { $0.id == defaultCertificateID } ?? certificates.first
@@ -118,7 +123,10 @@ final class AppModel {
     func bootstrapSources() async {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: Self.didSeedKey) {
-            persistedURLStrings = Self.defaultSourceURLs
+            // Merge rather than overwrite: a deep link opened at first launch
+            // may already have added a source before this runs.
+            let existing = persistedURLStrings
+            persistedURLStrings = Self.defaultSourceURLs.filter { !existing.contains($0) } + existing
             defaults.set(true, forKey: Self.didSeedKey)
         }
         // Show cached copies immediately, then refresh from network.
@@ -142,7 +150,13 @@ final class AppModel {
 
         let source = try await loader.load(url)
         if let idx = sources.firstIndex(where: { $0.sourceURL == url || $0.identifier == source.identifier }) {
-            sources[idx] = source
+            let old = sources[idx]
+            sources[idx] = source.preservingIdentity(of: old)
+            // The same source added under a new URL: keep a single persisted entry
+            // so refreshes don't load it twice.
+            if old.sourceURL != url {
+                persistedURLStrings.removeAll { $0 == old.sourceURL.absoluteString }
+            }
         } else {
             sources.append(source)
         }
@@ -153,16 +167,20 @@ final class AppModel {
 
     /// Reloads every persisted source from the network.
     func refreshSources() async {
+        guard !isRefreshing else { return }
         isRefreshing = true
         lastSourceError = nil
         defer { isRefreshing = false }
 
+        let urls = persistedURLStrings
         var loaded: [Source] = []
         var firstError: String?
-        for str in persistedURLStrings {
+        for str in urls {
             guard let url = URL(string: str) else { continue }
             do {
-                loaded.append(try await loader.load(url))
+                let fresh = try await loader.load(url)
+                // Keep ids stable so selections in the UI survive a refresh.
+                loaded.append(fresh.preservingIdentity(of: sources.first { $0.sourceURL == url }))
             } catch {
                 if firstError == nil { firstError = (error as? SourceError)?.errorDescription ?? error.localizedDescription }
                 // Keep any already-known copy of this source rather than dropping it.
@@ -171,7 +189,14 @@ final class AppModel {
                 }
             }
         }
-        sources = loaded
+        // Reconcile with sources added or removed while the loop was awaiting.
+        let current = persistedURLStrings
+        var merged = loaded.filter { current.contains($0.sourceURL.absoluteString) }
+        merged += sources.filter {
+            !urls.contains($0.sourceURL.absoluteString) && current.contains($0.sourceURL.absoluteString)
+        }
+        var seen = Set<String>()
+        sources = merged.filter { seen.insert($0.identifier).inserted }
         lastSourceError = firstError
     }
 
@@ -187,7 +212,14 @@ final class AppModel {
     func refreshDevices(showIndicator: Bool = true) async {
         if showIndicator { isScanningDevices = true }
         defer { if showIndicator { isScanningDevices = false } }
-        let found = await Task.detached { DeviceService.listDevices() }.value
+        let scanned = await Task.detached { DeviceService.listDevices() }.value
+        // Each scan creates fresh ids; carry over the known ones (by UDID) so a
+        // device picked in the UI stays selected across background polls.
+        let found = scanned.map { d -> Device in
+            guard let old = devices.first(where: { $0.udid == d.udid }) else { return d }
+            return Device(id: old.id, name: d.name, kind: d.kind, osVersion: d.osVersion, udid: d.udid,
+                          connection: d.connection, isPaired: d.isPaired, isConnected: d.isConnected)
+        }
         if found != devices { devices = found }
     }
 
@@ -226,15 +258,18 @@ final class AppModel {
     /// material, and adds a real `SigningCertificate`. Throws on bad password or
     /// invalid files so the UI can present a message.
     func importCertificate(p12URL: URL, password: String, provisionURL: URL?) async throws {
-        let p12Access = p12URL.startAccessingSecurityScopedResource()
-        let p12Data = try Data(contentsOf: p12URL)
-        if p12Access { p12URL.stopAccessingSecurityScopedResource() }
+        let p12Data: Data
+        do {
+            let access = p12URL.startAccessingSecurityScopedResource()
+            defer { if access { p12URL.stopAccessingSecurityScopedResource() } }
+            p12Data = try Data(contentsOf: p12URL)
+        }
 
         var provisionData: Data?
         if let provisionURL {
             let access = provisionURL.startAccessingSecurityScopedResource()
+            defer { if access { provisionURL.stopAccessingSecurityScopedResource() } }
             provisionData = try Data(contentsOf: provisionURL)
-            if access { provisionURL.stopAccessingSecurityScopedResource() }
         }
 
         let p12 = p12Data
@@ -243,6 +278,10 @@ final class AppModel {
         var provision: ProvisionInfo?
         if let profileData {
             provision = try await Task.detached { try CertificateImporter.parseProvision(data: profileData) }.value
+        }
+        // A profile that doesn't list this certificate always fails at install time.
+        if let provision, !provision.authorizes(certificate: parsed.certificateData) {
+            throw CertificateImportError.profileMismatch
         }
 
         let id = UUID()
@@ -282,13 +321,35 @@ final class AppModel {
 
     /// Removes a library app and deletes its .ipa files from disk.
     func removeLibraryApp(_ app: LibraryApp) {
-        if let url = app.localIPAURL {
-            try? FileManager.default.removeItem(at: url)
-            let signed = url.deletingPathExtension()
-                .appendingPathExtension("signed").appendingPathExtension("ipa")
-            try? FileManager.default.removeItem(at: signed)
-        }
+        if let url = app.localIPAURL { Self.deleteIPAFiles(at: url) }
         library.removeAll { $0.id == app.id }
+    }
+
+    private static func deleteIPAFiles(at url: URL) {
+        try? FileManager.default.removeItem(at: url)
+        // Older builds kept the signed copy next to the original.
+        let signed = url.deletingPathExtension()
+            .appendingPathExtension("signed").appendingPathExtension("ipa")
+        try? FileManager.default.removeItem(at: signed)
+    }
+
+    /// Puts `app` at the top of the library, replacing older entries for the
+    /// same app and deleting their .ipa files, which nothing else references
+    /// once the entry is gone. The iOS and tvOS builds of an app can share a
+    /// bundle id, so they count as different apps when both platforms are known.
+    private func upsertLibraryApp(_ app: LibraryApp) {
+        let keep = app.localIPAURL?.standardizedFileURL
+        let replaces = { (old: LibraryApp) in
+            old.bundleIdentifier == app.bundleIdentifier
+                && (old.platform == nil || app.platform == nil || old.platform == app.platform)
+        }
+        var updated = library
+        for old in updated where replaces(old) {
+            if let url = old.localIPAURL, url.standardizedFileURL != keep { Self.deleteIPAFiles(at: url) }
+        }
+        updated.removeAll(where: replaces)
+        updated.insert(app, at: 0)
+        library = updated
     }
 
     // MARK: - Activity / jobs
@@ -316,9 +377,15 @@ final class AppModel {
         let meta = try await Task.detached { try IPAInspector.inspect(pickedURL) }.value
 
         let destination = DownloadManager.downloadsDirectory()
-            .appendingPathComponent("\(meta.bundleIdentifier)-\(meta.version).ipa")
-        try? FileManager.default.removeItem(at: destination)
-        try FileManager.default.copyItem(at: pickedURL, to: destination)
+            .appendingPathComponent(DownloadManager.safeFileName("\(meta.bundleIdentifier)-\(meta.version).ipa"))
+        // Picking the stored copy itself must not delete it before copying.
+        if pickedURL.standardizedFileURL != destination.standardizedFileURL {
+            // Large IPAs: copy off the main actor so the UI stays responsive.
+            try await Task.detached(priority: .userInitiated) {
+                try? FileManager.default.removeItem(at: destination)
+                try FileManager.default.copyItem(at: pickedURL, to: destination)
+            }.value
+        }
         let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { Int64($0) } ?? 0
 
         let app = LibraryApp(
@@ -330,9 +397,10 @@ final class AppModel {
             tintHex: "8E8E93",
             sizeBytes: size,
             state: .downloaded,
-            localIPAURL: destination
+            localIPAURL: destination,
+            platform: meta.platform
         )
-        library.insert(app, at: 0)
+        upsertLibraryApp(app)
         return app
     }
 
@@ -348,24 +416,28 @@ final class AppModel {
 
     private func runDownload(_ job: InstallJob, app: StoreApp, version: AppVersion,
                              sourceName: String?) async {
-        job.stage = .downloading
-        job.message = InstallJob.Stage.downloading.label
-        let fileName = "\(app.bundleIdentifier)-\(version.version).ipa"
         let downloadedURL: URL
-        do {
-            downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
-                Task { @MainActor in job.progress = fraction }
+        let expected = await RemoteIPAInspector.shared.metadata(for: version.downloadURL)?.platform
+        if let existing = await existingDownload(app, version: version, platform: expected) {
+            downloadedURL = existing
+        } else {
+            job.stage = .downloading
+            job.message = InstallJob.Stage.downloading.label
+            let fileName = Self.downloadFileName(app, version: version, platform: expected)
+            do {
+                downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
+                    Task { @MainActor in if job.stage == .downloading { job.progress = fraction } }
+                }
+            } catch {
+                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
+                return
             }
-        } catch {
-            job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
-            return
         }
         job.progress = 1.0
         job.stage = .done
         job.message = String(localized: "İndirildi")
 
-        library.removeAll { $0.bundleIdentifier == app.bundleIdentifier }
-        library.insert(LibraryApp(
+        upsertLibraryApp(LibraryApp(
             name: app.name,
             bundleIdentifier: app.bundleIdentifier,
             version: version.version,
@@ -376,8 +448,10 @@ final class AppModel {
             sizeBytes: version.sizeBytes,
             state: .downloaded,
             sourceName: sourceName,
-            localIPAURL: downloadedURL
-        ), at: 0)
+            localIPAURL: downloadedURL,
+            platform: await localPlatform(of: downloadedURL),
+            downloadURL: version.downloadURL
+        ))
     }
 
     // MARK: - Sign & Install (from a source)
@@ -398,42 +472,39 @@ final class AppModel {
     private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
                      certificate: SigningCertificate, device: Device, sourceName: String?,
                      removeExisting: Bool, options: SigningOptions) async {
-        // 1. Real download (0 -> 0.4 of the overall bar).
-        job.stage = .downloading
-        job.message = InstallJob.Stage.downloading.label
-        let fileName = "\(app.bundleIdentifier)-\(version.version).ipa"
-        let downloadedURL: URL
-        do {
-            downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
-                Task { @MainActor in job.progress = fraction * 0.4 }
-            }
-        } catch {
-            job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
-            return
-        }
-
-        // 2. Validate the provisioning profile against the target device.
+        // 1. Validate the provisioning profile against the target device before
+        //    spending time on the download.
         if let problem = provisioningProblem(certificate, device: device) {
             job.fail(problem); return
         }
 
-        // 3. Real re-signing with zsign.
-        let signedURL: URL
-        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job, options: options) }
-        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
+        // 2. Download (0 -> 0.4 of the overall bar), unless this exact version
+        //    is already on disk from an earlier download or a failed install.
+        let downloadedURL: URL
+        let expected = await RemoteIPAInspector.shared.metadata(for: version.downloadURL)?.platform
+        if let existing = await existingDownload(app, version: version, platform: expected) {
+            downloadedURL = existing
+            job.progress = 0.4
+        } else {
+            job.stage = .downloading
+            job.message = InstallJob.Stage.downloading.label
+            let fileName = Self.downloadFileName(app, version: version, platform: expected)
+            do {
+                downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
+                    Task { @MainActor in if job.stage == .downloading { job.progress = fraction * 0.4 } }
+                }
+            } catch {
+                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
+                return
+            }
+        }
 
-        // 3. Real installation onto the device via the idevice backend.
-        do {
-            try await installToDevice(job, device: device, ipaURL: signedURL,
-                                      bundleID: app.bundleIdentifier, removeExisting: removeExisting)
-        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
-        job.stage = .done
-        job.message = String(localized: "Tamamlandı")
-
-        // Keep the original (unsigned) download so the app can be re-signed and
-        // re-installed later from the Library without downloading again.
-        library.removeAll { $0.bundleIdentifier == app.bundleIdentifier }
-        library.insert(LibraryApp(
+        // Record the download in the Library right away, so a signing or
+        // install failure never throws it away: the app can be installed again
+        // from the Library (or from the source) without downloading it again.
+        let previous = library.first { $0.localIPAURL?.standardizedFileURL == downloadedURL.standardizedFileURL }
+        let libraryEntry = LibraryApp(
+            id: previous?.id ?? UUID(),
             name: app.name,
             bundleIdentifier: app.bundleIdentifier,
             version: version.version,
@@ -442,11 +513,114 @@ final class AppModel {
             iconURL: app.iconURL,
             tintHex: app.tintHex,
             sizeBytes: version.sizeBytes,
-            state: .installed,
-            signedWithCertificate: certificate.name,
+            state: previous?.state ?? .downloaded,
+            signedWithCertificate: previous?.signedWithCertificate,
             sourceName: sourceName,
-            localIPAURL: downloadedURL
-        ), at: 0)
+            localIPAURL: downloadedURL,
+            platform: await localPlatform(of: downloadedURL),
+            downloadURL: version.downloadURL
+        )
+        upsertLibraryApp(libraryEntry)
+
+        if let problem = await platformProblem(downloadedURL, device: device) {
+            job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
+        }
+
+        // 3. Real re-signing with zsign.
+        let signedURL: URL
+        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job, options: options) }
+        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
+        defer { try? FileManager.default.removeItem(at: signedURL.deletingLastPathComponent()) }
+
+        // 3. Real installation onto the device via the idevice backend.
+        do {
+            try await installToDevice(job, device: device, ipaURL: signedURL,
+                                      bundleID: options.bundleIdentifier.isEmpty ? app.bundleIdentifier : options.bundleIdentifier,
+                                      removeExisting: removeExisting)
+        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
+        job.stage = .done
+        job.message = String(localized: "Tamamlandı")
+
+        // The original (unsigned) download stays in the Library so the app can be
+        // re-signed and re-installed later without downloading again.
+        if let idx = library.firstIndex(where: { $0.id == libraryEntry.id }) {
+            library[idx].state = .installed
+            library[idx].signedWithCertificate = certificate.name
+        }
+    }
+
+    /// The local copy of this exact app version, if one is already on disk:
+    /// first the Library entry downloaded from the same URL, then an entry or a
+    /// file in the downloads folder with the same bundle id and version whose
+    /// platform matches (a file is only moved there once its download has
+    /// finished). The platform check matters because an app's iOS and tvOS
+    /// builds may share a bundle id and version.
+    private func existingDownload(_ app: StoreApp, version: AppVersion,
+                                  platform expected: AppPlatform?) async -> URL? {
+        let fm = FileManager.default
+        let exists = { (url: URL?) -> URL? in
+            guard let url, fm.fileExists(atPath: url.path) else { return nil }
+            return url
+        }
+        if let url = exists(library.first(where: { $0.downloadURL == version.downloadURL })?.localIPAURL) {
+            return url
+        }
+        var candidates = library
+            .filter { $0.bundleIdentifier == app.bundleIdentifier && $0.version == version.version }
+            .compactMap { exists($0.localIPAURL) }
+        for name in Set([Self.downloadFileName(app, version: version, platform: expected),
+                         Self.downloadFileName(app, version: version, platform: nil)]) {
+            if let url = exists(DownloadManager.downloadsDirectory().appendingPathComponent(name)),
+               !candidates.contains(url) {
+                candidates.append(url)
+            }
+        }
+        for url in candidates {
+            guard let expected else { return url }
+            if await localPlatform(of: url) == expected { return url }
+        }
+        return nil
+    }
+
+    /// "com.example.app-1.2.ipa", with "-tvOS" added for tvOS builds so they
+    /// never share a file name with the iOS build of the same app.
+    private static func downloadFileName(_ app: StoreApp, version: AppVersion,
+                                         platform: AppPlatform?) -> String {
+        let suffix = platform == .tvos ? "-tvOS" : ""
+        return DownloadManager.safeFileName("\(app.bundleIdentifier)-\(version.version)\(suffix).ipa")
+    }
+
+    // MARK: - App platform
+
+    /// Whether a store app version is built for iOS or tvOS: from the Info.plist
+    /// read remotely, otherwise from a copy already on disk.
+    /// Nil when it cannot be told (the install then checks after download).
+    func platform(of app: StoreApp, version: AppVersion) async -> AppPlatform? {
+        if let remote = await RemoteIPAInspector.shared.metadata(for: version.downloadURL)?.platform {
+            return remote
+        }
+        if let local = await existingDownload(app, version: version, platform: nil) {
+            return await localPlatform(of: local)
+        }
+        return nil
+    }
+
+    /// The platform of a library app, inspecting its file (and remembering the
+    /// answer) when an older entry does not have it yet.
+    func platform(of app: LibraryApp) async -> AppPlatform? {
+        if let known = app.platform { return known }
+        guard let url = app.localIPAURL else { return nil }
+        let found = await localPlatform(of: url)
+        if let found, let idx = library.firstIndex(where: { $0.id == app.id }) {
+            library[idx].platform = found
+        }
+        return found
+    }
+
+    private func localPlatform(of ipaURL: URL) async -> AppPlatform? {
+        try? await Task.detached(priority: .userInitiated) {
+            try IPAInspector.inspect(ipaURL).platform
+        }.value
     }
 
     // MARK: - Sign & Install (a library app / imported IPA)
@@ -466,21 +640,27 @@ final class AppModel {
                           certificate: SigningCertificate, device: Device,
                           removeExisting: Bool, options: SigningOptions) async {
         guard let libApp = library.first(where: { $0.id == appID }),
-              let input = libApp.localIPAURL else {
+              let input = libApp.localIPAURL,
+              FileManager.default.fileExists(atPath: input.path) else {
             job.fail(String(localized: "Yerel IPA dosyası bulunamadı."))
             return
         }
         if let problem = provisioningProblem(certificate, device: device) {
             job.fail(problem); return
         }
+        if let problem = await platformProblem(input, device: device) {
+            job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
+        }
         // The IPA is already local — no download stage; real sign + install.
         let signedURL: URL
         do { signedURL = try await sign(input, certificate: certificate, job: job, options: options) }
         catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
+        defer { try? FileManager.default.removeItem(at: signedURL.deletingLastPathComponent()) }
 
         do {
             try await installToDevice(job, device: device, ipaURL: signedURL,
-                                      bundleID: libApp.bundleIdentifier, removeExisting: removeExisting)
+                                      bundleID: options.bundleIdentifier.isEmpty ? libApp.bundleIdentifier : options.bundleIdentifier,
+                                      removeExisting: removeExisting)
         } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
         job.stage = .done
         job.message = String(localized: "Tamamlandı")
@@ -500,46 +680,58 @@ final class AppModel {
         guard let info = CertificateImporter.parseProvisionFile(at: certStore.fileURL(profileName)) else {
             return nil
         }
+        if info.provisionsAllDevices { return nil }  // enterprise / in-house profile
         if info.provisionedDevices.isEmpty {
             return String(localized: "Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın.")
         }
         let normalize = { (s: String) in s.uppercased().replacingOccurrences(of: "-", with: "") }
         let allowed = Set(info.provisionedDevices.map(normalize))
         if !allowed.contains(normalize(device.udid)) {
-            return String(localized: "Bu profil \(device.name) cihazının UDID'sini içermiyor. Apple Developer hesabında bu UDID'yi profile ekleyip yeniden indirin.\nUDID: \(device.udid)")
+            return String(localized: "Bu profil \(device.name) cihazının UDID'sini içermiyor. Cihazı Apple Developer hesabınızda Devices bölümüne kaydedin, profili yeniden oluşturup içe aktarın (ücretsiz hesapta cihazı bağlayıp Xcode'da bir projeyi bir kez çalıştırın).\nUDID: \(device.udid)")
         }
         return nil
     }
 
     /// Re-signs `ipaURL` off the main actor and returns the signed .ipa URL.
+    /// The output goes into its own temporary folder, so two jobs for the same
+    /// app never write the same file; callers delete that folder when done.
     private func sign(_ ipaURL: URL, certificate: SigningCertificate,
                       job: InstallJob, options: SigningOptions) async throws -> URL {
         job.stage = .signing
         job.message = InstallJob.Stage.signing.label
         job.progress = max(job.progress, 0.45)
 
-        let output = ipaURL.deletingPathExtension()
-            .appendingPathExtension("signed").appendingPathExtension("ipa")
+        let workDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Preen-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+        let output = workDir.appendingPathComponent(
+            ipaURL.deletingPathExtension().lastPathComponent + ".signed.ipa")
         let store = certStore
-        try await Task.detached(priority: .userInitiated) {
-            try Signer.sign(ipaURL: ipaURL, outputURL: output,
-                            certificate: certificate, store: store, options: options)
-        }.value
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try Signer.sign(ipaURL: ipaURL, outputURL: output,
+                                certificate: certificate, store: store, options: options)
+            }.value
+        } catch {
+            try? FileManager.default.removeItem(at: workDir)
+            throw error
+        }
         job.progress = max(job.progress, 0.7)
         return output
+    }
+
+    /// Rejects a platform mismatch (e.g. an iOS app onto an Apple TV) up front,
+    /// before signing — the most common cause of "application verification failed".
+    private func platformProblem(_ ipaURL: URL, device: Device) async -> String? {
+        guard let meta = try? await Task.detached(priority: .utility, operation: {
+            try IPAInspector.inspect(ipaURL)
+        }).value else { return nil }
+        return Self.platformMismatch(families: meta.deviceFamilies, kind: device.kind)
     }
 
     /// Uploads and installs the signed IPA onto the device via the idevice backend.
     private func installToDevice(_ job: InstallJob, device: Device, ipaURL: URL,
                                 bundleID: String, removeExisting: Bool) async throws {
-        // Guard against a platform mismatch (e.g. an iOS app onto an Apple TV) —
-        // the most common cause of "application verification failed".
-        if let meta = try? await Task.detached(priority: .utility, operation: {
-            try IPAInspector.inspect(ipaURL)
-        }).value, let message = Self.platformMismatch(families: meta.deviceFamilies, kind: device.kind) {
-            throw DeviceServiceError.backend(message)
-        }
-
         let udid = device.udid
 
         // Optionally remove any existing install first. This resolves upgrade

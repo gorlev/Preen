@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import CryptoKit
 
 enum SourceError: LocalizedError {
     case invalidURL
@@ -28,7 +29,12 @@ struct SourceLoader {
             var request = URLRequest(url: url)
             request.cachePolicy = .reloadRevalidatingCacheData
             request.timeoutInterval = 30
-            let (fetched, _) = try await session.data(for: request)
+            let (fetched, response) = try await session.data(for: request)
+            // A 404/500 error page is not a source; treat it like a network
+            // failure so the cached copy (if any) is used instead.
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw URLError(.badServerResponse)
+            }
             data = fetched
         } catch {
             // Fall back to a cached copy if the network is unavailable.
@@ -53,13 +59,6 @@ struct SourceLoader {
 
     private static func decode(_ data: Data) throws -> SourceDTO {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { d in
-            let container = try d.singleValueContainer()
-            let raw = try container.decode(String.self)
-            if let date = DateParsing.parse(raw) { return date }
-            throw DecodingError.dataCorruptedError(in: container,
-                debugDescription: "Tanınmayan tarih biçimi: \(raw)")
-        }
         do {
             return try decoder.decode(SourceDTO.self, from: data)
         } catch {
@@ -70,7 +69,8 @@ struct SourceLoader {
     // MARK: - Mapping (DTO -> domain)
 
     private static func map(_ dto: SourceDTO, sourceURL: URL) throws -> Source {
-        let apps: [StoreApp] = dto.apps?.compactMap { appDTO in
+        let apps: [StoreApp] = dto.apps?.compactMap { entry in
+            guard let appDTO = entry.value else { return nil }
             let versions = appDTO.resolvedVersions
             guard !versions.isEmpty else { return nil }
             return StoreApp(
@@ -114,8 +114,10 @@ struct SourceLoader {
     }
 
     private func cacheFile(for url: URL) -> URL {
-        // Stable, filesystem-safe filename derived from the URL.
-        let name = String(UInt64(bitPattern: Int64(url.absoluteString.hashValue)))
+        // Stable, filesystem-safe filename derived from the URL. (`hashValue`
+        // is seeded per launch, so it cannot be used for an on-disk key.)
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+        let name = digest.map { String(format: "%02x", $0) }.joined()
         return cacheDirectory().appendingPathComponent("\(name).json")
     }
 
@@ -159,12 +161,40 @@ private enum DateParsing {
 
 // MARK: - DTOs
 
+/// Decodes an element without failing the whole source: a single malformed app
+/// or version entry is skipped instead of rejecting every other entry.
+private struct Lenient<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+/// A date in any of the formats seen in the wild; unknown formats become nil.
+private struct LenientDate: Decodable {
+    let date: Date?
+    init(from decoder: Decoder) throws {
+        let raw = try? decoder.singleValueContainer().decode(String.self)
+        date = raw.flatMap(DateParsing.parse)
+    }
+}
+
+/// A byte size given as an integer, a float or a numeric string.
+private struct LenientSize: Decodable {
+    let bytes: Int64?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let v = try? c.decode(Int64.self) { bytes = v }
+        else if let v = try? c.decode(Double.self) { bytes = Int64(exactly: v.rounded()) }
+        else if let v = try? c.decode(String.self) { bytes = Int64(v) }
+        else { bytes = nil }
+    }
+}
+
 private struct SourceDTO: Decodable {
     var name: String?
     var identifier: String?
     var iconURL: String?
     var tintColor: String?
-    var apps: [StoreAppDTO]?
+    var apps: [Lenient<StoreAppDTO>]?
 }
 
 private struct StoreAppDTO: Decodable {
@@ -175,28 +205,29 @@ private struct StoreAppDTO: Decodable {
     var localizedDescription: String?
     var iconURL: String?
     var tintColor: String?
-    var versions: [AppVersionDTO]?
+    var versions: [Lenient<AppVersionDTO>]?
 
     // Legacy single-version fields (older sources).
     var version: String?
     var buildVersion: String?
-    var versionDate: Date?
+    var versionDate: LenientDate?
     var versionDescription: String?
     var downloadURL: String?
-    var size: Int64?
+    var size: LenientSize?
+    var minOSVersion: String?
 
     /// Prefer the `versions` array; synthesize one from legacy fields otherwise.
     var resolvedVersions: [AppVersion] {
-        if let versions, !versions.isEmpty {
-            return versions.compactMap { $0.toModel() }
-        }
+        let fromArray = (versions ?? []).compactMap { $0.value?.toModel() }
+        if !fromArray.isEmpty { return fromArray }
         guard let version, let downloadURL, let url = URL(string: downloadURL) else { return [] }
         return [AppVersion(
             version: version,
             buildVersion: buildVersion,
-            date: versionDate ?? Date(),
+            date: versionDate?.date ?? Date(),
             downloadURL: url,
-            sizeBytes: size ?? 0,
+            sizeBytes: size?.bytes ?? 0,
+            minOSVersion: minOSVersion,
             localizedDescription: versionDescription ?? ""
         )]
     }
@@ -205,10 +236,10 @@ private struct StoreAppDTO: Decodable {
 private struct AppVersionDTO: Decodable {
     var version: String
     var buildVersion: String?
-    var date: Date?
+    var date: LenientDate?
     var localizedDescription: String?
     var downloadURL: String
-    var size: Int64?
+    var size: LenientSize?
     var minOSVersion: String?
 
     func toModel() -> AppVersion? {
@@ -216,9 +247,9 @@ private struct AppVersionDTO: Decodable {
         return AppVersion(
             version: version,
             buildVersion: buildVersion,
-            date: date ?? Date(),
+            date: date?.date ?? Date(),
             downloadURL: url,
-            sizeBytes: size ?? 0,
+            sizeBytes: size?.bytes ?? 0,
             minOSVersion: minOSVersion,
             localizedDescription: localizedDescription ?? ""
         )

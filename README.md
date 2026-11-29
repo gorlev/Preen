@@ -11,14 +11,20 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 ## Features
 
 - **AltStore sources** — add AltStore-compatible JSON repositories and browse their apps.
-- **Bring your own certificate** — import your `.p12` + `.mobileprovision`; no account required.
+- **Bring your own certificate** — Preen never asks for your Apple ID. You import your own
+  `.p12` + `.mobileprovision` (free or paid Apple account).
 - **Sign & install** — pick a version, a certificate and a target device in one sheet.
+- **Three-column window** — a sidebar with Library, per-source pages, Certificates and
+  Devices; drag an `.ipa` onto the window to import it.
+- **Menu commands with shortcuts** — ⌘N add source, ⌘O import IPA, ⇧⌘O import
+  certificate, ⌘R refresh, ⌘1–⌘4 switch pages.
 - **Device manager** — see connected iPhone/iPad (USB) and Apple TV (wireless) devices.
 - **Native Apple TV pairing** — discover an Apple TV from its Remote App and Devices
   screen, start pairing so tvOS displays a PIN, then enter it and reconnect without
   Apple Configurator.
 - **Library** — track what you've downloaded, signed and installed.
-- Clean, native SwiftUI interface.
+- **Signing Guide** — a built-in window (Help → Signing Guide) that walks through getting
+  a certificate and profile with Xcode or the developer portal.
 
 ## Requirements
 
@@ -45,20 +51,26 @@ open Preen.xcodeproj
 
 ## Usage notes
 
-- **First launch:** the app is not notarized, so right-click it in Finder and choose
-  *Open* the first time to get past Gatekeeper.
-- **Signing material:** import an Apple **Development** `.p12` together with a
-  `.mobileprovision` whose device list includes the UDID of the device you are
-  installing onto. Free 7-day certificates work but must be re-signed weekly — the
-  Library shows a reminder before they expire.
+- **First launch:** the app is not notarized. Open Preen once, then go to *System Settings →
+  Privacy & Security*, click *Open Anyway* and confirm. (Right-click → Open no longer
+  bypasses Gatekeeper on macOS 15 and later.)
+- **Signing material:** import an Apple Development or Apple Distribution `.p12` together
+  with a Development or Ad Hoc `.mobileprovision` whose device list includes the UDID of
+  the device you are installing onto. With a free Apple ID, the certificate and profile
+  come from Xcode; the profile expires after 7 days (max 3 apps per device, 10 App IDs per
+  week). If the profile uses an explicit (non-wildcard) App ID, set *Advanced Options →
+  Bundle identifier* to match it. *Help → Signing Guide* covers both routes.
+- **Developer Mode:** on iOS/iPadOS 16 and later, enable *Settings → Privacy & Security →
+  Developer Mode* to run development-signed apps. It is not needed on Apple TV.
 - **Platform match:** iOS apps install on iPhone/iPad, tvOS apps on Apple TV. Installing
-  an iOS app onto an Apple TV is rejected up front (this is the usual cause of
-  "application verification failed").
+  an iOS app onto an Apple TV is rejected up front (one common cause of install failures).
 - **Wi-Fi:** to reach an iPhone/iPad over the network, connect it via USB once and choose
-  *Enable Wi-Fi connection* from its row; it then stays visible on the same network.
+  *Enable Wi-Fi Connection* from its page. This is the same setting as Finder's *Show this
+  iPhone when on Wi-Fi*; the device must stay awake on the same network.
 - **Apple TV:** put the Mac and Apple TV on the same local network, open *Settings →
-  Remotes and Devices → Remote App and Devices* on the Apple TV, then use *Add Device*
+  Remotes and Devices → Remote App and Devices* on the Apple TV, then use *Add Device…*
   in Preen to discover it. Start pairing, then enter the six-digit PIN that appears.
+  A VPN or iCloud Private Relay can block discovery.
 
 ## Status
 

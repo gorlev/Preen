@@ -23,6 +23,8 @@ struct P12Info {
     var commonName: String
     var expirationDate: Date
     var teamIdentifier: String?
+    /// DER bytes of the leaf certificate, to match against a profile.
+    var certificateData: Data
 }
 
 /// Details read from a .mobileprovision profile.
@@ -34,8 +36,17 @@ struct ProvisionInfo {
     var isDevelopment: Bool
     var provisionedDevices: [String]
     var platforms: [String]
+    /// Enterprise (in-house) profiles install on any device and carry no list.
+    var provisionsAllDevices: Bool = false
+    /// DER bytes of every certificate the profile authorizes.
+    var developerCertificates: [Data] = []
 
     var hasProvisionedDevices: Bool { !provisionedDevices.isEmpty }
+
+    /// False when the profile lists its certificates and `der` is not one of them.
+    func authorizes(certificate der: Data) -> Bool {
+        developerCertificates.isEmpty || developerCertificates.contains(der)
+    }
 
     var platform: SigningCertificate.Platform {
         if hasProvisionedDevices { return isDevelopment ? .development : .adhoc }
@@ -49,9 +60,14 @@ enum CertificateImporter {
     // MARK: - p12
 
     static func parseP12(data: Data, password: String) throws -> P12Info {
-        let options = [kSecImportExportPassphrase as String: password] as CFDictionary
+        var options: [String: Any] = [kSecImportExportPassphrase as String: password]
+        // On macOS the import otherwise adds the identity to the login keychain
+        // as a side effect; Preen only needs to read it.
+        if #available(macOS 15.0, *) {
+            options[kSecImportToMemoryOnly as String] = true
+        }
         var items: CFArray?
-        let status = SecPKCS12Import(data as CFData, options, &items)
+        let status = SecPKCS12Import(data as CFData, options as CFDictionary, &items)
         guard status == errSecSuccess else {
             throw status == errSecAuthFailed ? CertificateImportError.badPassword
                                              : CertificateImportError.invalidP12
@@ -71,7 +87,8 @@ enum CertificateImporter {
         return P12Info(
             commonName: commonName(of: cert) ?? "Bilinmeyen Sertifika",
             expirationDate: notAfter(of: cert) ?? Date(),
-            teamIdentifier: organizationalUnit(of: cert)
+            teamIdentifier: organizationalUnit(of: cert),
+            certificateData: SecCertificateCopyData(cert) as Data
         )
     }
 
@@ -90,11 +107,16 @@ enum CertificateImporter {
         return Date(timeIntervalSinceReferenceDate: seconds)
     }
 
+    /// The subject's OU, which for Apple signing certificates is the team ID.
+    /// RDN components are not top-level keys of `SecCertificateCopyValues`;
+    /// they are entries inside the subject name section.
     private static func organizationalUnit(of cert: SecCertificate) -> String? {
-        let key = kSecOIDOrganizationalUnitName as String
+        let key = kSecOIDX509V1SubjectName as String
         guard let values = SecCertificateCopyValues(cert, [key] as CFArray, nil) as? [String: Any],
-              let entry = values[key] as? [String: Any] else { return nil }
-        return entry[kSecPropertyKeyValue as String] as? String
+              let subject = values[key] as? [String: Any],
+              let components = subject[kSecPropertyKeyValue as String] as? [[String: Any]] else { return nil }
+        let ou = kSecOIDOrganizationalUnitName as String
+        return components.first { ($0[kSecPropertyKeyLabel as String] as? String) == ou }?[kSecPropertyKeyValue as String] as? String
     }
 
     // MARK: - mobileprovision
@@ -114,7 +136,9 @@ enum CertificateImporter {
             expirationDate: dict["ExpirationDate"] as? Date,
             isDevelopment: getTaskAllow,
             provisionedDevices: devices,
-            platforms: dict["Platform"] as? [String] ?? []
+            platforms: dict["Platform"] as? [String] ?? [],
+            provisionsAllDevices: dict["ProvisionsAllDevices"] as? Bool ?? false,
+            developerCertificates: dict["DeveloperCertificates"] as? [Data] ?? []
         )
     }
 
@@ -126,6 +150,7 @@ enum CertificateImporter {
 
     /// Extracts the embedded plist from a CMS (PKCS#7) signed .mobileprovision.
     private static func decodeCMSPlist(_ data: Data) throws -> [String: Any]? {
+        guard !data.isEmpty else { throw CertificateImportError.invalidProfile }
         var decoder: CMSDecoder?
         guard CMSDecoderCreate(&decoder) == errSecSuccess, let decoder else {
             throw CertificateImportError.invalidProfile

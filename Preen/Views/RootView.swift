@@ -2,153 +2,219 @@
 import SwiftUI
 import AppKit
 
-enum SidebarSection: String, CaseIterable, Identifiable {
-    case library, browse, certificates, devices
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .library: return String(localized: "Kütüphane")
-        case .browse: return String(localized: "Kaynaklar")
-        case .certificates: return String(localized: "Sertifikalar")
-        case .devices: return String(localized: "Cihazlar")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .library: return "square.stack.3d.up.fill"
-        case .browse: return "shippingbox.fill"
-        case .certificates: return "checkmark.seal.fill"
-        case .devices: return "iphone.gen3"
-        }
-    }
-}
-
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var selection: SidebarSection? = .library
-    @State private var urlSourceMessage: String?
+    @Environment(AppRouter.self) private var router
+    @SceneStorage("preen.sidebar") private var storedSidebar = SidebarItem.library.storageValue
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @State private var importError: String?
+    @State private var incomingMessage: String?
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                Section("Preen") {
-                    ForEach(SidebarSection.allCases) { section in
-                        Label(section.title, systemImage: section.symbol)
-                            .tag(section)
-                    }
-                }
-                if !model.jobs.isEmpty {
-                    Section {
-                        ForEach(model.jobs) { job in
-                            JobRow(job: job) { model.removeJob(job) }
-                        }
-                    } header: {
-                        HStack {
-                            Text("Etkinlik")
-                            Spacer()
-                            if model.hasFinishedJobs {
-                                Button("Temizle") { model.clearFinishedJobs() }
-                                    .buttonStyle(.plain)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+        @Bindable var router = router
+
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+        } content: {
+            contentColumn
+                .navigationSplitViewColumnWidth(min: 380, ideal: 400, max: 560)
         } detail: {
-            NavigationStack {
-                switch selection ?? .library {
-                case .library: LibraryView()
-                case .browse: SourcesView()
-                case .certificates: CertificatesView()
-                case .devices: DevicesView()
+            detailColumn
+                .toolbar {
+                    // The detail column must always contribute an item:
+                    // without one the toolbar gets no content/detail
+                    // separator and the list's items slide to the window's
+                    // trailing edge. The spacer also keeps this column's
+                    // own items trailing.
+                    ToolbarItem { Spacer() }
+                    if !model.jobs.isEmpty {
+                        ToolbarItem(placement: .primaryAction) {
+                            ActivityButton()
+                        }
+                    }
                 }
+        }
+        .sheet(item: $router.sheet) { sheet in
+            switch sheet {
+            case .addSource: AddSourceSheet()
+            case .importCertificate: ImportCertificateSheet()
+            case .addDevice: AddDeviceSheet()
+            case .install(let target): InstallSheet(target: target)
             }
         }
+        .fileImporter(isPresented: $router.isImportingIPA, allowedContentTypes: [.ipaType],
+                      allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { importIPAs(urls) }
+        }
+        .alert("IPA içe aktarılamadı", isPresented: Binding(
+            get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("Tamam", role: .cancel) {}
+        } message: { Text(importError ?? "") }
+        .alert("Kaynak", isPresented: Binding(
+            get: { incomingMessage != nil }, set: { if !$0 { incomingMessage = nil } })) {
+            Button("Tamam", role: .cancel) {}
+        } message: { Text(incomingMessage ?? "") }
+        .onAppear {
+            if let restored = SidebarItem(storageValue: storedSidebar) { router.sidebar = restored }
+        }
+        .onChange(of: router.sidebar) { _, new in
+            storedSidebar = (new ?? .library).storageValue
+            router.searchText = ""
+        }
+        .onChange(of: runningJobCount) { _, count in
+            NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
+        }
         .task {
+            if SnapshotMode.isActive {
+                SnapshotMode.configure(router, model: model, openWindow: openWindow,
+                                       openSettings: { openSettings() })
+                return
+            }
             await model.bootstrapSources()
             await model.refreshDevices()
         }
         .onOpenURL { handleIncoming($0) }
-        .alert("Kaynak", isPresented: Binding(
-            get: { urlSourceMessage != nil }, set: { if !$0 { urlSourceMessage = nil } })) {
-            Button("Tamam", role: .cancel) { urlSourceMessage = nil }
-        } message: { Text(urlSourceMessage ?? "") }
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            acceptDroppedFiles(providers)
+        }
     }
 
-    /// Handles `preen://source?url=…` / `altstore://source?url=…` deep links by
-    /// adding the referenced AltStore source.
+    private var runningJobCount: Int {
+        model.jobs.filter { !$0.isFinished }.count
+    }
+
+    @ViewBuilder private var contentColumn: some View {
+        switch router.sidebar ?? .library {
+        case .library: LibraryList()
+        case .allApps: StoreAppList(sourceURL: nil)
+        case .source(let url): StoreAppList(sourceURL: url)
+        case .certificates: CertificateList()
+        case .devices: DeviceList()
+        }
+    }
+
+    @ViewBuilder private var detailColumn: some View {
+        switch router.sidebar ?? .library {
+        case .library: LibraryDetailContainer()
+        case .allApps, .source: StoreAppDetailContainer()
+        case .certificates: CertificateDetailContainer()
+        case .devices: DeviceDetailContainer()
+        }
+    }
+
+    private func importIPAs(_ urls: [URL]) {
+        Task {
+            for url in urls {
+                do {
+                    let app = try await model.importIPA(from: url)
+                    router.sidebar = .library
+                    router.librarySelection = app.id
+                } catch {
+                    importError = describe(error)
+                }
+            }
+        }
+    }
+
+    /// Accepts .ipa files dropped anywhere on the window.
+    private func acceptDroppedFiles(_ providers: [NSItemProvider]) -> Bool {
+        let fileProviders = providers.filter { $0.canLoadObject(ofClass: URL.self) }
+        guard !fileProviders.isEmpty else { return false }
+        for provider in fileProviders {
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url, url.pathExtension.lowercased() == "ipa" else { return }
+                Task { @MainActor in importIPAs([url]) }
+            }
+        }
+        return true
+    }
+
+    /// Handles `preen://source?url=…` (and the AltStore / SideStore equivalents)
+    /// by adding the referenced source.
     private func handleIncoming(_ url: URL) {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              comps.host?.lowercased() == "source",
               let sourceURL = comps.queryItems?.first(where: { $0.name == "url" })?.value,
               !sourceURL.isEmpty else { return }
-        selection = .browse
+        router.sidebar = .allApps
         Task {
             do {
                 try await model.addSource(urlString: sourceURL)
-                urlSourceMessage = String(localized: "Kaynak eklendi.")
+                incomingMessage = String(localized: "Kaynak eklendi.")
             } catch {
-                urlSourceMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                incomingMessage = describe(error)
             }
         }
     }
 }
 
-/// Compact live-progress row shown in the sidebar while a job runs. Finished
-/// jobs can be removed, and the full message is available via tooltip / copy.
-struct JobRow: View {
-    var job: InstallJob
-    var onRemove: () -> Void = {}
+struct SidebarView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    @Environment(\.undoManager) private var undoManager
 
-    private var detail: String { "\(job.message) · \(job.deviceName)" }
+    private var certificateAlerts: Int {
+        model.certificates.filter { $0.isExpired || $0.isExpiringSoon }.count
+    }
+
+    private var connectedDevices: Int {
+        model.devices.filter(\.isConnected).count
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: job.stage == .failed ? "exclamationmark.triangle.fill"
-                          : job.isFinished ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
-                        .foregroundStyle(job.stage == .failed ? .red : job.isFinished ? .green : .accentColor)
-                        .font(.caption)
-                    Text(job.appName).font(.caption).fontWeight(.medium).lineLimit(1)
+        @Bindable var router = router
+
+        List(selection: $router.sidebar) {
+            Label("Kütüphane", systemImage: "square.stack.3d.up")
+                .tag(SidebarItem.library)
+
+            Section("Kaynaklar") {
+                Label("Tüm Uygulamalar", systemImage: "square.grid.2x2")
+                    .tag(SidebarItem.allApps)
+                ForEach(model.sources) { source in
+                    Label {
+                        Text(source.name).lineLimit(1)
+                    } icon: {
+                        RemoteIcon(url: source.iconURL, symbol: source.iconSymbol,
+                                   tintHex: source.tintHex, size: 18)
+                    }
+                    .badge(source.apps.count)
+                    .tag(SidebarItem.source(source.sourceURL))
+                    .contextMenu { sourceMenu(source) }
                 }
-                if !job.isFinished {
-                    ProgressView(value: job.progress).controlSize(.small)
-                }
-                // Failed jobs show more of the message; hover/copy reveals all.
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(job.stage == .failed ? .red : .secondary)
-                    .lineLimit(job.stage == .failed ? 4 : 1)
-                    .textSelection(.enabled)
             }
-            Spacer(minLength: 0)
-            if job.isFinished {
-                Button {
-                    onRemove()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
-                }
-                .buttonStyle(.plain)
-                .help("Bu kaydı kaldır")
+
+            Section("İmzalama") {
+                Label("Sertifikalar", systemImage: "checkmark.seal")
+                    .badge(certificateAlerts)
+                    .tag(SidebarItem.certificates)
+                Label("Cihazlar", systemImage: "iphone.gen3")
+                    .badge(connectedDevices)
+                    .tag(SidebarItem.devices)
             }
         }
-        .padding(.vertical, 2)
-        .help(detail)
-        .contextMenu {
-            Button("Mesajı Kopyala", systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(detail, forType: .string)
-            }
-            if job.isFinished {
-                Button("Kaldır", systemImage: "trash", role: .destructive, action: onRemove)
-            }
+        .listStyle(.sidebar)
+    }
+
+    @ViewBuilder private func sourceMenu(_ source: Source) -> some View {
+        Button("Yenile") { Task { await model.refreshSources() } }
+        Button("Kaynak Adresini Kopyala") { copyToPasteboard(source.sourceURL.absoluteString) }
+        Divider()
+        Button("Kaynağı Kaldır", role: .destructive) { remove(source) }
+    }
+
+    /// Removing a source is cheap to redo, so it happens at once and offers
+    /// Undo instead of asking first.
+    private func remove(_ source: Source) {
+        let urlString = source.sourceURL.absoluteString
+        if router.sidebar == .source(source.sourceURL) { router.sidebar = .allApps }
+        model.removeSource(source)
+        undoManager?.registerUndo(withTarget: model) { model in
+            Task { try? await model.addSource(urlString: urlString) }
         }
+        undoManager?.setActionName(String(localized: "Kaynağı Kaldır"))
     }
 }

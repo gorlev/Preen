@@ -1,251 +1,320 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* English translations. Keys are the Turkish base strings. */
+/* Plural forms live in Localizable.stringsdict. */
 
-/* Sidebar / navigation */
+/* Window and menu commands */
+"Preen" = "Preen";
+"İmzalama Rehberi" = "Signing Guide";
+"Kaynak Ekle…" = "Add Source…";
+"Cihaz Ekle…" = "Add Device…";
+"IPA İçe Aktar…" = "Import IPA…";
+"Sertifika İçe Aktar…" = "Import Certificate…";
 "Kütüphane" = "Library";
-"Kaynaklar" = "Sources";
+"Tüm Uygulamalar" = "All Apps";
 "Sertifikalar" = "Certificates";
 "Cihazlar" = "Devices";
-"Etkinlik" = "Activity";
-"Ayarlar" = "Settings";
-"Kaynak" = "Source";
-"Kaynak eklendi." = "Source added.";
-
-/* Common buttons */
-"İptal" = "Cancel";
-"Ekle" = "Add";
-"İçe Aktar" = "Import";
-"Kaldır" = "Remove";
-"Kapat" = "Close";
 "Yenile" = "Refresh";
-"Yeniden Tara" = "Rescan";
-"Temizle" = "Clear";
-"Seç…" = "Choose…";
-"Tamam" = "OK";
-"Rehber" = "Guide";
-"Öneriler" = "Suggestions";
-"Varsayılan" = "Default";
-"Varsayılan Yap" = "Make Default";
-"Mesajı Kopyala" = "Copy Message";
-"Bu kaydı kaldır" = "Remove this entry";
 
-/* Search */
-"Uygulama ara" = "Search apps";
+/* Sidebar and alerts */
+"Kaynaklar" = "Sources";
+"İmzalama" = "Signing";
+"Kaynak eklendi." = "Source added.";
+"Kaynağı Kaldır" = "Remove Source";
+"Kaynak Adresini Kopyala" = "Copy Source URL";
+"IPA içe aktarılamadı" = "Couldn’t Import IPA";
+"Tamam" = "OK";
 
 /* Library */
-"Kütüphane boş" = "Library is empty";
-"Bir kaynaktan uygulama indir ya da elindeki bir .ipa dosyasını içe aktar." = "Download an app from a source or import an .ipa file you already have.";
-"IPA İçe Aktar" = "Import IPA";
-"Cihaza Kur" = "Install to Device";
-"IPA içe aktarılamadı" = "Couldn't import IPA";
-"İçe aktarılan IPA" = "Imported IPA";
-
-/* App states / job stages */
+"Henüz uygulama yok" = "No Apps Yet";
+"Bir kaynaktan uygulama indirin ya da elinizdeki bir .ipa dosyasını içe aktarın. Dosyayı bu pencereye de sürükleyebilirsiniz." = "Download an app from a source or import an .ipa you already have. You can also drag the file onto this window.";
+"Kaynaklara Göz At" = "Browse Sources";
+"Bir .ipa dosyasını kütüphaneye ekle (⌘O)" = "Add an .ipa file to the library (⌘O)";
+"Kütüphanede Ara" = "Search Library";
+"Bir uygulama seçin" = "Select an App";
+"Cihaza Kur…" = "Install on Device…";
+"Finder'da Göster" = "Show in Finder";
+"Göster" = "Show";
+"Bundle ID'yi Kopyala" = "Copy Bundle ID";
+"Kütüphaneden Kaldır…" = "Remove from Library…";
+"Durum" = "Status";
+"Boyut" = "Size";
+"Bundle ID" = "Bundle ID";
+"Kaynak" = "Source";
+"İmzalayan sertifika" = "Signing Certificate";
+"Dosya" = "File";
+"İndirilen ve imzalanan IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama etkilenmez." = "Downloaded and signed IPA files are deleted from disk. Apps already installed on devices are not affected.";
+"“%@” kütüphaneden kaldırılsın mı?" = "Remove “%@” from the library?";
 "İndirildi" = "Downloaded";
 "İmzalandı" = "Signed";
 "Kuruldu" = "Installed";
+"Kaldır" = "Remove";
+"İndirme başarısız: %@" = "Download failed: %@";
+
+/* Sources */
+"Kaynak yok" = "No Sources";
+"AltStore uyumlu bir kaynak ekleyerek uygulamalara göz atın." = "Add an AltStore-compatible source to browse apps.";
+"AltStore uyumlu bir kaynak ekle (⌘N)" = "Add an AltStore-compatible source (⌘N)";
+"Kaynakları yeniden yükle (⌘R)" = "Reload sources (⌘R)";
+"Kaynaklar yükleniyor…" = "Loading sources…";
+"Bu kaynakta uygulama yok." = "This source has no apps.";
+"Uygulama Ara" = "Search Apps";
+"Açıklama" = "Description";
+"Sürüm Geçmişi" = "Version History";
+"Uygulamayı imzalamadan kütüphaneye indir" = "Download the app to the library without signing it";
+"İndir" = "Download";
+"Yalnızca İndir" = "Download Only";
+"İmzala ve Kur…" = "Sign and Install…";
+
+/* Add source sheet */
+"Kaynak Ekle" = "Add Source";
+"AltStore uyumlu bir JSON kaynağının adresini girin." = "Enter the URL of an AltStore-compatible JSON source.";
+"Kaynak adresi" = "Source URL";
+"Öneriler" = "Suggestions";
+"Eklendi" = "Added";
+"Kullan" = "Use";
+"Kaynak yükleniyor…" = "Loading source…";
+"Vazgeç" = "Cancel";
+"Ekle" = "Add";
+
+/* Install sheet */
+"Sürüm" = "Version";
+"En düşük sistem" = "Minimum OS";
+"İmzalama ve Hedef" = "Signing and Destination";
+"Cihaz" = "Device";
+"Sertifika" = "Certificate";
+"Bağlı cihaz yok" = "No Connected Devices";
+"Önce cihazdaki mevcut sürümü kaldır" = "Remove the existing version from the device first";
+"Aynı uygulama cihazda farklı bir imzayla kuruluysa kurulum başarısız olur. Bu seçenek önce onu kaldırır; uygulamanın verileri silinir." = "If the same app is installed on the device with a different signature, installation fails. This option removes it first, and the app’s data is deleted.";
+"İmzala ve Kur" = "Sign and Install";
+"Bu sertifikanın süresi dolmuş; imzalanan uygulama açılmaz." = "This certificate has expired; the signed app won’t open.";
+"Bu sertifikanın provizyon profili yok; cihaza kurulum başarısız olur." = "This certificate has no provisioning profile; installation on the device will fail.";
+"Gelişmiş Seçenekler" = "Advanced Options";
+"Bundle identifier" = "Bundle identifier";
+"Uygulama adı" = "App name";
+"Bu dylib'i listeden çıkar" = "Remove this dylib from the list";
+"Dylib Ekle…" = "Add Dylib…";
+"Zayıf bağla (weak inject)" = "Weak-link (weak inject)";
+"Dylib'i LC_LOAD_WEAK_DYLIB olarak bağlar: dosya cihazda bulunamazsa uygulama çökmez, yüklemeyi atlar. Emin değilseniz kapalı bırakın." = "Links the dylib as LC_LOAD_WEAK_DYLIB: if the file isn’t found on the device, the app doesn’t crash and skips loading it. Leave this off if you’re not sure.";
+"Uygulamaya yüklenecek .dylib dosyaları ekler (tweak/eklenti). Dosyalar uygulama paketine kopyalanır ve yürütülebilir dosyaya bağlanır." = "Add .dylib files to inject into the app (tweaks/extensions). The files are copied into the app bundle and linked into the executable.";
+"Boş alanlar uygulamanın özgün değerini korur. Profilin App ID'si wildcard değilse (ör. com.adiniz.uygulama), bundle identifier'ı bu ID ile aynı yapın; aksi halde kurulum reddedilir." = "Empty fields keep the app’s original values. If the profile’s App ID isn’t a wildcard (for example com.yourname.app), set the bundle identifier to match it; otherwise installation is rejected.";
+
+/* Certificates */
+"Sertifika yok" = "No Certificates";
+"İmzalamak için bir .p12 sertifikası ve onunla eşleşen .mobileprovision profili gerekir." = "Signing requires a .p12 certificate and a matching .mobileprovision profile.";
+"Varsayılan Yap" = "Make Default";
+"Takım ID'sini Kopyala" = "Copy Team ID";
+"Sertifikayı Kaldır…" = "Remove Certificate…";
+".p12 ve .mobileprovision içe aktar (⇧⌘O)" = "Import a .p12 and .mobileprovision (⇧⌘O)";
+"Varsayılan sertifika" = "Default certificate";
+"Varsayılan" = "Default";
+"Bir sertifika seçin" = "Select a Certificate";
+"Bilgiler" = "Details";
+"Tür" = "Type";
+"Takım" = "Team";
+"Takım ID" = "Team ID";
+"Bitiş tarihi" = "Expires";
+"Provizyon profili" = "Provisioning profile";
+"Var" = "Present";
+"Eksik" = "Missing";
+"Profil platformu" = "Profile platform";
+"Kurulum penceresi önce bu sertifikayı seçer; cihazın platformuyla eşleşmiyorsa uygun olan başka bir sertifikayı seçer." = "The install sheet picks this certificate first; if it doesn’t match the device’s platform, it picks another suitable one.";
+"Preen'in sakladığı .p12, profil ve parola silinir. Bu sertifikayı yeniden kullanmak için dosyaları tekrar içe aktarmanız gerekir." = "The .p12, profile and password that Preen stored are deleted. To use this certificate again, you’ll need to import the files again.";
+"“%@” kaldırılsın mı?" = "Remove “%@”?";
+"Geçerli" = "Valid";
+"Süresi doldu" = "Expired";
+
+/* Import certificate sheet */
+"Sertifika İçe Aktar" = "Import Certificate";
+"Sertifika (.p12)" = "Certificate (.p12)";
+"Parola" = "Password";
+"Dışa aktarırken belirlediğiniz parola" = "The password you set when exporting";
+"Profil, sertifikayla aynı takıma ait olmalı ve kuracağınız cihazların UDID'lerini içermeli. Apple TV için tvOS profili gerekir." = "The profile must belong to the same team as the certificate and include the UDIDs of the devices you’ll install on. Apple TV needs a tvOS profile.";
+"Okunuyor…" = "Reading…";
+"İçe Aktar" = "Import";
+"Seçilmedi" = "Not selected";
+"Seç…" = "Choose…";
+
+/* Devices */
+"Cihaz yok" = "No Devices";
+"Cihazlar aranıyor…" = "Searching for Devices…";
+"Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin." = "Connect an iPhone or iPad over USB, or pair an Apple TV wirelessly.";
+"Bağlı cihazları yeniden tara (⌘R)" = "Rescan connected devices (⌘R)";
+"Yeniden Tara" = "Rescan";
+"iPhone, iPad veya Apple TV bağla (⇧⌘N)" = "Connect an iPhone, iPad or Apple TV (⇧⌘N)";
+"UDID'yi Kopyala" = "Copy UDID";
+"Bir cihaz seçin" = "Select a Device";
+"Bağlı" = "Connected";
+"Çevrimdışı" = "Offline";
+"Sistem" = "System";
+"UDID" = "UDID";
+"Bağlantı" = "Connection";
+"Eşleşme" = "Pairing";
+"Eşleştirildi" = "Paired";
+"Eşleştirilmedi" = "Not Paired";
+"Kablosuz" = "Wireless";
+"Wi-Fi Bağlantısını Etkinleştir" = "Enable Wi-Fi Connection";
+"Etkinleştirdikten sonra cihaz, kablo çıkarılsa da Mac ile aynı Wi-Fi ağındayken listede kalır." = "Once enabled, the device stays in the list when it’s on the same Wi-Fi network as your Mac, even with the cable unplugged.";
+"Wi-Fi" = "Wi-Fi";
+"%@ için Wi-Fi bağlantısı etkinleştirildi. USB kablosunu çıkardıktan sonra aynı ağda görünmeye devam eder." = "Wi-Fi connection enabled for %@. It stays visible on the same network after you unplug the USB cable.";
+"Cihaz türü" = "Device type";
+"iPhone veya iPad" = "iPhone or iPad";
+"Apple TV" = "Apple TV";
+"Bitti" = "Done";
+"USB ile" = "Over USB";
+"iPhone veya iPad'i USB kablosuyla Mac'e bağlayın ve kilidini açın." = "Connect the iPhone or iPad to your Mac with a USB cable and unlock it.";
+"Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin." = "When the device asks “Trust This Computer?”, tap Trust and enter the device passcode.";
+"Cihaz birkaç saniye içinde Cihazlar listesinde görünür." = "The device appears in the Devices list within a few seconds.";
+"Kablosuz (isteğe bağlı)" = "Wireless (optional)";
+"Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "To use it wirelessly, select the device in Devices while it’s connected over USB and click “Enable Wi-Fi Connection”.";
+"İlk kurulumdan önce" = "Before the first install";
+"Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "To open apps signed with a development certificate, turn on Settings › Privacy & Security › Developer Mode on the device and restart it. This option appears after the device has been connected to a Mac.";
+"Hazırlık" = "Preparation";
+"Apple TV ile Mac aynı yerel ağda olmalı. Ağ, Bonjour (mDNS) ve IPv6 yerel trafiğine izin vermeli; VPN veya iCloud Özel Geçiş açıksa kapatın." = "The Apple TV and Mac must be on the same local network. The network must allow Bonjour (mDNS) and local IPv6 traffic; turn off VPN or iCloud Private Relay if either is on.";
+"Apple TV'de Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar ekranını açın ve eşleştirme bitene kadar açık bırakın." = "On the Apple TV, open Settings › Remotes and Devices › Remote App and Devices and keep it open until pairing finishes.";
+"Apple TV aranıyor…" = "Searching for Apple TV…";
+"Eşleştirme ekranı açık bir Apple TV bulunamadı." = "No Apple TV with the pairing screen open was found.";
+"Yeniden Ara" = "Search Again";
+"Eşleştirme" = "Pairing";
+"Eşleştir" = "Pair";
+"Ekrandaki kod" = "Code on screen";
+"Gönder" = "Send";
+"Apple TV eşleştiriliyor…" = "Pairing with Apple TV…";
+"Apple TV'ye bağlanılıyor…" = "Connecting to Apple TV…";
+"Apple TV ekranında görünen 6 haneli kodu girin." = "Enter the 6-digit code shown on the Apple TV screen.";
+"Kod gönderildi; Apple TV eşleştiriliyor…" = "Code sent; pairing with Apple TV…";
+"Apple TV eşleştirildi ve Cihazlar listesine eklendi." = "Apple TV paired and added to the Devices list.";
+"Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranının açık olduğundan emin olup yeniden arayın." = "Make sure the “Remote App and Devices” screen is open on the Apple TV, then search again.";
+
+/* Activity */
+"Etkinlik" = "Activity";
+"İndirmeler ve kurulumlar" = "Downloads and installations";
+"Temizle" = "Clear";
+"Bu kaydı listeden kaldır" = "Remove this entry from the list";
+"Mesajı Kopyala" = "Copy Message";
+"Listeden Kaldır" = "Remove from List";
 "Sırada" = "Queued";
 "İndiriliyor" = "Downloading";
 "İmzalanıyor" = "Signing";
 "Kuruluyor" = "Installing";
 "Tamamlandı" = "Done";
 "Başarısız" = "Failed";
-"Mevcut sürüm kaldırılıyor" = "Removing existing version";
-
-/* Sources */
-"Henüz kaynak yok" = "No sources yet";
-"AltStore uyumlu bir kaynak (JSON) ekleyerek uygulamalara göz at." = "Add an AltStore-compatible source (JSON) to browse apps.";
-"Kaynak Ekle" = "Add Source";
-"Bu kaynakta uygulama bulunamadı." = "No apps found in this source.";
-"Kaynak URL'sini Aç" = "Open Source URL";
-"Kaynağı Kaldır" = "Remove Source";
-"İmzala & Kur" = "Sign & Install";
-"Sadece indir (kütüphaneye ekle, kurma)" = "Download only (add to library, don't install)";
-"AltStore uyumlu bir JSON kaynağının adresini gir." = "Enter the address of an AltStore-compatible JSON source.";
-"Kaynak yükleniyor…" = "Loading source…";
-"AltStore Resmî" = "AltStore Official";
-"%lld uygulama" = "%lld apps";
-
-/* Install sheet */
-"Sürüm" = "Version";
-"Sertifika" = "Certificate";
-"Cihaz" = "Device";
-"İmzalama Sertifikası" = "Signing Certificate";
-"Hedef Cihaz" = "Target Device";
-"Önce bir sertifika içe aktar." = "Import a certificate first.";
-"Bağlı cihaz yok." = "No connected devices.";
-"Süresi dolmuş" = "Expired";
-"%lld gün içinde dolacak" = "Expires in %lld days";
-"Kurulumdan önce mevcut sürümü kaldır" = "Remove existing version before installing";
-"Seçili sertifika bu cihazın platformuyla eşleşmiyor olabilir." = "The selected certificate may not match this device's platform.";
-"Gelişmiş Seçenekler" = "Advanced Options";
-"Uygulama adı" = "App name";
-"Bundle identifier" = "Bundle identifier";
-"Dylib Ekle…" = "Add Dylib…";
-"Zayıf bağla (weak inject)" = "Weak inject";
-"Boş alanlar uygulamanın özgün değerini korur. Bu seçenekler ileri düzey kullanıcılar içindir; yanlış bir bundle identifier profil eşleşmesini bozabilir." = "Empty fields keep the app's original value. These options are for advanced users; a wrong bundle identifier can break profile matching.";
-"Uygulamaya yüklenecek .dylib dosyaları ekle (tweak/eklenti). Dosyalar uygulama paketine kopyalanır ve yürütülebilir dosyaya bağlanır." = "Add .dylib files (tweaks/plugins) to load into the app. Files are copied into the app bundle and linked into its executable.";
-"Dylib'i LC_LOAD_WEAK_DYLIB olarak bağlar: dosya cihazda bulunamazsa uygulama çökmez, yüklemeyi atlar. Emin değilsen kapalı bırak." = "Links the dylib as LC_LOAD_WEAK_DYLIB: if the file is missing on the device the app won't crash, it skips loading. Leave off if unsure.";
-"Cihazda farklı bir imzayla kurulmuş aynı uygulama varsa, kimlik uyuşmazlığı hatasını önler. Uygulamanın verileri silinir." = "Prevents an identity-mismatch error if the same app is already installed with a different signature. The app's data is deleted.";
-
-/* Certificates */
-"Sertifika yok" = "No certificates";
-"İmzalama için .p12 ve .mobileprovision dosyalarını içe aktar." = "Import .p12 and .mobileprovision files for signing.";
-"Sertifika İçe Aktar" = "Import Certificate";
-"Sertifika nasıl oluşturulur?" = "How do I create a certificate?";
-"Geçerli" = "Valid";
-"Süresi doldu" = "Expired";
-"%lld gün kaldı" = "%lld days left";
-"Profil eksik" = "Missing profile";
-".p12 anahtar/sertifika ve .mobileprovision profilini seç." = "Choose the .p12 key/certificate and the .mobileprovision profile.";
-"Sertifika (.p12)" = "Certificate (.p12)";
-"Profil (.mobileprovision)" = "Profile (.mobileprovision)";
-"p12 parolası (varsa)" = "p12 password (if any)";
-"Dosya seçilmedi" = "No file selected";
-"Okunuyor…" = "Reading…";
-
-/* Devices */
-"Cihaz bulunamadı" = "No devices found";
-"Cihazlar aranıyor…" = "Scanning for devices…";
-"USB ile bir iPhone/iPad bağla veya bir Apple TV'yi kablosuz eşleştir, sonra yeniden tara." = "Connect an iPhone/iPad over USB or pair an Apple TV wirelessly, then rescan.";
-"Apple TV Eşleştir" = "Pair Apple TV";
-"Cihaz Ekle" = "Add Device";
-"Bağlı ve eşleştirilmiş cihazlar Cihazlar listesinde otomatik görünür." = "Connected and paired devices appear automatically in the Devices list.";
-"iPhone / iPad" = "iPhone / iPad";
-"Apple TV" = "Apple TV";
-"USB kabloyla bağla, kilidini aç ve \"Bu Bilgisayara Güven\"e dokun." = "Connect over USB, unlock it and tap \"Trust This Computer\".";
-"Kablosuz için: USB'yle bağlıyken cihaz satırındaki menüden \"Wi-Fi bağlantısını etkinleştir\"i seç." = "For wireless: while connected over USB, choose \"Enable Wi-Fi connection\" from the device row's menu.";
-"Apple TV ve Mac aynı yerel ağda olmalı; ağ IPv6 ve mDNS/Bonjour trafiğine izin vermeli." = "The Apple TV and Mac must be on the same local network, with IPv6 and mDNS/Bonjour traffic allowed.";
-"Apple TV'de: Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar. Bu ekranı açık bırak." = "On Apple TV: Settings › Remotes and Devices › Remote App and Devices. Leave this screen open.";
-"Aşağıdan Apple TV'yi seçip eşleştirmeyi başlat. Bağlantı kurulunca televizyonda görünen 6 haneli kodu gir." = "Select the Apple TV below and start pairing. Once connected, enter the six-digit code shown on the TV.";
-"Apple TV'leri Ara" = "Find Apple TVs";
-"Apple TV'ler aranıyor…" = "Searching for Apple TVs…";
-"Eşleştirmeyi Başlat" = "Start Pairing";
-"Apple TV'ye bağlanılıyor…" = "Connecting to Apple TV…";
-"Kod artık Apple TV ekranında görünmeli. 6 haneli kodu aşağıya gir." = "The code should now appear on the Apple TV. Enter the six-digit code below.";
-"Kodu Gönder" = "Submit Code";
-"Kod gönderildi; Apple TV eşleştiriliyor…" = "Code submitted; pairing with Apple TV…";
-"Apple TV eşleştiriliyor…" = "Pairing with Apple TV…";
-"6 haneli kod" = "Six-digit code";
-"Eşleştir" = "Pair";
-"Eşleştirme modunda Apple TV bulunamadı. Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranını açık bırakıp yeniden ara." = "No Apple TV was found in pairing mode. Leave the “Remote App and Devices” screen open on Apple TV and search again.";
-"Apple TV eşleştirildi. Artık Preen üzerinden bağlanabilirsin." = "Apple TV paired. You can now connect through Preen.";
-"Apple TV arama yanıtı okunamadı." = "The Apple TV discovery response could not be read.";
-"Apple TV eşleştirme durumu okunamadı." = "The Apple TV pairing status could not be read.";
-"Apple TV eşleştirilemedi." = "The Apple TV could not be paired.";
-"Bağlı" = "Connected";
-"Çevrimdışı" = "Offline";
-"Eşleşti" = "Paired";
-"Eşleşmedi" = "Not paired";
-"Kablosuz" = "Wireless";
-"Wi-Fi bağlantısını etkinleştir" = "Enable Wi-Fi connection";
-"Wi-Fi" = "Wi-Fi";
-"Aynı Wi-Fi ağındaki, eşleştirilmiş cihazlar otomatik görünür." = "Paired devices on the same Wi-Fi network appear automatically.";
-"Ağda görünen cihazlar" = "Devices visible on the network";
-"Hazır" = "Ready";
-"Mac ve Apple TV aynı ağda olmalı." = "The Mac and Apple TV must be on the same network.";
-"Eşleştikten sonra cihaz burada ve Cihazlar listesinde görünür." = "After pairing, the device appears here and in the Devices list.";
-"%@ için Wi-Fi bağlantısı etkinleştirildi. USB'yi çıkardıktan sonra aynı ağda görünecektir." = "Wi-Fi connection enabled for %@. It will appear on the same network after you unplug USB.";
+"Mevcut sürüm kaldırılıyor" = "Removing the existing version";
+"İçe aktarılan IPA" = "Imported IPA";
+"Kurulum başarısız: %@" = "Installation failed: %@";
+"İmzalama başarısız: %@" = "Signing failed: %@";
 
 /* Settings */
-"İmzalama" = "Signing";
-"Varsayılan sertifika" = "Default certificate";
-"Yok" = "None";
-"Süresi dolan sertifikaları otomatik yeniden imzala" = "Automatically re-sign expiring certificates";
-"İmzaladıktan sonra cihaza kur" = "Install to device after signing";
 "Genel" = "General";
-"Dil" = "Language";
-"Sistem" = "System";
-"Değişiklik uygulamayı yeniden başlatınca geçerli olur." = "The change takes effect after you restart the app.";
-"Yeniden başlat" = "Restart";
-"Şimdi Yeniden Başlat" = "Restart Now";
-"Sonra" = "Later";
-"Dil değişikliğinin uygulanması için Preen'in yeniden başlatılması gerekiyor." = "Preen needs to restart to apply the language change.";
 "Hakkında" = "About";
-"Preen Hakkında" = "About Preen";
-"Sürüm" = "Version";
-"Backend" = "Backend";
-"Preen, kendi sertifikanla iOS/tvOS cihazlarına uygulama sideload etmen için bir geliştirici aracıdır." = "Preen is a developer tool for sideloading apps to iOS/tvOS devices with your own certificate.";
+"Kurulum penceresi önce bu sertifikayı seçer." = "The install sheet picks this certificate first.";
+"Dil" = "Language";
+"Dil değişikliği Preen yeniden açılınca uygulanır." = "The language change takes effect when Preen reopens.";
+"Preen yeniden açılsın mı?" = "Reopen Preen?";
+"Yeniden Aç" = "Reopen";
+"Sonra" = "Later";
+"Yeni dil, Preen yeniden açıldığında kullanılır." = "The new language is used when Preen reopens.";
+"Cihaz iletişimi" = "Device communication";
+"Lisans" = "License";
+"Preen, kendi sertifikanızla iOS ve tvOS cihazlarına uygulama yüklemeniz için bir geliştirici aracıdır." = "Preen is a developer tool for installing apps on iOS and tvOS devices with your own certificate.";
 
-/* Errors (services) */
-"Geçersiz kaynak adresi." = "Invalid source address.";
-"Kaynağa ulaşılamadı: %@" = "Couldn't reach the source: %@";
-"Kaynak biçimi okunamadı (geçerli bir AltStore JSON değil)." = "Couldn't read the source format (not valid AltStore JSON).";
-"Kaynak boş görünüyor." = "The source appears to be empty.";
-"Tanınmayan tarih biçimi: %@" = "Unrecognized date format: %@";
-"p12 parolası hatalı." = "Incorrect p12 password.";
-"Geçersiz veya okunamayan .p12 dosyası." = "Invalid or unreadable .p12 file.";
-"Geçersiz .mobileprovision dosyası." = "Invalid .mobileprovision file.";
-"Profil bu sertifikayla eşleşmiyor gibi görünüyor." = "The profile doesn't seem to match this certificate.";
-"IPA dosyası okunamadı." = "Couldn't read the IPA file.";
-"IPA içinde bir uygulama paketi (Payload/*.app) bulunamadı." = "No app bundle (Payload/*.app) found in the IPA.";
-"Info.plist içinde bundle identifier yok." = "No bundle identifier in Info.plist.";
-"Sertifikaya ait .p12 dosyası bulunamadı." = "The certificate's .p12 file was not found.";
-"Cihaz backend'i yanıt vermedi." = "The device backend didn't respond.";
-"Wi-Fi bağlantısı etkinleştirilemedi." = "Couldn't enable Wi-Fi connection.";
-"Kaldırma başarısız oldu." = "Uninstall failed.";
-"Kurulum başarısız oldu." = "Installation failed.";
-"Yerel IPA dosyası bulunamadı." = "Local IPA file not found.";
-"İndirme başarısız: %@" = "Download failed: %@";
-"İmzalama başarısız: %@" = "Signing failed: %@";
-"Kurulum başarısız: %@" = "Installation failed: %@";
-"Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir." = "This is an iOS app; it can't be installed on an Apple TV (tvOS). A tvOS-built IPA is required.";
-"Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz." = "This is a tvOS app; it can't be installed on an iPhone/iPad.";
-"Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın." = "This profile has no device list (looks like an App Store distribution profile). Use a Development or Ad Hoc profile to sideload to a device.";
-"Bu profil %@ cihazının UDID'sini içermiyor. Apple Developer hesabında bu UDID'yi profile ekleyip yeniden indirin.\nUDID: %@" = "This profile doesn't include %@'s UDID. Add this UDID to the profile in your Apple Developer account and download it again.\nUDID: %@";
-
-/* Certificate expiry warning (Library banner) */
-"\"%@\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın." = "The \"%@\" certificate has expired. Installed apps may not open; re-sign them with a valid certificate.";
-"\"%@\" sertifikası %lld gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın." = "The \"%@\" certificate expires in %lld days. Re-sign your apps before it expires.";
+/* Shared components */
+"Kopyala" = "Copy";
+"Panoya kopyala" = "Copy to Clipboard";
 
 /* Signing guide */
-"Sertifika Nasıl Oluşturulur?" = "How to Create a Certificate?";
-".p12 ve .mobileprovision dosyalarını hazırlama rehberi" = "A guide to preparing the .p12 and .mobileprovision files";
-"Apple TV'ye kurulum için bir **tvOS Ad Hoc** profili gerekir ve profilde Apple TV'nin UDID'si bulunmalıdır. iOS profili tvOS'ta çalışmaz." = "Installing to an Apple TV requires a **tvOS Ad Hoc** profile that includes the Apple TV's UDID. An iOS profile won't work on tvOS.";
+"Neye ihtiyacınız var?" = "What You Need";
+"Preen iki dosyayla imzalar: sertifikanızı ve özel anahtarınızı içeren bir **.p12** dosyası ve bu sertifikayla oluşturulmuş, kuracağınız cihazların UDID'lerini içeren bir **.mobileprovision** profili. iPhone ve iPad için iOS profili, Apple TV için tvOS profili gerekir; biri diğerinin yerine geçmez." = "Preen signs with two files: a **.p12** file containing your certificate and its private key, and a **.mobileprovision** profile created with that certificate and listing the UDIDs of the devices you’ll install on. iPhone and iPad need an iOS profile and Apple TV needs a tvOS profile; one can’t replace the other.";
+"Yöntem" = "Method";
+"Xcode ile (ücretsiz veya ücretli)" = "With Xcode (free or paid)";
+"Developer portalı ile (ücretli)" = "With the developer portal (paid)";
+"1. Sertifikayı Xcode'da oluşturun" = "1. Create the certificate in Xcode";
+"Xcode › Ayarlar › Hesaplar'da Apple ID'nizi ekleyin. Ücretsiz hesaplar “Personal Team” olarak görünür." = "In Xcode › Settings › Accounts, add your Apple ID. Free accounts appear as “Personal Team”.";
+"Takımı seçip “Manage Certificates…”e tıklayın, + düğmesinden **Apple Development**'ı seçin." = "Select the team, click “Manage Certificates…”, then choose **Apple Development** from the + button.";
+"Listede sertifikaya sağ tıklayıp **Export Certificate**'ı seçin, bir parola belirleyin ve .p12 dosyasını kaydedin." = "Right-click the certificate in the list, choose **Export Certificate**, set a password and save the .p12 file.";
+"2. Profili alın" = "2. Get the profile";
+"Cihazı Mac'e bağlayın. Xcode'da yeni bir iOS (Apple TV için tvOS) uygulama projesi oluşturun ve Signing & Capabilities'te takımınızı seçin." = "Connect the device to your Mac. In Xcode, create a new iOS app project (tvOS for Apple TV) and choose your team in Signing & Capabilities.";
+"Projeyi bir kez cihazda çalıştırın. Xcode cihazı kaydeder ve bir geliştirme profili oluşturur." = "Run the project on the device once. Xcode registers the device and creates a development profile.";
+"Profil dosyasını ~/Library/Developer/Xcode/UserData/Provisioning Profiles klasöründe bulun (eski Xcode sürümlerinde ~/Library/MobileDevice/Provisioning Profiles). Finder'da Git › Klasöre Git ile açabilirsiniz." = "Find the profile in ~/Library/Developer/Xcode/UserData/Provisioning Profiles (in older Xcode versions, ~/Library/MobileDevice/Provisioning Profiles). You can open it in Finder with Go › Go to Folder.";
+"Bu profil yalnızca projenizdeki bundle ID için geçerlidir. Preen'de kurarken Gelişmiş Seçenekler › Bundle identifier'ı aynı ID yapın. Ücretsiz hesapta profil 7 gün geçerlidir." = "This profile is only valid for the bundle ID in your project. When installing in Preen, set Advanced Options › Bundle identifier to the same ID. On a free account the profile is valid for 7 days.";
+"1. Sertifika oluşturun" = "1. Create a certificate";
+"Anahtar Zinciri Erişimi'ni açın (Spotlight'ta arayın). Menüden Anahtar Zinciri Erişimi › Sertifika Yardımcısı › Bir Sertifika Otoritesinden Sertifika İste'yi seçin." = "Open Keychain Access (search for it in Spotlight). From the menu, choose Keychain Access › Certificate Assistant › Request a Certificate From a Certificate Authority.";
+"E-postanızı ve bir ad girin, “Diske kaydedildi”yi seçip .certSigningRequest dosyasını kaydedin. Bu işlem Mac'inizde bir özel anahtar oluşturur; silmeyin." = "Enter your email address and a name, choose “Saved to disk” and save the .certSigningRequest file. This creates a private key on your Mac; don’t delete it.";
+"developer.apple.com/account › Certificates › + ile **Apple Development** ya da **Apple Distribution** seçin, CSR dosyasını yükleyin ve .cer dosyasını indirin." = "At developer.apple.com/account › Certificates › +, choose **Apple Development** or **Apple Distribution**, upload the CSR file and download the .cer file.";
+".cer dosyasına çift tıklayın; sertifika, özel anahtarıyla birlikte Anahtar Zinciri'nde login › Sertifikalarım altına eklenir." = "Double-click the .cer file; the certificate is added to Keychain Access under login › My Certificates, together with its private key.";
+"2. Cihazları ve App ID'yi kaydedin" = "2. Register devices and the App ID";
+"Devices › + ile kuracağınız her iPhone, iPad ve Apple TV'yi adı ve UDID'siyle ekleyin." = "Under Devices › +, add every iPhone, iPad and Apple TV you’ll install on, with its name and UDID.";
+"Identifiers › + › App IDs › App ile bir App ID oluşturun. Birçok uygulamayı tek profille imzalamak için **wildcard** (ör. com.adiniz.*) seçin." = "Under Identifiers › + › App IDs › App, create an App ID. To sign many apps with one profile, choose **wildcard** (for example com.yourname.*).";
+"Wildcard App ID'ler App Groups ve Push Notifications gibi yetkileri taşıyamaz. Çoğu uygulama bunlar olmadan çalışır; gerekiyorsa uygulamaya özel (explicit) bir App ID oluşturun." = "Wildcard App IDs can’t carry entitlements such as App Groups and Push Notifications. Most apps work without them; if you need them, create an explicit App ID for the app.";
+"3. Profil oluşturun" = "3. Create a profile";
+"Profiles › + ile sertifikanıza uygun türü seçin: Apple Development için **iOS App Development** veya **tvOS App Development**, Apple Distribution için **Ad Hoc** veya **tvOS Ad Hoc**." = "Under Profiles › +, choose the type that matches your certificate: **iOS App Development** or **tvOS App Development** for Apple Development, **Ad Hoc** or **tvOS Ad Hoc** for Apple Distribution.";
+"App ID'yi, sertifikanızı ve kuracağınız cihazları seçin, profile bir ad verip .mobileprovision dosyasını indirin." = "Select the App ID, your certificate and the devices you’ll install on, name the profile and download the .mobileprovision file.";
+"4. .p12 dosyasını dışa aktarın" = "4. Export the .p12 file";
+"Anahtar Zinciri Erişimi'nde login › Sertifikalarım'da sertifikanızı bulun; açınca altında özel anahtarın göründüğünü doğrulayın." = "In Keychain Access, find your certificate under login › My Certificates; expand it and confirm the private key appears beneath it.";
+"Sertifikaya sağ tıklayıp Dışa Aktar'ı seçin, biçim olarak .p12 (Personal Information Exchange) seçin ve bir parola belirleyin." = "Right-click the certificate, choose Export, select .p12 (Personal Information Exchange) as the format and set a password.";
+"Cihazın UDID'sini bulmak" = "Finding a Device’s UDID";
+"Cihazı Mac'e bağlayın; Preen'de Cihazlar'da cihazı seçin ve UDID'nin yanındaki kopyala düğmesine tıklayın." = "Connect the device to your Mac; in Preen, select it under Devices and click the copy button next to the UDID.";
+"Ya da Finder'da cihazı seçin, adının altındaki bilgi satırına UDID görünene kadar tıklayın, sonra sağ tıklayıp “UDID'yi Kopyala”yı seçin." = "Or select the device in Finder, click the info line under its name until the UDID appears, then right-click and choose “Copy UDID”.";
+"Preen'de Sertifikalar › Sertifika İçe Aktar ile .p12 dosyasını, parolasını ve .mobileprovision profilini ekleyin." = "In Preen, use Certificates › Import Certificate to add the .p12 file, its password and the .mobileprovision profile.";
+"iPhone veya iPad'de Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın, cihazı yeniden başlatın ve sorulduğunda Aç'a dokunun. Bu seçenek cihaz bir Mac'e bağlandıktan sonra görünür. Apple TV'de gerekmez." = "On iPhone or iPad, turn on Settings › Privacy & Security › Developer Mode, restart the device and tap Turn On when asked. This option appears after the device has been connected to a Mac. It isn’t needed on Apple TV.";
+"Bir kaynaktan uygulama seçin ya da bir .ipa içe aktarın, sonra İmzala ve Kur'a tıklayın." = "Choose an app from a source or import an .ipa, then click Sign and Install.";
+"Profili oluşturduktan sonra yeni bir cihaz eklerseniz profili yeniden oluşturup Preen'e tekrar içe aktarmanız gerekir." = "If you add a new device after creating the profile, you’ll need to regenerate the profile and import it into Preen again.";
+"Kurulum başarısız olursa" = "If Installation Fails";
+"**Cihaz profilde yok:** cihazın UDID'sini kaydedin, profili yeniden oluşturun ve tekrar içe aktarın." = "**Device not in the profile:** register the device’s UDID, regenerate the profile and import it again.";
+"**Bundle ID eşleşmiyor:** profilin App ID'si wildcard değilse, kurulum penceresinde Gelişmiş Seçenekler › Bundle identifier'ı App ID ile aynı yapın." = "**Bundle ID mismatch:** if the profile’s App ID isn’t a wildcard, set Advanced Options › Bundle identifier in the install sheet to match the App ID.";
+"**Yetki (entitlement) hatası:** uygulama App Groups gibi profilin vermediği bir yetki istiyor olabilir; bu yetkiyi App ID'de etkinleştirip profili yenileyin." = "**Entitlement error:** the app may request an entitlement the profile doesn’t grant, such as App Groups; enable it on the App ID and refresh the profile.";
+"**Platform uyuşmuyor:** iOS uygulaması Apple TV'ye, tvOS uygulaması iPhone'a kurulamaz." = "**Platform mismatch:** an iOS app can’t be installed on Apple TV, and a tvOS app can’t be installed on iPhone.";
+"**Süresi dolan profil:** ücretsiz hesapta profil 7 günde dolar; yeni profil alıp uygulamayı yeniden imzalayın." = "**Expired profile:** on a free account the profile expires after 7 days; get a new profile and re-sign the app.";
+"Ücretsiz Apple ID" = "Free Apple ID";
+"Apple Developer Program" = "Apple Developer Program";
+"Profil süresi" = "Profile validity";
+"7 gün" = "7 days";
+"1 yıl" = "1 year";
+"Uygulama sınırı" = "App limit";
+"Cihaz başına 3 uygulama, haftada 10 App ID" = "3 apps per device, 10 App IDs per week";
+"Cihaz türü başına yılda 100 cihaz" = "100 devices per device type per year";
+"Developer portalı" = "Developer portal";
+"Yok; profil Xcode'dan gelir" = "None; the profile comes from Xcode";
+"Var; wildcard ve Ad Hoc profiller" = "Yes; wildcard and Ad Hoc profiles";
 
-"Gereksinimler" = "Requirements";
-"Apple Developer Program üyeliği olan bir Apple ID (yıllık $99)." = "An Apple ID enrolled in the Apple Developer Program ($99/year).";
-"Bir Mac (Anahtar Zinciri Erişimi / Keychain Access)." = "A Mac (Keychain Access).";
-"Profile eklemek istediğin cihazların UDID'leri." = "The UDIDs of the devices you want to include in the profile.";
+/* Errors (services) */
+"p12 parolası hatalı." = "Incorrect .p12 password.";
+"Geçersiz veya okunamayan .p12 dosyası." = "Invalid or unreadable .p12 file.";
+"Geçersiz .mobileprovision dosyası." = "Invalid .mobileprovision file.";
+"Profil bu sertifikayla eşleşmiyor gibi görünüyor." = "The profile doesn’t seem to match this certificate.";
+"Sertifikaya ait .p12 dosyası bulunamadı." = "The .p12 file for this certificate couldn’t be found.";
+"IPA dosyası okunamadı." = "The IPA file couldn’t be read.";
+"IPA içinde bir uygulama paketi (Payload/*.app) bulunamadı." = "No app bundle (Payload/*.app) was found in the IPA.";
+"Info.plist içinde bundle identifier yok." = "Info.plist doesn’t contain a bundle identifier.";
+"Yerel IPA dosyası bulunamadı." = "The local IPA file couldn’t be found.";
+"Geçersiz kaynak adresi." = "Invalid source URL.";
+"Kaynağa ulaşılamadı: %@" = "Couldn’t reach the source: %@";
+"Kaynak biçimi okunamadı (geçerli bir AltStore JSON değil)." = "Couldn’t read the source format (not valid AltStore JSON).";
+"Kaynak boş görünüyor." = "The source appears to be empty.";
+"Cihaz backend'i yanıt vermedi." = "The device backend didn’t respond.";
+"Apple TV arama yanıtı okunamadı." = "Couldn’t read the Apple TV search response.";
+"Apple TV eşleştirilemedi." = "Couldn’t pair with the Apple TV.";
+"Apple TV eşleştirme durumu okunamadı." = "Couldn’t read the Apple TV pairing status.";
+"Wi-Fi bağlantısı etkinleştirilemedi." = "Couldn’t enable the Wi-Fi connection.";
+"Kaldırma başarısız oldu." = "Removal failed.";
+"Kurulum başarısız oldu." = "Installation failed.";
+"Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir." = "This is an iOS app and can’t be installed on Apple TV (tvOS). You need an IPA built for tvOS.";
+"Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz." = "This is a tvOS app and can’t be installed on iPhone or iPad.";
+"Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın." = "This profile has no device list (it looks like an App Store distribution profile). To sideload onto a device, use a Development or Ad Hoc profile.";
+"Bu profil %@ cihazının UDID'sini içermiyor. Cihazı Apple Developer hesabınızda Devices bölümüne kaydedin, profili yeniden oluşturup içe aktarın (ücretsiz hesapta cihazı bağlayıp Xcode'da bir projeyi bir kez çalıştırın).\nUDID: %@" = "This profile doesn’t include the UDID of the device “%@”. Register the device under Devices in your Apple Developer account, then regenerate the profile and import it again (with a free account, connect the device and run a project in Xcode once).\nUDID: %@";
+"\"%@\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın." = "“%@” has expired. Installed apps may no longer open; re-sign them with a valid certificate.";
 
-"Sertifika İmza İsteği (CSR) oluştur" = "Create a Certificate Signing Request (CSR)";
-"Anahtar Zinciri Erişimi'ni aç." = "Open Keychain Access.";
-"Menü: Anahtar Zinciri Erişimi → Sertifika Yardımcısı → Bir Sertifika Yetkilisinden Sertifika İste." = "Menu: Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority.";
-"E-posta ve Ortak Ad'ı (ör. \"My Distribution Key\") gir, \"Diske kaydedildi\"yi seç, devam et ve .certSigningRequest dosyasını kaydet." = "Enter your Email and Common Name (e.g. \"My Distribution Key\"), choose \"Saved to disk\", continue, and save the .certSigningRequest file.";
-"Bu, login anahtar zincirinde bir özel anahtar oluşturur — silme, imzalama için gerekli." = "This creates a private key in your login keychain — don't delete it, it's required for signing.";
+/* File menu */
+"İndirilenler Klasörünü Göster" = "Show Downloads Folder";
 
-"Distribution sertifikası oluştur" = "Create the Distribution certificate";
-"developer.apple.com/account → Certificates, IDs & Profiles → Certificates." = "developer.apple.com/account → Certificates, IDs & Profiles → Certificates.";
-"+ → \"Apple Distribution\" seç." = "+ → choose \"Apple Distribution\".";
-"Kaydettiğin .certSigningRequest dosyasını yükle, devam et ve .cer dosyasını indir." = "Upload the .certSigningRequest file you saved, continue, and download the .cer file.";
-".cer'e çift tıkla; Anahtar Zinciri → login → Sertifikalarım altında \"Apple Distribution: ADIN (TEAM_ID)\" olarak eklenir. (CSR'ı oluşturduğun Mac'te yap.)" = "Double-click the .cer; it's added under Keychain → login → My Certificates as \"Apple Distribution: YOUR NAME (TEAM_ID)\". (Do this on the same Mac where you created the CSR.)";
-
-"Cihazları kaydet" = "Register devices";
-"Developer portalında Devices bölümüne git." = "Go to the Devices section in the Developer portal.";
-"Uygulamayı kuracağın her cihaz için ad + UDID ekle." = "Add a name + UDID for every device you want to install the app on.";
-"tvOS için: Apple TV'nin UDID'sini de buraya ekle." = "For tvOS: add the Apple TV's UDID here too.";
-
-"App ID oluştur" = "Create an App ID";
-"Identifiers → + → \"App IDs\" → App seç." = "Identifiers → + → \"App IDs\" → choose App.";
-"Bir açıklama ve bir Bundle ID belirle (ör. com.senindomainin.app). Wildcard (*) kullanma." = "Set a description and a Bundle ID (e.g. com.yourdomain.app). Don't use a wildcard (*).";
-"Gerekli capability'leri (ör. Push Notifications, App Groups) etkinleştir." = "Enable the required capabilities (e.g. Push Notifications, App Groups).";
-"Register'a tıkla." = "Click Register.";
-
-"Ad Hoc provizyon profili oluştur" = "Create an Ad Hoc provisioning profile";
-"Profiles → +." = "Profiles → +.";
-"Distribution altında \"Ad Hoc\" seç, devam et." = "Under Distribution choose \"Ad Hoc\", continue.";
-"Oluşturduğun App ID'yi ve Distribution sertifikasını seç." = "Choose the App ID and Distribution certificate you created.";
-"Kurulum yapılacak cihazları seç (tvOS için Apple TV'yi işaretle)." = "Select the devices to install to (for tvOS, check the Apple TV).";
-"Profile bir ad ver, oluştur ve .mobileprovision dosyasını indir." = "Give the profile a name, generate it, and download the .mobileprovision file.";
-"tvOS için bir Apple TV'ye kuracaksan, profili oluştururken Apple TV cihazını da seçtiğinden ve profilin tvOS platformu için olduğundan emin ol." = "If you're installing to an Apple TV (tvOS), make sure you select the Apple TV device when creating the profile and that the profile is for the tvOS platform.";
-
-".p12 dışa aktar (sertifika + özel anahtar)" = "Export the .p12 (certificate + private key)";
-"Anahtar Zinciri → login → Sertifikalarım." = "Keychain → login → My Certificates.";
-"Apple Distribution sertifikanı bul; altında özel anahtarın göründüğünü doğrula." = "Find your Apple Distribution certificate; confirm the private key is shown under it.";
-"Sertifikaya (özel anahtara değil) sağ tık → Dışa Aktar." = "Right-click the certificate (not the private key) → Export.";
-"Biçim olarak \"Personal Information Exchange (.p12)\" seç, kaydet." = "Choose \"Personal Information Exchange (.p12)\" as the format, and save.";
-".p12'yi korumak için bir parola belirle. Bu parolayı Preen'de içe aktarırken kullanacaksın." = "Set a password to protect the .p12. You'll use this password when importing it into Preen.";
-
-"Preen'de kullan" = "Use it in Preen";
-"Sertifikalar sekmesinde \"İçe Aktar\" ile .p12 (+ parola) ve .mobileprovision dosyalarını ekle." = "On the Certificates tab, use \"Import\" to add the .p12 (+ password) and .mobileprovision files.";
-"Ardından bir kaynaktan ya da elle IPA seçip imzala & kur." = "Then pick an app from a source or an IPA manually, and sign & install.";
+/* App platform */
+"Platform" = "Platform";
+"Bilinmiyor" = "Unknown";
+"Belirleniyor…" = "Detecting…";
+"Bağlı Apple TV yok" = "No Apple TV connected";
+"Bağlı iPhone veya iPad yok" = "No iPhone or iPad connected";
+"Uygun sertifika yok" = "No matching certificate";
+"Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin." = "This is a tvOS app. Pair an Apple TV to install it.";
+"Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın." = "This is an iOS app. Connect an iPhone or iPad to install it.";
+"Bu cihaz için %@ profili içeren bir sertifika gerekir." = "This device needs a certificate with a %@ profile.";
+"Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir." = "The platform could not be read in advance; compatibility is checked after the download.";
+"Yalnızca %@ profili olan sertifikalar listeleniyor." = "Only certificates with a %@ profile are listed.";

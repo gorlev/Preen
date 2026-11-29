@@ -3,67 +3,89 @@ import SwiftUI
 import AppKit
 
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettingsTab()
+                .tabItem { Label("Genel", systemImage: "gearshape") }
+            AboutSettingsTab()
+                .tabItem { Label("Hakkında", systemImage: "info.circle") }
+        }
+        .frame(width: 520)
+        .noInitialFocus()
+    }
+}
+
+private struct GeneralSettingsTab: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("autoResign") private var autoResign = true
-    @AppStorage("installAfterSign") private var installAfterSign = true
     @State private var language = LanguageChoice.current
     @State private var showRestartPrompt = false
 
     var body: some View {
-        TabView {
-            Form {
-                Section("İmzalama") {
-                    Picker("Varsayılan sertifika", selection: Binding(
-                        get: { model.defaultCertificateID },
-                        set: { model.defaultCertificateID = $0 })) {
-                        Text("Yok").tag(Optional<UUID>.none)
-                        ForEach(model.certificates) { cert in
-                            Text(cert.name).tag(Optional(cert.id))
-                        }
+        Form {
+            Section {
+                Picker("Varsayılan sertifika", selection: Binding(
+                    get: { model.defaultCertificate?.id },
+                    set: { model.defaultCertificateID = $0 })) {
+                    if model.certificates.isEmpty {
+                        Text("Sertifika yok").tag(Optional<UUID>.none)
                     }
-                    Toggle("Süresi dolan sertifikaları otomatik yeniden imzala", isOn: $autoResign)
-                    Toggle("İmzaladıktan sonra cihaza kur", isOn: $installAfterSign)
+                    ForEach(model.certificates) { cert in
+                        Text(cert.name).tag(Optional(cert.id))
+                    }
                 }
-
-                Section {
-                    Picker("Dil", selection: $language) {
-                        Text("Sistem").tag(LanguageChoice.system)
-                        Text("Türkçe").tag(LanguageChoice.turkish)
-                        Text("English").tag(LanguageChoice.english)
-                    }
-                    .onChange(of: language) { _, new in
-                        new.apply()
-                        showRestartPrompt = true
-                    }
-                } header: {
-                    Text("Dil")
-                } footer: {
-                    Text("Değişiklik uygulamayı yeniden başlatınca geçerli olur.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                .disabled(model.certificates.isEmpty)
+            } header: {
+                Text("İmzalama")
+            } footer: {
+                Text("Kurulum penceresi önce bu sertifikayı seçer.")
             }
-            .formStyle(.grouped)
-            .tabItem { Label("Genel", systemImage: "gearshape") }
 
-            Form {
-                Section("Preen Hakkında") {
-                    LabeledContent("Sürüm", value: "0.1.0")
-                    LabeledContent("Backend", value: "zsign + idevice")
+            Section {
+                Picker("Dil", selection: $language) {
+                    Text("Sistem").tag(LanguageChoice.system)
+                    Text(verbatim: "Türkçe").tag(LanguageChoice.turkish)
+                    Text(verbatim: "English").tag(LanguageChoice.english)
                 }
-                Section {
-                    Text("Preen, kendi sertifikanla iOS/tvOS cihazlarına uygulama sideload etmen için bir geliştirici aracıdır.")
-                        .font(.callout).foregroundStyle(.secondary)
+                .onChange(of: language) { _, new in
+                    new.apply()
+                    showRestartPrompt = true
                 }
+            } footer: {
+                Text("Dil değişikliği Preen yeniden açılınca uygulanır.")
             }
-            .formStyle(.grouped)
-            .tabItem { Label("Hakkında", systemImage: "info.circle") }
         }
-        .alert("Yeniden başlat", isPresented: $showRestartPrompt) {
-            Button("Şimdi Yeniden Başlat") { AppRelauncher.relaunch() }
-            Button("Sonra", role: .cancel) { }
+        .formStyle(.grouped)
+        .fitsContent()
+        .alert("Preen yeniden açılsın mı?", isPresented: $showRestartPrompt) {
+            Button("Yeniden Aç") { AppRelauncher.relaunch() }
+            Button("Sonra", role: .cancel) {}
         } message: {
-            Text("Dil değişikliğinin uygulanması için Preen'in yeniden başlatılması gerekiyor.")
+            Text("Yeni dil, Preen yeniden açıldığında kullanılır.")
         }
+    }
+}
+
+private struct AboutSettingsTab: View {
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "—"
+        let build = info?["CFBundleVersion"] as? String ?? "—"
+        return "\(short) (\(build))"
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Sürüm", value: version)
+                LabeledContent("İmzalama", value: "zsign")
+                LabeledContent("Cihaz iletişimi", value: "idevice")
+                LabeledContent("Lisans", value: "GPL-3.0")
+            } footer: {
+                Text("Preen, kendi sertifikanızla iOS ve tvOS cihazlarına uygulama yüklemeniz için bir geliştirici aracıdır.")
+            }
+        }
+        .formStyle(.grouped)
+        .fitsContent()
     }
 }
 
@@ -73,7 +95,8 @@ enum AppRelauncher {
         let path = Bundle.main.bundlePath
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 0.4; open \"\(path)\""]
+        // The path is passed as an argument, never spliced into the script.
+        task.arguments = ["-c", "sleep 0.4; open \"$0\"", path]
         try? task.run()
         NSApp.terminate(nil)
     }

@@ -14,7 +14,7 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
     var hasProvisioningProfile: Bool
     /// Platforms the profile targets, e.g. ["iOS"] or ["tvOS"]. Empty = unknown.
     var platforms: [String]
-    /// On-disk copies kept for signing (Faz 4). Nil for in-memory samples.
+    /// On-disk copies kept for signing. Nil for in-memory samples.
     var p12FileName: String?
     var provisionFileName: String?
 
@@ -34,8 +34,10 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
 
     var isExpired: Bool { expirationDate < Date() }
 
+    /// Whole days left, rounded up, so a certificate with a few hours left
+    /// reads "1 day" rather than "0 days".
     var daysUntilExpiration: Int {
-        Calendar.current.dateComponents([.day], from: Date(), to: expirationDate).day ?? 0
+        max(0, Int((expirationDate.timeIntervalSinceNow / 86_400).rounded(.up)))
     }
 
     /// Certificates nearing expiry (e.g. free 7-day certs) deserve a warning.

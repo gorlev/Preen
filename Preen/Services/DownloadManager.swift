@@ -22,16 +22,41 @@ final class DownloadManager: NSObject, URLSessionDownloadDelegate {
     /// (0...1) as bytes arrive. Returns the local file URL on success.
     func download(from url: URL, suggestedName: String,
                   onProgress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        let destination = Self.downloadsDirectory()
-            .appendingPathComponent(suggestedName)
-        return try await withCheckedThrowingContinuation { continuation in
-            let task = session.downloadTask(with: url)
-            lock.withLock {
-                handlers[task.taskIdentifier] = Handlers(
-                    progress: onProgress, continuation: continuation, destination: destination)
+        let preferred = Self.downloadsDirectory()
+            .appendingPathComponent(Self.safeFileName(suggestedName))
+        let task = session.downloadTask(with: url)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                lock.withLock {
+                    var destination = preferred
+                    // Never overwrite: another download may be writing this
+                    // name, or an existing file may belong to a different
+                    // build (e.g. the tvOS build of the same app and version).
+                    if handlers.values.contains(where: { $0.destination == destination })
+                        || FileManager.default.fileExists(atPath: destination.path) {
+                        let base = destination.deletingPathExtension().lastPathComponent
+                        let suffix = UUID().uuidString.prefix(8)
+                        destination = destination.deletingLastPathComponent()
+                            .appendingPathComponent("\(base)-\(suffix).ipa")
+                    }
+                    handlers[task.taskIdentifier] = Handlers(
+                        progress: onProgress, continuation: continuation, destination: destination)
+                }
+                task.resume()
             }
-            task.resume()
+        } onCancel: {
+            task.cancel()
         }
+    }
+
+    /// Turns a name built from source/IPA metadata (bundle id, version) into a
+    /// single safe path component, so values like "../x" or "1.0/beta" cannot
+    /// escape or nest inside the Downloads directory.
+    static func safeFileName(_ name: String) -> String {
+        let unsafe = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
+        var cleaned = name.components(separatedBy: unsafe).joined(separator: "_")
+        while cleaned.hasPrefix(".") { cleaned.removeFirst() }
+        return cleaned.isEmpty ? "download.ipa" : cleaned
     }
 
     static func downloadsDirectory() -> URL {
@@ -56,6 +81,16 @@ final class DownloadManager: NSObject, URLSessionDownloadDelegate {
                     didFinishDownloadingTo location: URL) {
         guard let handler = lock.withLock({ handlers[downloadTask.taskIdentifier] }) else { return }
         let fm = FileManager.default
+        // An HTTP error page would otherwise be saved as the .ipa and only fail
+        // later, confusingly, at the signing step.
+        if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            lock.withLock { _ = handlers.removeValue(forKey: downloadTask.taskIdentifier) }
+            handler.continuation.resume(throwing: URLError(.badServerResponse, userInfo: [
+                NSLocalizedDescriptionKey: HTTPURLResponse.localizedString(forStatusCode: http.statusCode)
+                    + " (HTTP \(http.statusCode))"
+            ]))
+            return
+        }
         do {
             try? fm.removeItem(at: handler.destination)
             try fm.moveItem(at: location, to: handler.destination)

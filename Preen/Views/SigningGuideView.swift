@@ -1,132 +1,171 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// A step-by-step guide, shown in a sheet, explaining how to obtain the .p12 and
-/// .mobileprovision needed to sign apps. Strings are localizable.
+/// The signing guide opens in its own window so it can stay next to Xcode or
+/// Keychain Access while the user follows the steps.
+enum GuideWindow {
+    static let id = "signing-guide"
+}
+
+/// How to get the .p12 and .mobileprovision Preen needs, for free and paid
+/// Apple accounts.
 struct SigningGuideView: View {
-    @Environment(\.dismiss) private var dismiss
+    private enum Route: Hashable { case xcode, portal }
+
+    @State private var route: Route = .xcode
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "questionmark.circle.fill")
-                    .font(.title2).foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading) {
-                    Text("Sertifika Nasıl Oluşturulur?").font(.headline)
-                    Text(".p12 ve .mobileprovision dosyalarını hazırlama rehberi")
-                        .font(.caption).foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                GuideSection(title: "Neye ihtiyacınız var?") {
+                    Text("Preen iki dosyayla imzalar: sertifikanızı ve özel anahtarınızı içeren bir **.p12** dosyası ve bu sertifikayla oluşturulmuş, kuracağınız cihazların UDID'lerini içeren bir **.mobileprovision** profili. iPhone ve iPad için iOS profili, Apple TV için tvOS profili gerekir; biri diğerinin yerine geçmez.")
+                    AccountComparison()
                 }
-                Spacer()
-                Button("Kapat") { dismiss() }.keyboardShortcut(.cancelAction)
-            }
-            .padding(20)
-            Divider()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    calloutBox
-
-                    GuideStep(number: 1, title: "Gereksinimler", items: [
-                        "Apple Developer Program üyeliği olan bir Apple ID (yıllık $99).",
-                        "Bir Mac (Anahtar Zinciri Erişimi / Keychain Access).",
-                        "Profile eklemek istediğin cihazların UDID'leri."
-                    ])
-
-                    GuideStep(number: 2, title: "Sertifika İmza İsteği (CSR) oluştur", items: [
-                        "Anahtar Zinciri Erişimi'ni aç.",
-                        "Menü: Anahtar Zinciri Erişimi → Sertifika Yardımcısı → Bir Sertifika Yetkilisinden Sertifika İste.",
-                        "E-posta ve Ortak Ad'ı (ör. \"My Distribution Key\") gir, \"Diske kaydedildi\"yi seç, devam et ve .certSigningRequest dosyasını kaydet.",
-                        "Bu, login anahtar zincirinde bir özel anahtar oluşturur — silme, imzalama için gerekli."
-                    ])
-
-                    GuideStep(number: 3, title: "Distribution sertifikası oluştur", items: [
-                        "developer.apple.com/account → Certificates, IDs & Profiles → Certificates.",
-                        "+ → \"Apple Distribution\" seç.",
-                        "Kaydettiğin .certSigningRequest dosyasını yükle, devam et ve .cer dosyasını indir.",
-                        ".cer'e çift tıkla; Anahtar Zinciri → login → Sertifikalarım altında \"Apple Distribution: ADIN (TEAM_ID)\" olarak eklenir. (CSR'ı oluşturduğun Mac'te yap.)"
-                    ])
-
-                    GuideStep(number: 4, title: "Cihazları kaydet", items: [
-                        "Developer portalında Devices bölümüne git.",
-                        "Uygulamayı kuracağın her cihaz için ad + UDID ekle.",
-                        "tvOS için: Apple TV'nin UDID'sini de buraya ekle."
-                    ])
-
-                    GuideStep(number: 5, title: "App ID oluştur", items: [
-                        "Identifiers → + → \"App IDs\" → App seç.",
-                        "Bir açıklama ve bir Bundle ID belirle (ör. com.senindomainin.app). Wildcard (*) kullanma.",
-                        "Gerekli capability'leri (ör. Push Notifications, App Groups) etkinleştir.",
-                        "Register'a tıkla."
-                    ])
-
-                    GuideStep(number: 6, title: "Ad Hoc provizyon profili oluştur", items: [
-                        "Profiles → +.",
-                        "Distribution altında \"Ad Hoc\" seç, devam et.",
-                        "Oluşturduğun App ID'yi ve Distribution sertifikasını seç.",
-                        "Kurulum yapılacak cihazları seç (tvOS için Apple TV'yi işaretle).",
-                        "Profile bir ad ver, oluştur ve .mobileprovision dosyasını indir."
-                    ], highlight: "tvOS için bir Apple TV'ye kuracaksan, profili oluştururken Apple TV cihazını da seçtiğinden ve profilin tvOS platformu için olduğundan emin ol.")
-
-                    GuideStep(number: 7, title: ".p12 dışa aktar (sertifika + özel anahtar)", items: [
-                        "Anahtar Zinciri → login → Sertifikalarım.",
-                        "Apple Distribution sertifikanı bul; altında özel anahtarın göründüğünü doğrula.",
-                        "Sertifikaya (özel anahtara değil) sağ tık → Dışa Aktar.",
-                        "Biçim olarak \"Personal Information Exchange (.p12)\" seç, kaydet.",
-                        ".p12'yi korumak için bir parola belirle. Bu parolayı Preen'de içe aktarırken kullanacaksın."
-                    ])
-
-                    GuideStep(number: 8, title: "Preen'de kullan", items: [
-                        "Sertifikalar sekmesinde \"İçe Aktar\" ile .p12 (+ parola) ve .mobileprovision dosyalarını ekle.",
-                        "Ardından bir kaynaktan ya da elle IPA seçip imzala & kur."
-                    ])
+                Picker("Yöntem", selection: $route) {
+                    Text("Xcode ile (ücretsiz veya ücretli)").tag(Route.xcode)
+                    Text("Developer portalı ile (ücretli)").tag(Route.portal)
                 }
-                .padding(20)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                switch route {
+                case .xcode: xcodeRoute
+                case .portal: portalRoute
+                }
+
+                GuideSection(title: "Cihazın UDID'sini bulmak") {
+                    StepRow(number: 1, text: "Cihazı Mac'e bağlayın; Preen'de Cihazlar'da cihazı seçin ve UDID'nin yanındaki kopyala düğmesine tıklayın.")
+                    StepRow(number: 2, text: "Ya da Finder'da cihazı seçin, adının altındaki bilgi satırına UDID görünene kadar tıklayın, sonra sağ tıklayıp “UDID'yi Kopyala”yı seçin.")
+                    Note("Profili oluşturduktan sonra yeni bir cihaz eklerseniz profili yeniden oluşturup Preen'e tekrar içe aktarmanız gerekir.")
+                }
+
+                GuideSection(title: "İlk kurulumdan önce") {
+                    StepRow(number: 1, text: "iPhone veya iPad'de Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın, cihazı yeniden başlatın ve sorulduğunda Aç'a dokunun. Bu seçenek cihaz bir Mac'e bağlandıktan sonra görünür. Apple TV'de gerekmez.")
+                    StepRow(number: 2, text: "Preen'de Sertifikalar › Sertifika İçe Aktar ile .p12 dosyasını, parolasını ve .mobileprovision profilini ekleyin.")
+                    StepRow(number: 3, text: "Bir kaynaktan uygulama seçin ya da bir .ipa içe aktarın, sonra İmzala ve Kur'a tıklayın.")
+                }
+
+                GuideSection(title: "Kurulum başarısız olursa") {
+                    Bullet("**Cihaz profilde yok:** cihazın UDID'sini kaydedin, profili yeniden oluşturun ve tekrar içe aktarın.")
+                    Bullet("**Bundle ID eşleşmiyor:** profilin App ID'si wildcard değilse, kurulum penceresinde Gelişmiş Seçenekler › Bundle identifier'ı App ID ile aynı yapın.")
+                    Bullet("**Yetki (entitlement) hatası:** uygulama App Groups gibi profilin vermediği bir yetki istiyor olabilir; bu yetkiyi App ID'de etkinleştirip profili yenileyin.")
+                    Bullet("**Platform uyuşmuyor:** iOS uygulaması Apple TV'ye, tvOS uygulaması iPhone'a kurulamaz.")
+                    Bullet("**Süresi dolan profil:** ücretsiz hesapta profil 7 günde dolar; yeni profil alıp uygulamayı yeniden imzalayın.")
+                }
             }
+            .padding(24)
+            .frame(maxWidth: 680, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .frame(width: 560, height: 640)
+        .navigationTitle("İmzalama Rehberi")
+        .noInitialFocus()
     }
 
-    private var calloutBox: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
-            Text("Apple TV'ye kurulum için bir **tvOS Ad Hoc** profili gerekir ve profilde Apple TV'nin UDID'si bulunmalıdır. iOS profili tvOS'ta çalışmaz.")
-                .font(.callout)
+    @ViewBuilder private var xcodeRoute: some View {
+        GuideSection(title: "1. Sertifikayı Xcode'da oluşturun") {
+            StepRow(number: 1, text: "Xcode › Ayarlar › Hesaplar'da Apple ID'nizi ekleyin. Ücretsiz hesaplar “Personal Team” olarak görünür.")
+            StepRow(number: 2, text: "Takımı seçip “Manage Certificates…”e tıklayın, + düğmesinden **Apple Development**'ı seçin.")
+            StepRow(number: 3, text: "Listede sertifikaya sağ tıklayıp **Export Certificate**'ı seçin, bir parola belirleyin ve .p12 dosyasını kaydedin.")
         }
-        .padding(12)
-        .background(.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        GuideSection(title: "2. Profili alın") {
+            StepRow(number: 1, text: "Cihazı Mac'e bağlayın. Xcode'da yeni bir iOS (Apple TV için tvOS) uygulama projesi oluşturun ve Signing & Capabilities'te takımınızı seçin.")
+            StepRow(number: 2, text: "Projeyi bir kez cihazda çalıştırın. Xcode cihazı kaydeder ve bir geliştirme profili oluşturur.")
+            StepRow(number: 3, text: "Profil dosyasını ~/Library/Developer/Xcode/UserData/Provisioning Profiles klasöründe bulun (eski Xcode sürümlerinde ~/Library/MobileDevice/Provisioning Profiles). Finder'da Git › Klasöre Git ile açabilirsiniz.")
+            Note("Bu profil yalnızca projenizdeki bundle ID için geçerlidir. Preen'de kurarken Gelişmiş Seçenekler › Bundle identifier'ı aynı ID yapın. Ücretsiz hesapta profil 7 gün geçerlidir.")
+        }
+    }
+
+    @ViewBuilder private var portalRoute: some View {
+        GuideSection(title: "1. Sertifika oluşturun") {
+            StepRow(number: 1, text: "Anahtar Zinciri Erişimi'ni açın (Spotlight'ta arayın). Menüden Anahtar Zinciri Erişimi › Sertifika Yardımcısı › Bir Sertifika Otoritesinden Sertifika İste'yi seçin.")
+            StepRow(number: 2, text: "E-postanızı ve bir ad girin, “Diske kaydedildi”yi seçip .certSigningRequest dosyasını kaydedin. Bu işlem Mac'inizde bir özel anahtar oluşturur; silmeyin.")
+            StepRow(number: 3, text: "developer.apple.com/account › Certificates › + ile **Apple Development** ya da **Apple Distribution** seçin, CSR dosyasını yükleyin ve .cer dosyasını indirin.")
+            StepRow(number: 4, text: ".cer dosyasına çift tıklayın; sertifika, özel anahtarıyla birlikte Anahtar Zinciri'nde login › Sertifikalarım altına eklenir.")
+        }
+        GuideSection(title: "2. Cihazları ve App ID'yi kaydedin") {
+            StepRow(number: 1, text: "Devices › + ile kuracağınız her iPhone, iPad ve Apple TV'yi adı ve UDID'siyle ekleyin.")
+            StepRow(number: 2, text: "Identifiers › + › App IDs › App ile bir App ID oluşturun. Birçok uygulamayı tek profille imzalamak için **wildcard** (ör. com.adiniz.*) seçin.")
+            Note("Wildcard App ID'ler App Groups ve Push Notifications gibi yetkileri taşıyamaz. Çoğu uygulama bunlar olmadan çalışır; gerekiyorsa uygulamaya özel (explicit) bir App ID oluşturun.")
+        }
+        GuideSection(title: "3. Profil oluşturun") {
+            StepRow(number: 1, text: "Profiles › + ile sertifikanıza uygun türü seçin: Apple Development için **iOS App Development** veya **tvOS App Development**, Apple Distribution için **Ad Hoc** veya **tvOS Ad Hoc**.")
+            StepRow(number: 2, text: "App ID'yi, sertifikanızı ve kuracağınız cihazları seçin, profile bir ad verip .mobileprovision dosyasını indirin.")
+        }
+        GuideSection(title: "4. .p12 dosyasını dışa aktarın") {
+            StepRow(number: 1, text: "Anahtar Zinciri Erişimi'nde login › Sertifikalarım'da sertifikanızı bulun; açınca altında özel anahtarın göründüğünü doğrulayın.")
+            StepRow(number: 2, text: "Sertifikaya sağ tıklayıp Dışa Aktar'ı seçin, biçim olarak .p12 (Personal Information Exchange) seçin ve bir parola belirleyin.")
+        }
     }
 }
 
-private struct GuideStep: View {
-    let number: Int
-    let title: LocalizedStringKey
-    let items: [LocalizedStringKey]
-    var highlight: LocalizedStringKey?
-
+/// Free versus paid Apple accounts, as a small table.
+private struct AccountComparison: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text("\(number)")
-                    .font(.callout).fontWeight(.bold).foregroundStyle(.white)
-                    .frame(width: 22, height: 22)
-                    .background(Color.accentColor, in: Circle())
-                Text(title).font(.headline)
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+            GridRow {
+                Text(verbatim: "")
+                Text("Ücretsiz Apple ID").fontWeight(.semibold)
+                Text("Apple Developer Program").fontWeight(.semibold)
             }
-            VStack(alignment: .leading, spacing: 5) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "circle.fill").font(.system(size: 4)).foregroundStyle(.secondary)
-                            .padding(.top, 7)
-                        Text(item).font(.callout).foregroundStyle(.secondary)
-                    }
-                }
+            Divider().gridCellColumns(3)
+            GridRow {
+                Text("Profil süresi").foregroundStyle(.secondary)
+                Text("7 gün")
+                Text("1 yıl")
             }
-            .padding(.leading, 30)
-            if let highlight {
-                Label(highlight, systemImage: "exclamationmark.circle.fill")
-                    .font(.caption).foregroundStyle(.orange)
-                    .padding(.leading, 30)
+            GridRow {
+                Text("Uygulama sınırı").foregroundStyle(.secondary)
+                Text("Cihaz başına 3 uygulama, haftada 10 App ID")
+                Text("Cihaz türü başına yılda 100 cihaz")
+            }
+            GridRow {
+                Text("Developer portalı").foregroundStyle(.secondary)
+                Text("Yok; profil Xcode'dan gelir")
+                Text("Var; wildcard ve Ad Hoc profiller")
             }
         }
+        .font(.callout)
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+private struct GuideSection<Content: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.title3).fontWeight(.semibold)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct Bullet: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "•").foregroundStyle(.secondary)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct Note: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "info.circle").foregroundStyle(.secondary)
+        }
+        .font(.callout)
     }
 }

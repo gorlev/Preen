@@ -1,127 +1,184 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-struct DevicesView: View {
+struct DeviceList: View {
     @Environment(AppModel.self) private var model
-    @State private var showPairing = false
-    @State private var wifiMessage: String?
-
-    private func enableWifi(_ device: Device) {
-        Task {
-            do {
-                try await model.enableWifi(device)
-                wifiMessage = String(localized: "\(device.name) için Wi-Fi bağlantısı etkinleştirildi. USB'yi çıkardıktan sonra aynı ağda görünecektir.")
-            } catch {
-                wifiMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-            }
-        }
-    }
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
+        @Bindable var router = router
+
         Group {
             if model.devices.isEmpty {
-                EmptyStateView(
-                    symbol: "iphone.slash",
-                    title: model.isScanningDevices ? "Cihazlar aranıyor…" : "Cihaz bulunamadı",
-                    message: "USB ile bir iPhone/iPad bağla veya bir Apple TV'yi kablosuz eşleştir, sonra yeniden tara.",
-                    actionTitle: "Yeniden Tara",
-                    action: { Task { await model.refreshDevices() } }
-                )
-            } else {
-                List {
-                    ForEach(model.devices) { device in
-                        DeviceRow(device: device) { enableWifi(device) }
-                    }
+                ContentUnavailableView {
+                    Label(model.isScanningDevices ? "Cihazlar aranıyor…" : "Cihaz yok",
+                          systemImage: "iphone.gen3")
+                } description: {
+                    Text("Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin.")
+                } actions: {
+                    Button("Cihaz Ekle…") { router.present(.addDevice) }
                 }
-                .listStyle(.inset)
+            } else {
+                List(model.devices, id: \.udid, selection: $router.deviceSelection) { device in
+                    DeviceRow(device: device)
+                        .tag(device.udid)
+                        .contextMenu {
+                            Button("UDID'yi Kopyala") { copyToPasteboard(device.udid) }
+                        }
+                }
             }
         }
         .navigationTitle("Cihazlar")
-        .alert("Wi-Fi", isPresented: Binding(
-            get: { wifiMessage != nil }, set: { if !$0 { wifiMessage = nil } })) {
-            Button("Tamam", role: .cancel) { wifiMessage = nil }
-        } message: { Text(wifiMessage ?? "") }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("Yeniden Tara", systemImage: "arrow.clockwise") {
                     Task { await model.refreshDevices() }
                 }
                 .disabled(model.isScanningDevices)
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Cihaz Ekle", systemImage: "plus") { showPairing = true }
-            }
-        }
-        .overlay(alignment: .top) {
-            if model.isScanningDevices {
-                ProgressView().controlSize(.small).padding(6)
+                .help("Bağlı cihazları yeniden tara (⌘R)")
+                Button("Cihaz Ekle…", systemImage: "plus") { router.present(.addDevice) }
+                    .help("iPhone, iPad veya Apple TV bağla (⇧⌘N)")
             }
         }
         .task {
-            // Live-refresh while the Devices view is visible so plugging in or
+            // Live-refresh while the Devices page is visible so plugging in or
             // unplugging a device is reflected without a manual rescan. Pause while
             // an install is running to avoid concurrent backend calls.
-            while !Task.isCancelled {
+            while !Task.isCancelled && !SnapshotMode.isActive {
                 if !model.jobs.contains(where: { !$0.isFinished }) {
                     await model.refreshDevices(showIndicator: false)
                 }
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                try? await Task.sleep(for: .seconds(3))
             }
         }
-        .sheet(isPresented: $showPairing) { AddDeviceSheet() }
     }
 }
 
 struct DeviceRow: View {
     let device: Device
-    var onEnableWifi: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: device.kind.symbol)
-                .font(.system(size: 30))
-                .foregroundStyle(device.isConnected ? Color.accentColor : Color.secondary)
-                .frame(width: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(device.name).fontWeight(.semibold)
-                Text(device.osVersion.isEmpty
-                     ? device.kind.label
-                     : "\(device.kind.label) · \(device.kind.osName) \(device.osVersion)")
-                    .font(.caption).foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    Badge(text: device.connection.label, systemImage: device.connection.symbol,
-                          color: .secondary)
-                    Badge(text: device.isPaired ? "Eşleşti" : "Eşleşmedi",
-                          systemImage: device.isPaired ? "link" : "link.badge.plus",
-                          color: device.isPaired ? .green : .orange)
-                }
+                .font(.title2)
+                .foregroundStyle(device.isConnected ? Color.primary : Color.secondary)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(device.name).lineLimit(1)
+                Text(verbatim: subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
-            Circle()
-                .fill(device.isConnected ? Color.green : Color.secondary.opacity(0.4))
-                .frame(width: 9, height: 9)
-            Text(device.isConnected ? "Bağlı" : "Çevrimdışı")
-                .font(.caption).foregroundStyle(.secondary)
-            // Wi-Fi visibility can only be toggled while connected over USB.
-            if device.connection == .usb {
-                Menu {
-                    Button("Wi-Fi bağlantısını etkinleştir", systemImage: "wifi", action: onEnableWifi)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
+            Spacer(minLength: 4)
+            Image(systemName: device.connection.symbol)
+                .foregroundStyle(.secondary)
+                .help(device.connection.label)
+                .accessibilityLabel(device.connection.label)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 3)
+        .opacity(device.isConnected ? 1 : 0.6)
+    }
+
+    private var subtitle: String {
+        let os = device.osVersion.isEmpty ? device.kind.label : "\(device.kind.osName) \(device.osVersion)"
+        return device.isConnected ? os : "\(os) · \(String(localized: "Çevrimdışı"))"
     }
 }
 
-/// Explains how to connect each device type and lists any already visible on
-/// the network.
+struct DeviceDetailContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        if let device = model.devices.first(where: { $0.udid == router.deviceSelection }) {
+            DeviceDetail(device: device)
+        } else {
+            NoSelectionView(title: "Bir cihaz seçin", systemImage: "iphone.gen3")
+        }
+    }
+}
+
+struct DeviceDetail: View {
+    @Environment(AppModel.self) private var model
+    let device: Device
+    @State private var wifiMessage: String?
+    @State private var isEnablingWifi = false
+
+    var body: some View {
+        Form {
+            Section {
+                DetailHeader(title: device.name, subtitle: device.kind.label) {
+                    Image(systemName: device.kind.symbol)
+                        .font(.system(size: 44))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 64, height: 64)
+                } actions: {
+                    Label(device.isConnected ? "Bağlı" : "Çevrimdışı",
+                          systemImage: device.isConnected ? "checkmark.circle.fill" : "minus.circle")
+                        .foregroundStyle(device.isConnected ? Color.green : Color.secondary)
+                }
+            }
+
+            Section("Bilgiler") {
+                if !device.osVersion.isEmpty {
+                    LabeledContent("Sistem", value: "\(device.kind.osName) \(device.osVersion)")
+                }
+                LabeledContent("UDID") { CopyableValue(value: device.udid) }
+                LabeledContent("Bağlantı") {
+                    Label(device.connection.label, systemImage: device.connection.symbol)
+                }
+                LabeledContent("Eşleşme") {
+                    Label(device.isPaired ? "Eşleştirildi" : "Eşleştirilmedi",
+                          systemImage: device.isPaired ? "link" : "link.badge.plus")
+                        .foregroundStyle(device.isPaired ? Color.primary : Color.orange)
+                }
+            }
+
+            if device.connection == .usb && device.kind != .appletv {
+                Section {
+                    HStack {
+                        Button("Wi-Fi Bağlantısını Etkinleştir") { enableWifi() }
+                            .disabled(isEnablingWifi)
+                        if isEnablingWifi { ProgressView().controlSize(.small) }
+                    }
+                } header: {
+                    Text("Kablosuz")
+                } footer: {
+                    Text("Etkinleştirdikten sonra cihaz, kablo çıkarılsa da Mac ile aynı Wi-Fi ağındayken listede kalır.")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle(device.name)
+        .alert("Wi-Fi", isPresented: Binding(
+            get: { wifiMessage != nil }, set: { if !$0 { wifiMessage = nil } })) {
+            Button("Tamam", role: .cancel) {}
+        } message: { Text(wifiMessage ?? "") }
+    }
+
+    private func enableWifi() {
+        isEnablingWifi = true
+        Task {
+            defer { isEnablingWifi = false }
+            do {
+                try await model.enableWifi(device)
+                wifiMessage = String(localized: "\(device.name) için Wi-Fi bağlantısı etkinleştirildi. USB kablosunu çıkardıktan sonra aynı ağda görünmeye devam eder.")
+            } catch {
+                wifiMessage = describe(error)
+            }
+        }
+    }
+}
+
+/// Connects a new device. iPhone and iPad only need a cable and a trust prompt;
+/// Apple TV goes through native RemotePairing with an on-screen PIN.
 struct AddDeviceSheet: View {
+    private enum Kind: Hashable { case phone, appleTV }
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var kind: Kind = .phone
     @State private var appleTVs: [AppleTVPairingCandidate] = []
     @State private var selectedAppleTVID = ""
     @State private var pairingCode = ""
@@ -131,14 +188,148 @@ struct AddDeviceSheet: View {
     @State private var appleTVMessage: String?
     @State private var appleTVPairingSucceeded = false
     @State private var pairingTask: Task<Void, Never>?
-
-    private var networkDevices: [Device] {
-        model.devices.filter { $0.connection == .wireless }
-    }
+    @FocusState private var pinFocused: Bool
 
     private var selectedAppleTV: AppleTVPairingCandidate? {
         appleTVs.first { $0.id == selectedAppleTVID }
     }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    Picker("Cihaz türü", selection: $kind) {
+                        Text("iPhone veya iPad").tag(Kind.phone)
+                        Text("Apple TV").tag(Kind.appleTV)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+
+                switch kind {
+                case .phone: phoneSections
+                case .appleTV: appleTVSections
+                }
+            }
+            .formStyle(.grouped)
+            .fitsContent()
+
+            HStack {
+                if model.isScanningDevices { ProgressView().controlSize(.small) }
+                Spacer()
+                Button("Bitti") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(20)
+        }
+        .frame(width: 520)
+        .noInitialFocus()
+        .onChange(of: kind) { _, new in
+            if new == .appleTV && appleTVs.isEmpty && !isDiscoveringAppleTVs { discoverAppleTVs() }
+        }
+        .onDisappear {
+            pairingTask?.cancel()
+            Task { await model.cancelAppleTVPairing() }
+        }
+    }
+
+    // MARK: iPhone / iPad
+
+    @ViewBuilder private var phoneSections: some View {
+        Section("USB ile") {
+            StepRow(number: 1, text: "iPhone veya iPad'i USB kablosuyla Mac'e bağlayın ve kilidini açın.")
+            StepRow(number: 2, text: "Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin.")
+            StepRow(number: 3, text: "Cihaz birkaç saniye içinde Cihazlar listesinde görünür.")
+        }
+        Section {
+            StepRow(number: 4, text: "Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür.")
+        } header: {
+            Text("İlk kurulumdan önce")
+        }
+        Section {
+            StepRow(number: 5, text: "Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın.")
+        } header: {
+            Text("Kablosuz (isteğe bağlı)")
+        }
+    }
+
+    // MARK: Apple TV
+
+    @ViewBuilder private var appleTVSections: some View {
+        Section("Hazırlık") {
+            StepRow(number: 1, text: "Apple TV ile Mac aynı yerel ağda olmalı. Ağ, Bonjour (mDNS) ve IPv6 yerel trafiğine izin vermeli; VPN veya iCloud Özel Geçiş açıksa kapatın.")
+            StepRow(number: 2, text: "Apple TV'de Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar ekranını açın ve eşleştirme bitene kadar açık bırakın.")
+        }
+
+        Section {
+            if appleTVs.isEmpty {
+                HStack {
+                    if isDiscoveringAppleTVs {
+                        ProgressView().controlSize(.small)
+                        Text("Apple TV aranıyor…").foregroundStyle(.secondary)
+                    } else {
+                        Text("Eşleştirme ekranı açık bir Apple TV bulunamadı.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Yeniden Ara") { discoverAppleTVs() }
+                        .disabled(isDiscoveringAppleTVs)
+                }
+            } else {
+                Picker("Apple TV", selection: $selectedAppleTVID) {
+                    ForEach(appleTVs) { device in
+                        Text(device.name).tag(device.id)
+                    }
+                }
+                .disabled(isPairingAppleTV)
+
+                if appleTVPairingState == "awaitingPin" {
+                    LabeledContent("Ekrandaki kod") {
+                        HStack {
+                            TextField("Ekrandaki kod", text: $pairingCode, prompt: Text(verbatim: "000000"))
+                                .labelsHidden()
+                                .textFieldStyle(.roundedBorder)
+                                .font(.body.monospacedDigit())
+                                .frame(width: 110)
+                                .focused($pinFocused)
+                                .onSubmit { if pairingCode.count == 6 { submitPairingCode() } }
+                                .onChange(of: pairingCode) { _, value in
+                                    pairingCode = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                                }
+                            Button("Gönder") { submitPairingCode() }
+                                .disabled(pairingCode.count != 6)
+                        }
+                    }
+                } else {
+                    HStack {
+                        if isPairingAppleTV {
+                            ProgressView().controlSize(.small)
+                            Text(appleTVPairingState == "pairing"
+                                 ? "Apple TV eşleştiriliyor…"
+                                 : "Apple TV'ye bağlanılıyor…")
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Yeniden Ara") { discoverAppleTVs() }
+                            .disabled(isDiscoveringAppleTVs || isPairingAppleTV)
+                        Button("Eşleştir") { startSelectedAppleTVPairing() }
+                            .disabled(selectedAppleTV == nil || isPairingAppleTV || appleTVPairingSucceeded)
+                    }
+                }
+            }
+        } header: {
+            Text("Eşleştirme")
+        } footer: {
+            if let appleTVMessage {
+                Label(appleTVMessage,
+                      systemImage: appleTVPairingSucceeded ? "checkmark.circle.fill" : "info.circle")
+                    .foregroundStyle(appleTVPairingSucceeded ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    // MARK: Apple TV pairing flow
 
     private func discoverAppleTVs() {
         Task {
@@ -153,10 +344,10 @@ struct AddDeviceSheet: View {
                 }
                 appleTVs = discovered
                 if discovered.isEmpty {
-                    appleTVMessage = String(localized: "Eşleştirme modunda Apple TV bulunamadı. Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranını açık bırakıp yeniden ara.")
+                    appleTVMessage = String(localized: "Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranının açık olduğundan emin olup yeniden arayın.")
                 }
             } catch {
-                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                appleTVMessage = describe(error)
             }
         }
     }
@@ -174,17 +365,19 @@ struct AddDeviceSheet: View {
                 try await model.startAppleTVPairing(selectedAppleTV)
                 while !Task.isCancelled {
                     let status = try await model.appleTVPairingStatus()
+                    let previous = appleTVPairingState
                     appleTVPairingState = status.state
                     switch status.state {
                     case "connecting":
                         appleTVMessage = String(localized: "Apple TV'ye bağlanılıyor…")
                     case "awaitingPin":
-                        appleTVMessage = String(localized: "Kod artık Apple TV ekranında görünmeli. 6 haneli kodu aşağıya gir.")
+                        appleTVMessage = String(localized: "Apple TV ekranında görünen 6 haneli kodu girin.")
+                        if previous != "awaitingPin" { pinFocused = true }
                     case "pairing":
                         appleTVMessage = String(localized: "Kod gönderildi; Apple TV eşleştiriliyor…")
                     case "paired":
                         appleTVPairingSucceeded = true
-                        appleTVMessage = String(localized: "Apple TV eşleştirildi. Artık Preen üzerinden bağlanabilirsin.")
+                        appleTVMessage = String(localized: "Apple TV eşleştirildi ve Cihazlar listesine eklendi.")
                         pairingCode = ""
                         await model.refreshDevices(showIndicator: false)
                         return
@@ -202,7 +395,7 @@ struct AddDeviceSheet: View {
                 return
             } catch {
                 appleTVPairingState = "error"
-                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                appleTVMessage = describe(error)
             }
         }
     }
@@ -215,141 +408,26 @@ struct AddDeviceSheet: View {
                 appleTVPairingState = "pairing"
                 appleTVMessage = String(localized: "Kod gönderildi; Apple TV eşleştiriliyor…")
             } catch {
-                appleTVMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                appleTVMessage = describe(error)
             }
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                    .font(.title2).foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading) {
-                    Text("Cihaz Ekle").font(.headline)
-                    Text("Bağlı ve eşleştirilmiş cihazlar Cihazlar listesinde otomatik görünür.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-
-            DeviceHelpBox(icon: "iphone", title: "iPhone / iPad") {
-                Label("USB kabloyla bağla, kilidini aç ve \"Bu Bilgisayara Güven\"e dokun.",
-                      systemImage: "1.circle.fill")
-                Label("Kablosuz için: USB'yle bağlıyken cihaz satırındaki menüden \"Wi-Fi bağlantısını etkinleştir\"i seç.",
-                      systemImage: "2.circle.fill")
-            }
-
-            DeviceHelpBox(icon: "appletv", title: "Apple TV") {
-                Label("Apple TV ve Mac aynı yerel ağda olmalı; ağ IPv6 ve mDNS/Bonjour trafiğine izin vermeli.", systemImage: "1.circle.fill")
-                Label("Apple TV'de: Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar. Bu ekranı açık bırak.",
-                      systemImage: "2.circle.fill")
-                Label("Aşağıdan Apple TV'yi seçip eşleştirmeyi başlat. Bağlantı kurulunca televizyonda görünen 6 haneli kodu gir.",
-                      systemImage: "3.circle.fill")
-
-                HStack {
-                    Button("Apple TV'leri Ara", systemImage: "magnifyingglass") {
-                        discoverAppleTVs()
-                    }
-                    .disabled(isDiscoveringAppleTVs || isPairingAppleTV)
-                    if isDiscoveringAppleTVs {
-                        ProgressView().controlSize(.small)
-                        Text("Apple TV'ler aranıyor…").foregroundStyle(.secondary)
-                    }
-                }
-
-                if !appleTVs.isEmpty {
-                    Picker("Apple TV", selection: $selectedAppleTVID) {
-                        ForEach(appleTVs) { device in
-                            Text(device.name).tag(device.id)
-                        }
-                    }
-
-                    if !isPairingAppleTV {
-                        Button("Eşleştirmeyi Başlat", systemImage: "link.badge.plus") {
-                            startSelectedAppleTVPairing()
-                        }
-                        .disabled(selectedAppleTV == nil)
-                    } else if appleTVPairingState != "awaitingPin" {
-                        HStack {
-                            ProgressView().controlSize(.small)
-                            Text(appleTVPairingState == "pairing"
-                                 ? "Apple TV eşleştiriliyor…"
-                                 : "Apple TV'ye bağlanılıyor…")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    if appleTVPairingState == "awaitingPin" {
-                        TextField("6 haneli kod", text: $pairingCode)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 150)
-                            .onChange(of: pairingCode) { _, value in
-                                pairingCode = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
-                            }
-                        Button("Kodu Gönder", systemImage: "arrow.up.circle") {
-                            submitPairingCode()
-                        }
-                        .disabled(pairingCode.count != 6)
-                    }
-                }
-
-                if let appleTVMessage {
-                    Label(appleTVMessage,
-                          systemImage: appleTVPairingSucceeded ? "checkmark.circle.fill" : "info.circle")
-                        .foregroundStyle(appleTVPairingSucceeded ? .green : .secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if !networkDevices.isEmpty {
-                Text("Ağda görünen cihazlar").font(.caption).foregroundStyle(.secondary)
-                ForEach(networkDevices) { device in
-                    HStack(spacing: 10) {
-                        Image(systemName: device.kind.symbol).foregroundStyle(Color.accentColor)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(device.name).fontWeight(.medium)
-                            Text(device.osVersion.isEmpty
-                                 ? device.kind.label
-                                 : "\(device.kind.osName) \(device.osVersion)")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Badge(text: "Hazır", systemImage: "checkmark.circle.fill", color: .green)
-                    }
-                    .padding(10)
-                    .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
-                }
-            }
-
-            HStack {
-                if model.isScanningDevices { ProgressView().controlSize(.small) }
-                Spacer()
-                Button("Yeniden Tara") { Task { await model.refreshDevices() } }
-                Button("Kapat") { dismiss() }.keyboardShortcut(.cancelAction)
-            }
-        }
-        .padding(24)
-        .frame(width: 540)
-        .task { discoverAppleTVs() }
-        .onDisappear {
-            pairingTask?.cancel()
-            Task { await model.cancelAppleTVPairing() }
         }
     }
 }
 
-private struct DeviceHelpBox<Content: View>: View {
-    let icon: String
-    let title: LocalizedStringKey
-    @ViewBuilder let content: Content
+/// A numbered instruction line used in setup sheets and the signing guide.
+struct StepRow: View {
+    let number: Int
+    let text: LocalizedStringKey
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: icon).font(.subheadline).fontWeight(.semibold)
-            content.font(.callout)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(verbatim: "\(number)")
+                .font(.callout.monospacedDigit())
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .frame(width: 18, alignment: .trailing)
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
     }
 }

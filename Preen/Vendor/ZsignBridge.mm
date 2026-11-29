@@ -31,6 +31,15 @@ static NSError *ZsignError(NSString *message) {
                dylibs:(nullable NSArray<NSString *> *)dylibs
            weakInject:(BOOL)weakInject
                 error:(NSError * _Nullable * _Nullable)error {
+    if (provisionPath.length == 0) {
+        // zsign cannot sign with a real identity without a profile (it reads
+        // the team ID and entitlements from it).
+        if (error) *error = ZsignError(NSLocalizedString(@"İmzalamak için bir .mobileprovision profili gerekli.", nil));
+        return NO;
+    }
+    // zsign keeps some shared state (e.g. a static JSON sink); serialize jobs.
+    static NSLock *signLock = [NSLock new];
+    [signLock lock];
     @autoreleasepool {
         NSFileManager *fm = [NSFileManager defaultManager];
         NSString *workDir = [NSTemporaryDirectory()
@@ -39,7 +48,9 @@ static NSError *ZsignError(NSString *message) {
 
         // 1. Unpack the IPA into a temporary folder.
         if (!Zip::Extract(inputPath.UTF8String, strFolder.c_str())) {
-            if (error) *error = ZsignError(@"IPA arşivi açılamadı.");
+            [fm removeItemAtPath:workDir error:nil];
+            [signLock unlock];
+            if (error) *error = ZsignError(NSLocalizedString(@"IPA arşivi açılamadı.", nil));
             return NO;
         }
 
@@ -50,7 +61,7 @@ static NSError *ZsignError(NSString *message) {
             const string prov = provisionPath ? string(provisionPath.UTF8String) : string();
             if (!asset.Init("", p12Path.UTF8String, prov, "",
                             password.UTF8String, false, true, false)) {
-                if (error) *error = ZsignError(@"Sertifika, parola veya profil geçersiz.");
+                if (error) *error = ZsignError(NSLocalizedString(@"Sertifika, parola veya profil geçersiz.", nil));
                 break;
             }
 
@@ -71,20 +82,21 @@ static NSError *ZsignError(NSString *message) {
                                                      true /*force*/, weakInject ? true : false,
                                                      false /*cache*/, false /*rmProvision*/);
             if (!signed_ok) {
-                if (error) *error = ZsignError(@"İmzalama başarısız oldu.");
+                if (error) *error = ZsignError(NSLocalizedString(@"İmzalama başarısız oldu.", nil));
                 break;
             }
 
             // 4. Repackage into the output IPA.
             [fm removeItemAtPath:outputPath error:nil];
             if (!Zip::Archive(strFolder, outputPath.UTF8String, 0)) {
-                if (error) *error = ZsignError(@"İmzalı IPA paketlenemedi.");
+                if (error) *error = ZsignError(NSLocalizedString(@"İmzalı IPA paketlenemedi.", nil));
                 break;
             }
             success = YES;
         } while (0);
 
         [fm removeItemAtPath:workDir error:nil];
+        [signLock unlock];
         return success;
     }
 }

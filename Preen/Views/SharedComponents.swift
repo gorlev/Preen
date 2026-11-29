@@ -1,30 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import AppKit
 
-/// Rounded-rect app icon placeholder rendered from an SF Symbol + tint.
+/// Rounded-rect app icon placeholder rendered from an SF Symbol + tint. Used
+/// for apps whose source gives no icon; it stands in for the app's own artwork,
+/// so it is content, not chrome.
 struct AppIconView: View {
     let symbol: String
     let tintHex: String
     var size: CGFloat = 44
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [Color(hex: tintHex), Color(hex: tintHex).opacity(0.7)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
-            )
+        RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+            .fill(Color(hex: tintHex).gradient)
             .overlay(
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.44, weight: .semibold))
+                    .font(.system(size: size * 0.46, weight: .semibold))
                     .foregroundStyle(.white)
             )
             .frame(width: size, height: size)
-            .overlay(
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
-            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -39,92 +34,208 @@ struct RemoteIcon: View {
     var body: some View {
         if let url {
             AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
+                if case .success(let image) = phase {
                     image.resizable().scaledToFill()
                         .frame(width: size, height: size)
-                        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                                .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+                                .strokeBorder(.separator, lineWidth: 0.5)
                         )
-                default:
+                        .accessibilityHidden(true)
+                } else {
                     AppIconView(symbol: symbol, tintHex: tintHex, size: size)
                 }
             }
+            .frame(width: size, height: size)
         } else {
             AppIconView(symbol: symbol, tintHex: tintHex, size: size)
         }
     }
 }
 
-/// Small colored capsule for statuses / metadata.
-struct Badge: View {
-    let text: String
-    var systemImage: String? = nil
-    var color: Color = .secondary
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if let systemImage { Image(systemName: systemImage).font(.caption2) }
-            Text(text).font(.caption).fontWeight(.medium)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(color.opacity(0.15), in: Capsule())
-        .foregroundStyle(color)
-    }
-}
-
-/// Inline warning banner (e.g. an expiring signing certificate).
-struct WarningBanner: View {
-    let text: String
-    var systemImage: String = "exclamationmark.triangle.fill"
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: systemImage).foregroundStyle(.orange)
-            Text(text).font(.callout)
-            Spacer()
-        }
-        .padding(10)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-        .padding(.horizontal)
-        .padding(.top, 8)
-    }
-}
-
-/// Consistent empty-state placeholder.
-struct EmptyStateView: View {
-    let symbol: String
+/// The top of a detail pane: artwork, a title, a subtitle and the pane's
+/// main actions, laid out like the header of an App Store product page.
+struct DetailHeader<Icon: View, Actions: View>: View {
     let title: String
-    let message: String
-    var actionTitle: String? = nil
-    var action: (() -> Void)? = nil
+    let subtitle: String
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let actions: Actions
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 46))
-                .foregroundStyle(.tertiary)
-            Text(title).font(.title3).fontWeight(.semibold)
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 4)
+        HStack(alignment: .center, spacing: 16) {
+            icon
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+                Text(subtitle)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                HStack(spacing: 8) { actions }
+                    .padding(.top, 6)
             }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        .padding(.vertical, 4)
     }
+}
+
+/// A value that people may want to copy (UDID, bundle identifier, team id).
+struct CopyableValue: View {
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(value)
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Button {
+                copyToPasteboard(value)
+            } label: {
+                Label("Kopyala", systemImage: "doc.on.doc")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .help("Panoya kopyala")
+        }
+    }
+}
+
+/// Shown in the detail column when nothing is selected.
+struct NoSelectionView: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        ContentUnavailableView(title, systemImage: systemImage)
+    }
+}
+
+func copyToPasteboard(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
 }
 
 /// Byte-count formatting shared across views.
 func formatBytes(_ bytes: Int64) -> String {
     ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+}
+
+/// User-facing text for any error.
+func describe(_ error: Error) -> String {
+    (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+}
+
+extension View {
+    /// Opens a window or sheet calm: no control gets keyboard focus (and so no
+    /// focus ring or blinking cursor) until the user clicks or presses Tab.
+    func noInitialFocus() -> some View {
+        background(InitialFocusClearer())
+    }
+
+    /// Lets a sheet or settings tab grow to fit its content instead of
+    /// stretching to a fixed size.
+    func fitsContent() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct InitialFocusClearer: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            view.window?.makeFirstResponder(nil)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+/// A native search field for a column's toolbar. SwiftUI's `.searchable`
+/// always moves to the window's trailing edge, over the detail column; this
+/// keeps search over the list it filters. Option-Command-F focuses it.
+struct ToolbarSearchField: NSViewRepresentable {
+    @Binding var text: String
+    let prompt: String
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.placeholderString = prompt
+        field.delegate = context.coordinator
+        field.sendsSearchStringImmediately = true
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
+        field.widthAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
+        context.coordinator.installShortcut(for: field)
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        if field.stringValue != text { field.stringValue = text }
+        field.placeholderString = prompt
+    }
+
+    static func dismantleNSView(_ field: NSSearchField, coordinator: Coordinator) {
+        coordinator.removeShortcut()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var text: Binding<String>
+        private var monitor: Any?
+
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            text.wrappedValue = field.stringValue
+        }
+
+        func installShortcut(for field: NSSearchField) {
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak field] event in
+                let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                guard flags == [.command, .option], event.charactersIgnoringModifiers == "f",
+                      let field, field.window == event.window else { return event }
+                field.window?.makeFirstResponder(field)
+                return nil
+            }
+        }
+
+        func removeShortcut() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+    }
+}
+
+/// A "Platform" form row that reads iOS or tvOS from the app's .ipa when it
+/// appears (remotely for source apps, so it may take a moment).
+struct PlatformRow: View {
+    let id: AnyHashable
+    let load: () async -> AppPlatform?
+    @State private var platform: AppPlatform?
+    @State private var isLoading = true
+
+    var body: some View {
+        LabeledContent("Platform") {
+            if isLoading {
+                ProgressView().controlSize(.small)
+            } else if let platform {
+                Text(verbatim: platform.label)
+            } else {
+                Text("Bilinmiyor").foregroundStyle(.secondary)
+            }
+        }
+        .task(id: id) {
+            isLoading = true
+            platform = await load()
+            isLoading = false
+        }
+    }
 }

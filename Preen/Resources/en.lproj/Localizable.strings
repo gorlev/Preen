@@ -542,3 +542,8 @@
 "Kaynaklardaki güncellemeleri denetle" = "Check sources for updates";
 "Güncelleme çıkınca bildirim gönder" = "Notify me when an update is available";
 "Preen kaynakları birkaç saatte bir yeniler ve kütüphanenizdeki uygulamaların yeni sürümlerini bildirir. Güncellemeler siz onaylamadan kurulmaz." = "Preen reloads your sources every few hours and tells you about new versions of the apps in your Library. Updates are never installed without your approval.";
+
+/* Widget */
+"Süresi dolmak üzere olan kurulumları ve güncellemeleri gösterir." = "Shows installs that are about to expire and available updates.";
+"Güncelleme yok" = "No updates";
+"Kurulumlar ve güncellemeler, Preen açıldığında burada görünür." = "Installs and updates appear here once Preen is opened.";

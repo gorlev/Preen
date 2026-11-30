@@ -100,7 +100,9 @@ final class AppModel {
         }
     }
     /// Newer versions of Library apps found in their sources (UpdateChecker.swift).
-    var availableUpdates: [LibraryApp.ID: AvailableUpdate] = [:]
+    var availableUpdates: [LibraryApp.ID: AvailableUpdate] = [:] {
+        didSet { publishWidgetSnapshot() }
+    }
     var certificates: [SigningCertificate]
     var devices: [Device]
     var defaultCertificateID: UUID? {
@@ -123,7 +125,10 @@ final class AppModel {
 
     /// Apps installed on devices, for automatic refresh before they expire.
     var installRecords: [InstallRecord] = [] {
-        didSet { if persistsRecords { installRecordStore.save(installRecords) } }
+        didSet {
+            if persistsRecords { installRecordStore.save(installRecords) }
+            publishWidgetSnapshot()
+        }
     }
     /// False for sample data (snapshots, previews), so nothing is written:
     /// install records and the Apple ID settings stay as they are.

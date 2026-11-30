@@ -80,6 +80,9 @@ targets:
           STRIP_INSTALLED_PRODUCT: YES
           COPY_PHASE_STRIP: YES
           STRIP_STYLE: all
+    dependencies:
+      # Embedded in Contents/PlugIns.
+      - target: PreenWidget
     preBuildScripts:
       - name: Build Rust idevice backend
         basedOnDependencyAnalysis: false
@@ -114,3 +117,53 @@ targets:
               - preen
               - altstore
               - sidestore
+
+  # Desktop and Notification Center widget. Sandboxed, as WidgetKit requires;
+  # it reads the status snapshot the app writes (Models/WidgetSnapshot.swift).
+  PreenWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: PreenWidget
+      - path: Preen/Models/WidgetSnapshot.swift
+      # The app's strings and accent color.
+      - path: Preen/Resources
+        includes:
+          - "*.lproj/Localizable.*"
+          - "Assets.xcassets"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.preen.Preen.Widget
+        PRODUCT_NAME: PreenWidget
+        INFOPLIST_FILE: PreenWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PreenWidget/PreenWidget.entitlements
+        ENABLE_APP_SANDBOX: YES
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+          - "@executable_path/../../../../Frameworks"
+        OTHER_SWIFT_FLAGS:
+          - "$(inherited)"
+          - "-file-prefix-map"
+          - "$(SRCROOT)=."
+      configs:
+        Release:
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          COPY_PHASE_STRIP: YES
+          STRIP_STYLE: all
+    info:
+      path: PreenWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Preen
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: tr
+        CFBundleLocalizations:
+          - tr
+          - en
+        NSHumanReadableCopyright: ""
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

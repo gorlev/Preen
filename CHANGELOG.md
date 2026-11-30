@@ -14,6 +14,8 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Widget** for the desktop and Notification Center (small and medium): the installs that
+  expire next and the number of available updates. Clicking it opens the Library.
 
 ## [0.2.0] - 2026-11-30
 

@@ -140,8 +140,14 @@ struct RootView: View {
     }
 
     /// Handles `preen://source?url=…` (and the AltStore / SideStore equivalents)
-    /// by adding the referenced source.
+    /// by adding the referenced source, and `preen://library` (the widget) by
+    /// showing the Library.
     private func handleIncoming(_ url: URL) {
+        if url.scheme?.lowercased() == "preen", url.host?.lowercased() == "library" {
+            router.sidebar = .library
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               comps.host?.lowercased() == "source",
               let sourceURL = comps.queryItems?.first(where: { $0.name == "url" })?.value,

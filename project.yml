@@ -37,6 +37,8 @@ targets:
       # services. Preen is ad-hoc signed, so loading it relies on the
       # existing disable-library-validation entitlement.
       - package: Sparkle
+      # The widget, embedded in Contents/PlugIns.
+      - target: PreenWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.preen.Preen
@@ -92,9 +94,6 @@ targets:
           STRIP_INSTALLED_PRODUCT: YES
           COPY_PHASE_STRIP: YES
           STRIP_STYLE: all
-    dependencies:
-      # Embedded in Contents/PlugIns.
-      - target: PreenWidget
     preBuildScripts:
       - name: Build Rust idevice backend
         basedOnDependencyAnalysis: false

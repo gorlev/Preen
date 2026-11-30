@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Preen app icon">
+</p>
+
 <h1 align="center">Preen</h1>
 
 <p align="center">

@@ -512,7 +512,7 @@ async fn discover_apple_tvs() -> Result<Vec<AppleTvCandidate>, String> {
     let _ = daemon.stop_browse(MANUAL_PAIRING_SERVICE);
     let _ = daemon.shutdown();
     let mut devices = found.into_values().collect::<Vec<_>>();
-    devices.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    devices.sort_by_key(|item| item.name.to_lowercase());
     Ok(devices)
 }
 
@@ -996,7 +996,7 @@ async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
         .filter_map(|value| value.as_dictionary())
         .filter_map(installed_app)
         .collect::<Vec<_>>();
-    apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    apps.sort_by_key(|item| item.name.to_lowercase());
     Ok(apps)
 }
 

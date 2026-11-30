@@ -77,18 +77,25 @@ extension AppModel {
     /// share a bundle ID in different sources, so when more than one source
     /// matches, the platform read from the newest IPA decides.
     private func sourceMatch(for app: LibraryApp) async -> (source: Source, app: StoreApp)? {
-        var candidates = sources.compactMap { source -> (Source, StoreApp)? in
-            source.apps.first { $0.bundleIdentifier == app.bundleIdentifier }.map { (source, $0) }
-        }
-        if let name = app.sourceName, candidates.contains(where: { $0.0.name == name }) {
-            candidates = candidates.filter { $0.0.name == name }
-        }
+        let candidates = Self.sourceCandidates(for: app, in: sources)
         guard candidates.count > 1, let platform = app.platform else { return candidates.first }
         for candidate in candidates {
-            guard let url = candidate.1.latest?.downloadURL else { continue }
+            guard let url = candidate.app.latest?.downloadURL else { continue }
             if await RemoteIPAInspector.shared.metadata(for: url)?.platform == platform { return candidate }
         }
         return nil
+    }
+
+    /// The source entries with the app's bundle ID, limited to the source it
+    /// was downloaded from when that source still lists it.
+    static func sourceCandidates(for app: LibraryApp, in sources: [Source]) -> [(source: Source, app: StoreApp)] {
+        var candidates = sources.compactMap { source -> (source: Source, app: StoreApp)? in
+            source.apps.first { $0.bundleIdentifier == app.bundleIdentifier }.map { (source, $0) }
+        }
+        if let name = app.sourceName, candidates.contains(where: { $0.source.name == name }) {
+            candidates = candidates.filter { $0.source.name == name }
+        }
+        return candidates
     }
 
     /// Posts one notification for the versions not announced before.

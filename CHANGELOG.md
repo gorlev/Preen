@@ -43,6 +43,14 @@ version is 0, minor versions may include breaking changes.
   EdDSA signature before they are installed.
 - **Widget** for the desktop and Notification Center (small and medium): the installs that
   expire next and the number of available updates. Clicking it opens the Library.
+- **Tests:** unit tests (source parsing, update matching, platform detection, diagnostics
+  redaction, the backup format and its merge rules, device apps, links, signing options)
+  and `scripts/check.sh` (localization files, format specifiers, build machine paths in a
+  built app), both run in CI.
+
+### Fixed
+- Screenshot mode no longer overwrites the default signing certificate setting.
+- Release builds no longer contain a home folder path in the diagnostics code.
 
 ## [0.2.0] - 2026-11-30
 

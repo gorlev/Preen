@@ -23,6 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check localization files
+        run: scripts/check.sh
+
       - name: Select the newest Xcode
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
@@ -53,8 +56,19 @@ jobs:
           cargo clippy --release --all-targets -- -D warnings
           cargo test --release
 
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Run the unit tests
+        run: |
+          xcodebuild test -project Preen.xcodeproj -scheme Preen -destination 'platform=macOS' \
+            -derivedDataPath build
+
+      # Apple Silicon only: the Rust backend is built for arm64 alone.
       - name: Build the app
         run: |
-          xcodegen generate
           xcodebuild -project Preen.xcodeproj -scheme Preen -configuration Release \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+
+      - name: Check the app for build machine paths
+        run: scripts/check.sh --leaks build/Build/Products/Release/Preen.app

@@ -28,6 +28,8 @@ actor RemoteIPAInspector {
     private static let maxFetch = 8 * 1024 * 1024
 
     func metadata(for url: URL) async -> IPAMetadata? {
+        // Unit tests never reach the network.
+        if TestEnvironment.isActive { return nil }
         if let cached = cache[url] { return cached }
         if let running = inFlight[url] { return await running.value }
         let task = Task { [session] in

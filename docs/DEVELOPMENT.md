@@ -55,13 +55,34 @@ Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
 `restore`, `restoreSummary`. Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
-## Backup format check
+## Tests
 
-Debug builds can check the `.preenbackup` format (encryption round trip, refused wrong
-passwords and damaged files, merge rules) on sample data only:
+Unit tests live in `PreenTests/` (Swift Testing) and cover the logic that is easy to
+break: version comparison and update matching, source parsing, platform detection
+from Info.plist, certificate and device filtering, diagnostics redaction, the
+`.preenbackup` format (round trip, wrong passwords, edited, reordered and cut-off
+files) and its merge rules, device app classification, `preen://` links and signing
+options. Run them with:
 
 ```sh
-PREEN_BACKUP_SELFCHECK=1 path/to/Debug/Preen.app/Contents/MacOS/Preen
+xcodegen generate
+xcodebuild test -project Preen.xcodeproj -scheme Preen -destination 'platform=macOS'
 ```
 
-It prints one line per check and exits with status 0 when all pass.
+Preen.app is the test host. While tests run it starts as a bare app
+(`Support/TestEnvironment.swift`): no window, no menu bar extra, no Sparkle, no device
+polling, no network, no notifications and no widget snapshot, and nothing is read from
+or written to `~/Library/Application Support/Preen` or the Keychain. Tests build their
+own models from sample data; keep new tests that way, and prefer pure functions that
+take plain values over code that needs the running app.
+
+`scripts/check.sh` runs fast checks that need no build: every `.strings`,
+`.stringsdict` and `Info.plist` parses, no `Localizable.strings` key appears twice,
+and every translation has the same format specifiers (`%@`, `%lld`) as its key. To
+check that a built app holds no build machine paths:
+
+```sh
+scripts/check.sh --leaks build/Build/Products/Release/Preen.app
+```
+
+Both run in CI.

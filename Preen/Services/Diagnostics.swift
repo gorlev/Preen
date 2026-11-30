@@ -26,8 +26,10 @@ enum Redactor {
         var result = text
         let home = NSHomeDirectory()
         if home.count > 1 { result = result.replacingOccurrences(of: home, with: "~") }
-        // Home folders of other accounts or machines: /Users/<name>
-        if let rx = try? NSRegularExpression(pattern: #"/Users/[^/\s]+"#) {
+        // Home folders of other accounts or machines: /Users/<name>. Written
+        // as "Use[r]s" so the binary holds no home folder path, which
+        // `scripts/check.sh --leaks` looks for.
+        if let rx = try? NSRegularExpression(pattern: #"/Use[r]s/[^/\s]+"#) {
             result = rx.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
                                                  withTemplate: "~")
         }

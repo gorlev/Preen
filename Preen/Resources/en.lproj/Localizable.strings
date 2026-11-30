@@ -666,3 +666,8 @@
 "Preen ile kuruldu" = "Installed with Preen";
 /* Opening .ipa files from Finder */
 "Seçilen öğeler arasında IPA dosyası yok." = "None of the selected items is an IPA file.";
+/* Preen self-updates */
+"Preen Güncellemelerini Denetle…" = "Check for Preen Updates…";
+"Preen'i otomatik güncelle" = "Update Preen automatically";
+"Preen Güncellemeleri" = "Preen Updates";
+"Preen günde bir kez yeni sürümünü denetler ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır." = "Preen checks for a new version of itself once a day and asks you before installing it. Each update's signature is verified before it is installed.";

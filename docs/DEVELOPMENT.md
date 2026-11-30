@@ -13,6 +13,11 @@
   are Turkish in `PreenShortcuts.swift` and English in
   `en.lproj/AppShortcuts.strings`; action titles and messages go through
   `Localizable.strings` like every other string.
+- `Services/AppUpdater.swift`: updates of Preen itself through Sparkle, the only
+  Swift package dependency (pinned in `project.yml`; Xcode fetches it on the first
+  build). Not to be confused with `UpdateChecker.swift`, which finds new versions of
+  Library apps in sources. Snapshot mode never starts the updater. Releasing an
+  update is described in [RELEASING.md](RELEASING.md).
 
 ## Localization
 

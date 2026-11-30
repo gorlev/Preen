@@ -6,6 +6,13 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
   groupSortPosition: top
+packages:
+  # In-app updates for Preen itself. Pinned to an exact version so release
+  # builds are reproducible; the generated project and its Package.resolved
+  # are not committed.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: "2.10.1"
 settings:
   base:
     MARKETING_VERSION: "0.2.0"
@@ -25,6 +32,11 @@ targets:
         # its sources and build artifacts out of the Xcode target.
         excludes:
           - "Vendor/preen-idevice/**"
+    dependencies:
+      # Embedded in Contents/Frameworks together with its helper app and XPC
+      # services. Preen is ad-hoc signed, so loading it relies on the
+      # existing disable-library-validation entitlement.
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.preen.Preen
@@ -150,3 +162,10 @@ targets:
             NSSendFileTypes:
               - com.apple.itunes.ipa
             NSRequiredContext: {}
+        # Sparkle: Preen updates itself from the appcast on the project site.
+        # Updates are verified with this EdDSA public key; the private key
+        # stays in the release machine's login Keychain (see docs/RELEASING.md).
+        SUFeedURL: https://gorlev.github.io/Preen/appcast.xml
+        SUPublicEDKey: "XnYwjNuZfcz5hbmNdPBuVtlM28ViWSH3vRJMcRPody8="
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400

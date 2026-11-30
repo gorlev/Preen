@@ -22,11 +22,13 @@ struct SettingsView: View {
 
 private struct GeneralSettingsTab: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppUpdater.self) private var updater
     @State private var language = LanguageChoice.current
     @State private var showRestartPrompt = false
     @AppStorage(AppleIDSettings.anisetteKey) private var anisetteServer = ""
 
     var body: some View {
+        @Bindable var updater = updater
         Form {
             Section {
                 Picker("Varsayılan sertifika", selection: Binding(
@@ -68,6 +70,20 @@ private struct GeneralSettingsTab: View {
                 }
             } footer: {
                 Text("Dil değişikliği Preen yeniden açılınca uygulanır.")
+            }
+
+            Section {
+                Toggle("Preen'i otomatik güncelle", isOn: $updater.automaticallyChecksForUpdates)
+                LabeledContent {
+                    Button("Şimdi Denetle") { updater.checkForUpdates() }
+                        .disabled(!updater.canCheckForUpdates)
+                } label: {
+                    Text(verbatim: "Preen \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                }
+            } header: {
+                Text("Preen Güncellemeleri")
+            } footer: {
+                Text("Preen günde bir kez yeni sürümünü denetler ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır.")
             }
         }
         .formStyle(.grouped)

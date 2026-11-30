@@ -193,6 +193,7 @@ Preen builds on these open-source projects:
   proxy, syslog relay and RemotePairing.
 - [isideload](https://github.com/nab138/isideload) (MIT) — Apple ID sign-in, anisette and
   Apple's developer services.
+- [Sparkle](https://sparkle-project.org) (MIT) — updates of Preen itself, as a Swift package.
 
 ## License
 

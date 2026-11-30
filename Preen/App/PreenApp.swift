@@ -7,6 +7,7 @@ struct PreenApp: App {
     @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
     @State private var model = AppModel.shared
     @State private var router = AppRouter()
+    @State private var updater = AppUpdater()
 
     init() {
         #if DEBUG
@@ -28,7 +29,7 @@ struct PreenApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
-            PreenCommands(router: router, model: model)
+            PreenCommands(router: router, model: model, updater: updater)
         }
 
         Window("İmzalama Rehberi", id: GuideWindow.id) {
@@ -48,6 +49,7 @@ struct PreenApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(updater)
         }
 
         // MenuBarExtra writes its binding back on every scene update; writing

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preen: sign and install iOS, iPadOS and tvOS apps from your Mac</title>
+  <meta name="description" content="Preen is a free, open-source macOS app that signs and installs iOS, iPadOS and tvOS apps with a free Apple ID or your own developer certificate, and renews signatures automatically.">
+  <meta name="theme-color" content="#0a0d0c">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Preen">
+  <meta property="og:title" content="Preen: sign and install iOS, iPadOS and tvOS apps from your Mac">
+  <meta property="og:description" content="Free and open source. Sideload with a free Apple ID or your own developer certificate. Signatures renew automatically.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Preen app icon and its main window">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Preen: sign and install iOS, iPadOS and tvOS apps from your Mac">
+  <meta name="twitter:description" content="Free and open source. Sideload with a free Apple ID or your own developer certificate. Signatures renew automatically.">
+  <meta name="twitter:image" content="assets/og-image.png">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Preen home">
+        <img src="assets/icon-256.png" width="28" height="28" alt="">
+        <span>Preen</span>
+      </a>
+      <nav aria-label="Sections">
+        <ul class="nav-links">
+          <li><a href="#signing">Signing</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest">Download</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-visual">
+          <img class="hero-shot"
+               src="assets/main-window-dark.webp"
+               srcset="assets/main-window-dark-960.webp 960w, assets/main-window-dark.webp 1600w"
+               sizes="(min-width: 780px) 740px, calc(100vw - 40px)"
+               width="1600" height="1018"
+               fetchpriority="high"
+               alt="Preen's main window: sources in the sidebar, apps in the middle, app details on the right">
+        </div>
+        <img class="hero-icon" src="assets/icon-256.png" srcset="assets/icon-256.png 1x, assets/icon-512.png 2x"
+             width="112" height="112" alt="Preen app icon">
+        <h1 id="hero-title" class="hero-title">Preen</h1>
+        <p class="hero-tagline">Sign and install iOS, iPadOS and tvOS apps from your Mac.</p>
+        <p class="hero-sub">Sideload with a free Apple ID or your own developer certificate. Preen creates what Apple needs and renews free signatures before they run out.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/gorlev/Preen">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.96.07 1.46.98 1.46.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.62.97a9.1 9.1 0 0 1 4.77 0c1.82-1.23 2.62-.97 2.62-.97.52 1.31.19 2.28.1 2.52.6.66.97 1.51.97 2.55 0 3.66-2.22 4.46-4.34 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+            View on GitHub
+          </a>
+        </div>
+        <p class="fine-print">Free and open source · Requires macOS 14 or later · Apple Silicon</p>
+      </div>
+    </section>
+
+    <!-- Two ways to sign -->
+    <section id="signing" class="section" aria-labelledby="signing-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Signing</p>
+          <h2 id="signing-title">Two ways to sign</h2>
+          <p class="section-sub">Start with the Apple ID you already have, or bring the certificate from your developer account. Everything else in Preen works the same either way.</p>
+        </header>
+
+        <div class="ways">
+          <article class="way way-appleid reveal">
+            <div class="way-top">
+              <h3>Apple ID</h3>
+              <p class="way-for">For anyone with an Apple ID. No developer membership needed.</p>
+            </div>
+
+            <div class="lifetime" role="img" aria-label="A free signature lasts 7 days. Preen renews it before day 7, so the app keeps working.">
+              <ol class="week" aria-hidden="true">
+                <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li class="week-end">7</li>
+              </ol>
+              <svg class="renew-arc" aria-hidden="true" viewBox="0 0 300 40" preserveAspectRatio="none">
+                <path d="M262 6 C 262 30, 238 34, 150 34 C 62 34, 38 30, 38 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <p class="lifetime-caption" aria-hidden="true">Renewed automatically before day 7</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>You provide</dt><dd>Your Apple ID, password and a two-factor code</dd></div>
+              <div><dt>Preen does</dt><dd>Registers the device and creates the certificate, App ID and provisioning profile</dd></div>
+              <div><dt>Valid for</dt><dd>7 days with a free account, renewed automatically; 1 year with a paid one</dd></div>
+              <div><dt>Free account limits</dt><dd>3 apps per device, 10 new App IDs per 7 days</dd></div>
+            </dl>
+          </article>
+
+          <article class="way way-cert reveal">
+            <div class="way-top">
+              <h3>Own certificate</h3>
+              <p class="way-for">For members of the Apple Developer Program.</p>
+            </div>
+
+            <div class="lifetime lifetime-cert" role="img" aria-label="A certificate signature lasts until your provisioning profile expires.">
+              <div class="profile-bar" aria-hidden="true">
+                <span class="file">.p12</span>
+                <span class="plus">+</span>
+                <span class="file">.mobileprovision</span>
+              </div>
+              <p class="lifetime-caption" aria-hidden="true">Valid until your profile expires</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>You provide</dt><dd>A <code>.p12</code> certificate and a <code>.mobileprovision</code> profile</dd></div>
+              <div><dt>Preen does</dt><dd>Signs with your files exactly as they are</dd></div>
+              <div><dt>Valid for</dt><dd>Your profile's expiry; Preen refreshes installs once you import a newer certificate or profile</dd></div>
+              <div><dt>Limits</dt><dd>Those of your developer account</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Features</p>
+          <h2 id="features-title">Everything between an IPA and your device</h2>
+          <p class="section-sub">Find an app, change what you need, sign it and install it, then let Preen keep it signed.</p>
+        </header>
+
+        <ul class="features reveal">
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M4.5 18.5v6a2 2 0 0 0 2 2h19a2 2 0 0 0 2-2v-6M4.5 18.5l3.2-7.4a2 2 0 0 1 1.84-1.2H11M27.5 18.5l-3.2-7.4a2 2 0 0 0-1.84-1.2H21M4.5 18.5h6.2l1.6 3h7.4l1.6-3h6.2M16 3.5v12m0 0-4-4m4 4 4-4"/></svg>
+            <h3>Sources and IPA files</h3>
+            <p>Browse AltStore-compatible sources, or drag any <code>.ipa</code> onto the window. Downloads stay in the Library, so nothing is downloaded twice.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="7.5" width="9" height="17" rx="2.2"/><path d="M7 21h2"/><rect x="15.5" y="7.5" width="13" height="10" rx="1.6"/><path d="M19 22.5h6M22 17.5v5"/></svg>
+            <h3>Platform detection</h3>
+            <p>Preen reads whether an app is for iOS or tvOS from the IPA before downloading it, and offers only matching devices and certificates.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M13 5.5H8a2.5 2.5 0 0 0-2.5 2.5v16A2.5 2.5 0 0 0 8 26.5h16a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="M19 5.5h7.5V13M26.5 5.5 15 17"/></svg>
+            <h3>Install or export</h3>
+            <p>Sign with a certificate, sign ad hoc for jailbroken or TrollStore devices, or keep an IPA's signature. Install to a device or save the signed <code>.ipa</code>.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M5 9h12M23 9h4M5 16h4M15 16h12M5 23h14M25 23h2"/><circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>
+            <h3>Advanced options</h3>
+            <p>Change the name, bundle ID, version and icon. Use custom entitlements, edit any <code>Info.plist</code> key, and inject <code>.dylib</code>, <code>.framework</code>, <code>.bundle</code> and <code>.deb</code> tweaks.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M25.5 13A10 10 0 0 0 7.2 10.2M6.5 19a10 10 0 0 0 18.3 2.8"/><path d="M6.6 4.8v5.6h5.6M25.4 27.2v-5.6h-5.6"/></svg>
+            <h3>Automatic refresh</h3>
+            <p>Installs are renewed before their signature expires. A menu bar extra keeps Preen running in the background and can open at login.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="5.5" width="25" height="21" rx="2.5"/><path d="M3.5 10.5h25M8 15h9M8 18.5h13M8 22h6"/></svg>
+            <h3>Device log</h3>
+            <p>A live log window for iPhone, iPad and Apple TV, with filtering and saving. When an install fails, the reason is usually there.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="12.5" width="25" height="14" rx="2"/><path d="M11 29.5h10M11.5 7.2a6.4 6.4 0 0 1 9 0M14 9.8a2.8 2.8 0 0 1 4 0"/></svg>
+            <h3>Apple TV pairing</h3>
+            <p>Pair an Apple TV over the network, natively, without Apple Configurator. iPhone and iPad connect over USB or Wi-Fi.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="7.5" width="19" height="13.5" rx="1.8"/><path d="M3.5 24h25l-.9 1.8a1.5 1.5 0 0 1-1.34.83H5.74a1.5 1.5 0 0 1-1.34-.83Z"/></svg>
+            <h3>A real Mac app</h3>
+            <p>Native SwiftUI in light and dark, menu commands with keyboard shortcuts, and a job queue you can stop at any time. In English and Turkish.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section id="screenshots" class="section" aria-labelledby="shots-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Screenshots</p>
+          <h2 id="shots-title">At home on your Mac</h2>
+          <p class="section-sub">A sidebar, a list and a detail view, in light and dark. One Signing page holds your Apple accounts and imported certificates.</p>
+        </header>
+
+        <div class="showcase reveal">
+          <div class="segmented" role="tablist" aria-label="Choose a screenshot">
+            <button type="button" role="tab" id="tab-light" aria-controls="shot-light" aria-selected="true">Light</button>
+            <button type="button" role="tab" id="tab-dark" aria-controls="shot-dark" aria-selected="false" tabindex="-1">Dark</button>
+            <button type="button" role="tab" id="tab-signing" aria-controls="shot-signing" aria-selected="false" tabindex="-1">Signing</button>
+          </div>
+
+          <div class="shots">
+            <figure class="shot" id="shot-light" role="tabpanel" aria-labelledby="tab-light">
+              <img src="assets/main-window-light.webp"
+                   srcset="assets/main-window-light-960.webp 960w, assets/main-window-light.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="1018" loading="lazy" decoding="async"
+                   alt="Preen's main window in light appearance, showing All Apps with an app selected">
+              <figcaption>The main window in light appearance.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-dark" role="tabpanel" aria-labelledby="tab-dark">
+              <img src="assets/main-window-dark.webp"
+                   srcset="assets/main-window-dark-960.webp 960w, assets/main-window-dark.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="1018" loading="lazy" decoding="async"
+                   alt="Preen's main window in dark appearance, showing All Apps with an app selected">
+              <figcaption>The main window in dark appearance.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
+              <img src="assets/signing.webp"
+                   srcset="assets/signing-960.webp 960w, assets/signing.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="1018" loading="lazy" decoding="async"
+                   alt="The Signing page with a signed-in Apple ID and imported certificates">
+              <figcaption>The Signing page, with an Apple ID and imported certificates.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">Your first install in three steps</h2>
+          <p class="section-sub">Set it up once. After that, installing another app is a drag and a click.</p>
+        </header>
+
+        <ol class="steps reveal">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Set up signing</h3>
+            <p>Open <strong>Signing</strong> in the sidebar and choose <strong>Sign In with Apple ID…</strong>, or import your certificate with <strong>Import Certificate…</strong></p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Connect a device</h3>
+            <p>Plug in an iPhone or iPad and tap <strong>Trust</strong>, or pair an Apple TV with <strong>Add Device…</strong> On iOS 16 and later, turn on Developer Mode.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Sign and install</h3>
+            <p>Pick an app from a source or drop an <code>.ipa</code> onto the window, then choose <strong>Sign and Install…</strong></p>
+          </li>
+        </ol>
+        <p class="steps-note reveal">The <strong>Signing Guide</strong> in the Help menu explains every step, including how to get a certificate with Xcode or the developer portal.</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy" class="section" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Privacy</p>
+          <h2 id="privacy-title">Your Apple ID stays between you and Apple</h2>
+          <p class="section-sub">Preen has no accounts of its own and nothing to report back to.</p>
+        </header>
+
+        <ul class="privacy reveal">
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="14.5" width="19" height="13" rx="2.5"/><path d="M10.5 14.5v-4a5.5 5.5 0 0 1 11 0v4M16 19.5v3"/></svg>
+            <h3>Your password goes only to Apple</h3>
+            <p>After Apple accepts it, Preen keeps it in the macOS Keychain on this Mac, so weekly renewals can run unattended. Signing out removes it.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5"/><path d="M4.5 16h23M16 4.5c3.2 3.2 4.6 7 4.6 11.5S19.2 24.3 16 27.5M16 4.5c-3.2 3.2-4.6 7-4.6 11.5s1.4 8.3 4.6 11.5"/></svg>
+            <h3>Anisette sees almost nothing</h3>
+            <p>When the Mac cannot produce Apple's device verification data itself (macOS 27 and later), an anisette server provides it. It sees your IP address and a random device identifier, never your Apple ID. You pick the server in Settings.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M8.5 3.5h10l6 6v17a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2Z"/><path d="M18.5 3.5v6h6"/><circle cx="16" cy="18" r="3.5"/><path d="M13.8 20.8 12.5 25l3.5-1.5 3.5 1.5-1.3-4.2"/></svg>
+            <h3>Certificates stay on your Mac</h3>
+            <p>Imported certificates are kept in Preen's Application Support folder, and their passwords in the Keychain.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3.5 16S8 7.5 16 7.5 28.5 16 28.5 16 24 24.5 16 24.5 3.5 16 3.5 16Z"/><circle cx="16" cy="16" r="4"/><path d="M5.5 26.5l21-21"/></svg>
+            <h3>No analytics, no telemetry</h3>
+            <p>Preen collects nothing about you or how you use it, and its source code is open for anyone to check.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Questions and answers</h2>
+        </header>
+
+        <div class="faq reveal">
+          <details>
+            <summary>Is Preen free?</summary>
+            <div class="answer"><p>Yes. Preen is free software under the GNU General Public License v3.0, and a free Apple ID is all you need to sign apps with it.</p></div>
+          </details>
+          <details>
+            <summary>Do I need an Apple developer account?</summary>
+            <div class="answer"><p>No. Sign in with any Apple ID and Preen registers your device and creates the certificate, App ID and provisioning profile for you. If you are in the Apple Developer Program, you can import your <code>.p12</code> and <code>.mobileprovision</code> instead.</p></div>
+          </details>
+          <details>
+            <summary>Why do apps signed with a free account last only 7 days?</summary>
+            <div class="answer"><p>That is Apple's limit for free accounts. Preen renews installs automatically before the signature runs out; keep it running in the menu bar, and let it open at login if you like. With a paid developer account, signatures last a year.</p></div>
+          </details>
+          <details>
+            <summary>What are the limits of a free account?</summary>
+            <div class="answer"><p>Apple allows 3 sideloaded apps per device at a time and 10 new App IDs per 7 days. If you reach the App ID limit, wait, or reinstall an app you signed before.</p></div>
+          </details>
+          <details>
+            <summary>macOS will not open Preen. What do I do?</summary>
+            <div class="answer"><p>Preen is not notarized. Open it once, then go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. You only need to do this the first time.</p></div>
+          </details>
+          <details>
+            <summary>Does Preen run on Intel Macs?</summary>
+            <div class="answer"><p>Released builds run on Apple Silicon Macs with macOS 14 or later.</p></div>
+          </details>
+          <details>
+            <summary>The app opens on my device and closes at once. Why?</summary>
+            <div class="answer"><p>Turn on Developer Mode (iOS 16 and later) in <strong>Settings → Privacy &amp; Security → Developer Mode</strong>, then restart. With a free account, the signature may also have expired: refresh it in the Library.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing call to action -->
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap reveal">
+        <img src="assets/icon-256.png" srcset="assets/icon-256.png 1x, assets/icon-512.png 2x" width="88" height="88" alt="" loading="lazy">
+        <h2 id="closing-title">Get Preen</h2>
+        <p class="section-sub">Free, open source and made for the Mac.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/gorlev/Preen/blob/main/CHANGELOG.md">What's new</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon-256.png" width="24" height="24" alt="" loading="lazy">
+        <span>Preen</span>
+      </div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/gorlev/Preen">GitHub</a></li>
+        <li><a href="https://github.com/gorlev/Preen/releases">Releases</a></li>
+        <li><a href="https://github.com/gorlev/Preen/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/gorlev/Preen/blob/main/LICENSE">License (GPL-3.0)</a></li>
+      </ul>
+      <p class="legal">Preen is not affiliated with or endorsed by Apple Inc. Apple, iPhone, iPad, Apple TV, macOS, iOS, iPadOS and tvOS are trademarks of Apple Inc. Only install apps you have the right to use.</p>
+      <p class="legal">© 2026 Preen contributors. Free software under the GNU General Public License v3.0.</p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

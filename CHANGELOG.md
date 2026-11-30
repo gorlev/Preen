@@ -23,6 +23,10 @@ version is 0, minor versions may include breaking changes.
   the app asks for (the `brk #0xf00d` requests StikDebug's universal script defined);
   apps without that support cannot use JIT on those devices, and Preen says so.
 
+### Fixed
+- A paid developer account that also lists Apple's free provisioning program is no longer
+  shown as a free account (wrong "3 apps" limit on the device page and free-account notes).
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

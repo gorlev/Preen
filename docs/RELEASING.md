@@ -19,6 +19,9 @@ version is 0, a minor version may contain breaking changes.
    ```
    Install the build and check signing with an Apple ID and with a certificate, an install
    over USB, and the main screens in light and dark appearance.
+   If a dependency changed (Cargo.lock, Sparkle, OpenSSL or zsign), regenerate the bundled
+   license list with `scripts/third_party_licenses.py` and commit it; `build-dmg.sh`
+   refuses to package an out-of-date list.
 5. **Commit**: `Release x.y.z`.
 6. **Tag**: `git tag -a vx.y.z -m "Preen x.y.z"`.
 7. **Build the disk image**: `scripts/build-dmg.sh` produces `Preen-x.y.z.dmg`.

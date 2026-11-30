@@ -51,6 +51,12 @@ struct PreenApp: App {
         }
         .defaultSize(width: 860, height: 560)
 
+        Window("Üçüncü Taraf Lisansları", id: LicensesWindow.id) {
+            LicensesView()
+                .frame(minWidth: 480, minHeight: 320)
+        }
+        .defaultSize(width: 680, height: 720)
+
         Settings {
             SettingsView()
                 .environment(model)

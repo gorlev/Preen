@@ -17,6 +17,9 @@ xcodebuild -project Preen.xcodeproj -scheme Preen -configuration Release \
 
 APP="build/Build/Products/Release/Preen.app"
 [ -d "$APP" ] || { echo "Build failed: $APP not found"; exit 1; }
+echo "==> Checking the third-party license list"
+scripts/third_party_licenses.py --check --sparkle build/SourcePackages/checkouts/Sparkle
+
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
 VOL="Preen $VERSION"
 DMG="Preen-$VERSION.dmg"

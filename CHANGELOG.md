@@ -56,6 +56,9 @@ version is 0, minor versions may include breaking changes.
   built app), both run in CI.
 
 ### Fixed
+- The app now includes the licenses of the software it is built with (Sparkle, OpenSSL,
+  zsign, zlib, MiniZip and the Rust crates), as their licenses require: Help >
+  Third-Party Licenses and Settings > About.
 - A paired Apple TV that is switched off or away from the network now shows as offline
   instead of connected. Preen looks for paired Apple TVs on the network in the background.
 - App icons, source artwork and screenshots are kept in memory and on disk, so pages seen

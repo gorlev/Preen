@@ -684,3 +684,8 @@
 "Etkinliği Göster" = "Afficher l’activité";
 "“%@” öğesini listeden çıkar" = "Retirer « %@ » de la liste";
 "Değer bu türe uymuyor; bu anahtar uygulanmaz." = "La valeur ne correspond pas à ce type ; cette clé ne sera pas appliquée.";
+
+/* Third-party licenses */
+"Üçüncü Taraf Lisansları" = "Licences tierces";
+"Diğer yazılımlar" = "Autres logiciels";
+"Lisans metni bulunamadı." = "Le texte de la licence est introuvable.";

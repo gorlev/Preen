@@ -7,7 +7,7 @@ import AppKit
 /// and dark without touching the user's real library, sources or devices.
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
-///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|
+///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
 ///                    backup|restore|restoreSummary
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
@@ -79,6 +79,7 @@ enum SnapshotMode {
         case "guide": openWindow(id: GuideWindow.id)
         case "settings": openSettings()
         case "deviceLog": openWindow(id: DeviceLogWindow.id)
+        case "licenses": openWindow(id: LicensesWindow.id)
         default: router.sidebar = .library
         }
     }

@@ -174,6 +174,7 @@ private struct RefreshSettingsTab: View {
 }
 
 private struct AboutSettingsTab: View {
+    @Environment(\.openWindow) private var openWindow
     private var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "—"
@@ -188,6 +189,9 @@ private struct AboutSettingsTab: View {
                 LabeledContent("İmzalama", value: "zsign")
                 LabeledContent("Cihaz iletişimi", value: "idevice")
                 LabeledContent("Lisans", value: "GPL-3.0")
+                LabeledContent("Diğer yazılımlar") {
+                    Button("Üçüncü Taraf Lisansları") { openWindow(id: LicensesWindow.id) }
+                }
             } footer: {
                 Text("Preen, kendi sertifikanızla iOS ve tvOS cihazlarına uygulama yüklemeniz için bir geliştirici aracıdır.")
             }

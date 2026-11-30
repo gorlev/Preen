@@ -86,3 +86,22 @@ scripts/check.sh --leaks build/Build/Products/Release/Preen.app
 ```
 
 Both run in CI.
+
+## Third-party licenses
+
+Preen.app contains code under MIT, BSD, Apache-2.0, zlib and LGPL licenses (Sparkle,
+OpenSSL, zsign, zlib, MiniZip and the Rust crates of the device library). Those licenses
+require their text to ship with the app, so `Preen/Resources/ThirdPartyLicenses.txt` is
+bundled and shown from Help > Third-Party Licenses and Settings > About.
+
+The file is generated, never edited by hand:
+
+```sh
+scripts/third_party_licenses.py          # after building once, so Sparkle's checkout exists
+scripts/third_party_licenses.py --check  # what CI and build-dmg.sh run
+```
+
+It lists the crates linked into the app (normal dependencies for aarch64-apple-darwin),
+groups crates that share a license text, and uses the standard texts in
+`scripts/licenses/` for the few crates published without a license file.
+

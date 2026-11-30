@@ -72,3 +72,9 @@ jobs:
 
       - name: Check the app for build machine paths
         run: scripts/check.sh --leaks build/Build/Products/Release/Preen.app
+
+      - name: Check the third-party license list
+        run: |
+          scripts/third_party_licenses.py --check \
+            --sparkle build/SourcePackages/checkouts/Sparkle \
+            --openssl "$(brew --prefix openssl@3)"

@@ -54,6 +54,7 @@ version is 0, minor versions may include breaking changes.
   device queries time out instead of hanging; pairing records are written atomically
   with owner-only permissions.
 - Many smaller issues in downloads, signing and installation.
+- Release builds are stripped and no longer contain paths from the build machine.
 
 ## [0.1.0] - 2026-07-16
 

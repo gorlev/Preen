@@ -162,5 +162,23 @@
 			<string>%lld days before expiry</string>
 		</dict>
 	</dict>
+	<key>%lld yenileme sıraya alındı.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>No refreshes were queued.</string>
+			<key>one</key>
+			<string>%lld refresh was queued.</string>
+			<key>other</key>
+			<string>%lld refreshes were queued.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -73,6 +73,8 @@
 **A real Mac app**
 - Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,
   English and Turkish.
+- **Shortcuts** actions to install an IPA, check for updates, refresh expiring apps and
+  list your Library.
 
 ## Two ways to sign
 
@@ -168,6 +170,7 @@ Preen/
   App/         App entry point and scenes
   Views/       SwiftUI views: one file per page, sheets, Settings, Signing Guide
   Services/    Sources, downloads, signing, auto-refresh, Apple ID, device access
+  Intents/     Shortcuts actions (App Intents)
   Models/      Plain data types
   Resources/   App icon (Icon Composer), localizations, Info.plist
   Vendor/      zsign (code signing) and preen-idevice (Rust: devices and Apple ID)

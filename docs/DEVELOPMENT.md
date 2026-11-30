@@ -8,6 +8,11 @@
 - `Preen/Views`: the main window (`RootView.swift`, `Navigation.swift`), one file
   per sidebar page (list + detail), the sheets, Settings and the Signing Guide.
   The design rules the views follow are in [DESIGN.md](DESIGN.md).
+- `Preen/Intents`: Shortcuts actions. They run inside the app process and use
+  the same model as the windows (`AppModel.shared`). Ready-made shortcut phrases
+  are Turkish in `PreenShortcuts.swift` and English in
+  `en.lproj/AppShortcuts.strings`; action titles and messages go through
+  `Localizable.strings` like every other string.
 
 ## Localization
 

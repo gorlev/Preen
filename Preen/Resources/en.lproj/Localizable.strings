@@ -542,3 +542,33 @@
 "Kaynaklardaki güncellemeleri denetle" = "Check sources for updates";
 "Güncelleme çıkınca bildirim gönder" = "Notify me when an update is available";
 "Preen kaynakları birkaç saatte bir yeniler ve kütüphanenizdeki uygulamaların yeni sürümlerini bildirir. Güncellemeler siz onaylamadan kurulmaz." = "Preen reloads your sources every few hours and tells you about new versions of the apps in your Library. Updates are never installed without your approval.";
+
+/* Shortcuts */
+"IPA Kur" = "Install IPA";
+"IPA dosyasını Preen kütüphanesine ekler ve bağlı bir cihaza kurulmak üzere sıraya alır. Cihaz ve imzalama yöntemi seçilmezse kurulum penceresindeki varsayılanlar kullanılır." = "Adds the IPA file to your Preen Library and queues it to be installed on a connected device. If no device or signing method is chosen, the install sheet's defaults are used.";
+"IPA dosyası" = "IPA File";
+"İmzalama yöntemi" = "Signing Method";
+"İmzalama Yöntemi" = "Signing Method";
+"Kurulumun bitmesini bekle" = "Wait Until Installed";
+"${file} dosyasını kur" = "Install ${file}";
+"%@, %@ cihazına kurulmak üzere sıraya alındı." = "%1$@ was queued to be installed on %2$@.";
+"%@, %@ cihazına kuruldu." = "%1$@ was installed on %2$@.";
+"Uygulama Güncellemelerini Denetle" = "Check for App Updates";
+"Kaynakları yeniler ve kütüphanedeki uygulamaların yeni sürümlerini metin olarak verir. Güncellemeler kurulmaz." = "Reloads your sources and returns the new versions of your Library apps as text. Updates are not installed.";
+"Güncelleme yok." = "No updates.";
+"Süresi Dolanları Yenile" = "Refresh Expiring Apps";
+"Süresi dolmak üzere olan kurulumları hemen denetler ve bağlı cihazlarda yeniden imzalanıp kurulmalarını sıraya alır. Sıraya alınan yenileme sayısını verir." = "Checks installs that are about to expire right away and queues them to be re-signed and installed on connected devices. Returns how many refreshes were queued.";
+"Kütüphanedeki Uygulamalar" = "Library Apps";
+"Preen kütüphanesindeki uygulamaları adı, sürümü ve platformuyla birlikte verir." = "Returns the apps in your Preen Library with their name, version and platform.";
+"Kütüphane Uygulaması" = "Library App";
+"Ad" = "Name";
+"%@ · %@" = "%1$@ · %2$@";
+"IPA dosyası okunamadı." = "The IPA file could not be read.";
+"IPA içe aktarılamadı: %@" = "The IPA could not be imported: %@";
+"Bağlı cihaz yok. iPhone, iPad veya Apple TV'nizi bağlayıp yeniden deneyin." = "No device is connected. Connect your iPhone, iPad or Apple TV and try again.";
+"%@ bağlı değil. Cihazı bağlayıp yeniden deneyin." = "%@ is not connected. Connect the device and try again.";
+"Apple ID ile giriş yapılmamış. Preen'de Apple ID ile giriş yapıp yeniden deneyin." = "Not signed in with an Apple ID. Sign in with your Apple ID in Preen and try again.";
+"İmzalama yöntemi yok. Preen'de Apple ID ile giriş yapın veya bir sertifika içe aktarın." = "There is no way to sign the app. Sign in with an Apple ID in Preen or import a certificate.";
+"Kurulum iptal edildi." = "The install was cancelled.";
+"Güncelleme denetimi Ayarlar'da kapalı." = "Update checks are turned off in Settings.";
+"Otomatik yenileme Ayarlar'da kapalı." = "Automatic refresh is turned off in Settings.";

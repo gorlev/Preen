@@ -5,7 +5,7 @@ import SwiftUI
 struct PreenApp: App {
     @NSApplicationDelegateAdaptor(PreenAppDelegate.self) private var appDelegate
     @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
-    @State private var model = SnapshotMode.isActive ? AppModel.preview : AppModel.live()
+    @State private var model = AppModel.shared
     @State private var router = AppRouter()
 
     var body: some Scene {

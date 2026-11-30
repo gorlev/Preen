@@ -14,6 +14,9 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Shortcuts actions:** Install IPA (with an optional device and signing method, and an
+  option to wait until the install finishes), Check for App Updates, Refresh Expiring Apps
+  and Library Apps, plus ready-made shortcuts with Siri phrases in Turkish and English.
 
 ## [0.2.0] - 2026-11-30
 

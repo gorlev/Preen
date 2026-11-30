@@ -994,6 +994,11 @@ final class AppModel {
 }
 
 extension AppModel {
+    /// The one model of the running app. The windows and the menu bar extra
+    /// get it from PreenApp; Shortcuts actions run in the same process but
+    /// outside any view, so they reach the same instance through here.
+    static let shared: AppModel = SnapshotMode.isActive ? .preview : .live()
+
     /// The running app: real sources (seeded on first launch), real persisted
     /// certificates, and real devices discovered via the idevice backend.
     static func live() -> AppModel {

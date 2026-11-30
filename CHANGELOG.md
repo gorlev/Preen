@@ -18,6 +18,9 @@ version is 0, minor versions may include breaking changes.
   its featured apps and its latest news. App pages gain a scrolling screenshot strip with
   a larger viewer (arrow keys to browse, Escape to close), the app subtitle, the category
   and the permissions the app declares. Missing or unusual fields in a source are ignored.
+- **Shortcuts actions:** Install IPA (with an optional device and signing method, and an
+  option to wait until the install finishes), Check for App Updates, Refresh Expiring Apps
+  and Library Apps, plus ready-made shortcuts with Siri phrases in Turkish and English.
 
 ## [0.2.0] - 2026-11-30
 

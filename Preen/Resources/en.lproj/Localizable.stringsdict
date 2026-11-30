@@ -130,6 +130,40 @@
 			<string>Updates are available for %lld apps</string>
 		</dict>
 	</dict>
+	<key>%lld yenileme sıraya alındı.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld refresh was queued.</string>
+			<key>other</key>
+			<string>%lld refreshes were queued.</string>
+			<key>zero</key>
+			<string>No refreshes were queued.</string>
+		</dict>
+	</dict>
+	<key>+%lld daha</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>+%lld more</string>
+			<key>other</key>
+			<string>+%lld more</string>
+		</dict>
+	</dict>
 	<key>Sertifika %lld gün içinde dolacak.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -160,22 +194,6 @@
 			<string>%lld day before expiry</string>
 			<key>other</key>
 			<string>%lld days before expiry</string>
-		</dict>
-	</dict>
-	<key>+%lld daha</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@n@</string>
-		<key>n</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>+%lld more</string>
-			<key>other</key>
-			<string>+%lld more</string>
 		</dict>
 	</dict>
 </dict>

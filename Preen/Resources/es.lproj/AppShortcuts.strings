@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Frases en español para los atajos predefinidos de PreenShortcuts.swift.
+   Las claves son las frases en turco del código. */
+"${applicationName} ile IPA kur" = "Instala un IPA con ${applicationName}";
+"${applicationName} ile uygulama kur" = "Instala una app con ${applicationName}";
+"${applicationName} ile güncellemeleri denetle" = "Busca actualizaciones en ${applicationName}";
+"${applicationName} ile uygulama güncellemelerini denetle" = "Busca actualizaciones de apps con ${applicationName}";
+"${applicationName} ile süresi dolanları yenile" = "Renueva las apps que van a caducar con ${applicationName}";
+"${applicationName} kurulumlarını yenile" = "Renueva las instalaciones de ${applicationName}";
+"${applicationName} kütüphanesindeki uygulamalar" = "Apps de mi biblioteca de ${applicationName}";
+"${applicationName} kütüphanesini göster" = "Muestra mi biblioteca de ${applicationName}";

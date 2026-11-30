@@ -176,7 +176,7 @@ extension AppModel {
     // MARK: Account details
 
     func refreshAppleUsage() {
-        guard let teamID = appleTeam?.id else { return }
+        guard persistsRecords, let teamID = appleTeam?.id else { return }
         Task {
             let usage = try? await Task.detached { try AppleIDService.usage(teamID: teamID) }.value
             appleUsage = usage

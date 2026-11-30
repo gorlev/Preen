@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to Preen are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the major
+version is 0, minor versions may include breaking changes.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-11-30
+
+### Added
+- **Apple ID signing** for accounts without a developer membership: sign in with your
+  Apple ID and a two-factor code, and Preen registers the device and creates the
+  certificate, App ID and provisioning profile itself.
+- A single **Signing** page for both paths (Apple ID and imported certificates), with an
+  account page showing remaining App IDs, registered devices and Apple-side certificates
+  that can be revoked.
+- **Signing modes**: sign with a certificate, sign ad hoc, or install an IPA without
+  re-signing; install on a device or save the signed IPA to a file.
+- **Advanced options**: app name, bundle ID, version and icon; older system versions,
+  iPhone/iPad restrictions, file sharing, removing extensions and the Watch app; custom
+  entitlements; `.dylib`, `.framework`, `.bundle` and `.deb` injection; any `Info.plist` key.
+- **Automatic refresh** of installs before their signature expires, with notifications.
+- A **menu bar extra** that keeps Preen running in the background, and an option to open
+  at login.
+- A live **device log** window for iPhone, iPad and Apple TV.
+- A **job queue** with a Stop button in the Activity popover.
+- Platform detection (iOS or tvOS) from the remote IPA before downloading; the install
+  sheet only offers matching devices and certificates.
+- A redesigned three-column window with menu commands and keyboard shortcuts, context
+  menus, drag and drop of `.ipa` files, and a separate Signing Guide window.
+- File > Show Downloads Folder.
+
+### Changed
+- Downloads are added to the Library as soon as they finish and are reused for later
+  installs of the same version.
+- The Signing Guide covers free and paid accounts, Xcode and developer portal routes,
+  Developer Mode, finding a device UDID and common install failures.
+- Turkish text uses the formal form of address; the English translation was rewritten
+  with proper plural forms.
+
+### Fixed
+- The app no longer freezes at launch with the menu bar extra enabled.
+- The offline source cache now survives relaunches; malformed apps no longer break a
+  whole source; HTTP error pages are no longer saved as IPAs.
+- The team ID is read correctly from certificates; profiles that do not include the
+  certificate are rejected at import; enterprise profiles are accepted.
+- iOS and tvOS builds that share a bundle ID no longer overwrite each other.
+- A panic in the device backend no longer crashes the app; Apple TV connections and
+  device queries time out instead of hanging; pairing records are written atomically
+  with owner-only permissions.
+- Many smaller issues in downloads, signing and installation.
+
+## [0.1.0] - 2026-07-16
+
+### Added
+- AltStore-compatible sources, IPA download and local IPA import.
+- Certificate import (`.p12` and `.mobileprovision`) and code signing with zsign.
+- Installation over USB and Wi-Fi, and native Apple TV pairing.
+- A Library of downloaded, signed and installed apps.
+- English and Turkish localization.
+
+[Unreleased]: ../../compare/v0.2.0...HEAD
+[0.2.0]: ../../compare/v0.1.0...v0.2.0
+[0.1.0]: ../../releases/tag/v0.1.0

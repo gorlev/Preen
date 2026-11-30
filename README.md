@@ -1,117 +1,199 @@
-# Preen
+<h1 align="center">Preen</h1>
 
-A native macOS app for sideloading iOS, iPadOS and tvOS apps from your Mac using
-your own signing certificates — with first-class support for AltStore-compatible
-sources.
+<p align="center">
+  <strong>Sign and install iOS, iPadOS and tvOS apps from your Mac.</strong><br>
+  A native macOS app for sideloading with a free Apple ID or your own developer certificate.
+</p>
 
-Preen re-signs an `.ipa` with a signing identity you provide (a `.p12` key/cert
-pair plus a `.mobileprovision` profile) and installs it onto a connected device
-over USB (iPhone/iPad) or wirelessly (Apple TV).
+<p align="center">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-blue">
+  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
+  <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-green">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+    <img alt="Preen's main window: sources in the sidebar, apps in the middle, app details on the right" src="docs/images/main-window-light.png" width="860">
+  </picture>
+</p>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Two ways to sign](#two-ways-to-sign)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Privacy and security](#privacy-and-security)
+- [Troubleshooting](#troubleshooting)
+- [Building from source](#building-from-source)
+- [Project layout](#project-layout)
+- [Contributing](#contributing)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
 ## Features
 
-- **AltStore sources** — add AltStore-compatible JSON repositories and browse their apps.
-- **Two ways to sign** — sign in with an **Apple ID** (no developer membership needed:
-  Preen registers the device and creates the certificate, App ID and profile, and renews a
-  free account's 7-day signature automatically), or import your own `.p12` +
-  `.mobileprovision` from a developer account.
-- **Sign & install** — pick a version, a certificate and a target device in one sheet.
-- **Signing modes** — sign with a certificate, sign ad hoc (for jailbroken or TrollStore
-  devices) or install an already-signed IPA as is; install on a device or save the
-  signed IPA to a file.
-- **Advanced options** — change the app name, bundle ID, version and icon; allow older
-  system versions, remove iPhone/iPad restrictions, turn on file sharing, remove
-  extensions; use a custom entitlements file; inject .dylib, .framework, .bundle or .deb
-  tweaks; set or remove any Info.plist key.
-- **Queue** — jobs run one after another and can be stopped from the Activity popover.
-- **Automatic refresh** — Preen remembers what it installed on each device and, before a
-  signature expires, signs and installs the app again with a newer certificate or profile
-  (for a free account: the profile Xcode renews every week). A menu bar icon keeps it
-  running in the background, and it can open at login.
-- **Device log** — a live log window for connected iPhones, iPads and Apple TVs, with a
-  filter and saving to a file.
-- **Three-column window** — a sidebar with Library, per-source pages, Certificates and
-  Devices; drag an `.ipa` onto the window to import it.
-- **Menu commands with shortcuts** — ⌘N add source, ⌘O import IPA, ⇧⌘O import
-  certificate, ⌘R refresh, ⌘1–⌘4 switch pages.
-- **Device manager** — see connected iPhone/iPad (USB) and Apple TV (wireless) devices.
-- **Native Apple TV pairing** — discover an Apple TV from its Remote App and Devices
-  screen, start pairing so tvOS displays a PIN, then enter it and reconnect without
-  Apple Configurator.
-- **Library** — track what you've downloaded, signed and installed.
-- **Signing Guide** — a built-in window (Help → Signing Guide) that walks through getting
-  a certificate and profile with Xcode or the developer portal.
+**Signing**
+- **Apple ID signing** — no developer membership needed. Preen registers the device and
+  creates the certificate, App ID and provisioning profile for you.
+- **Your own certificate** — import a `.p12` and `.mobileprovision` from a developer account.
+- **Ad hoc signing** for jailbroken or TrollStore devices, or install an already-signed IPA
+  as it is.
+- **Install or export** — install straight to a device, or save the signed `.ipa` to a file.
 
-## Requirements
+**Advanced options**
+- Change the app name, bundle ID, version and icon.
+- Allow older system versions, remove iPhone/iPad restrictions, turn on file sharing,
+  remove app extensions and the Watch app.
+- Use a custom entitlements file and edit any `Info.plist` key.
+- Inject `.dylib`, `.framework`, `.bundle` and `.deb` tweaks; references to hooking
+  libraries are pointed at an injected copy automatically.
 
-- macOS 14 (Sonoma) or later — **Apple Silicon** (the native dependencies are
-  built for arm64; released builds are Apple Silicon only)
-- Xcode 15 or later
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
-- OpenSSL 3 (`brew install openssl@3`) — the bundled zsign signer links against it
-  statically. Build settings expect the Homebrew prefix `/opt/homebrew/opt/openssl@3`
-  (Apple Silicon).
-- Rust toolchain (`brew install rust`) — the device backend (`Preen/Vendor/preen-idevice`)
-  is a Rust staticlib built by a pre-build script via `cargo`.
+**Apps and sources**
+- Browse AltStore-compatible sources, or drag any `.ipa` onto the window.
+- Preen reads each app's platform (iOS or tvOS) from the IPA before downloading it and
+  only offers matching devices and certificates.
+- Downloads are kept in the Library, so reinstalling never downloads the same file twice.
 
-## Building
+**Devices**
+- iPhone and iPad over USB or Wi-Fi; Apple TV over the network with native pairing
+  (no Apple Configurator needed).
+- A live **device log** window with filtering and saving.
 
-The Xcode project is generated from `project.yml`, so it is not checked in:
+**Staying signed**
+- **Automatic refresh** renews installs before their signature expires — fully automatic
+  with an Apple ID, and with a newer certificate or profile otherwise.
+- A menu bar extra keeps Preen running in the background; it can open at login.
+- Jobs run one after another in a queue you can stop at any time.
+
+**A real Mac app**
+- Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,
+  English and Turkish.
+
+## Two ways to sign
+
+| | Apple ID | Own certificate |
+|---|---|---|
+| **For** | Anyone with an Apple ID | Apple Developer Program members |
+| **You provide** | Apple ID, password and a two-factor code | A `.p12` and a `.mobileprovision` |
+| **Preen does** | Registers the device, creates the certificate, App ID and profile | Uses your files as they are |
+| **Valid for** | 7 days with a free account (renewed automatically), 1 year with a paid one | Your profile's expiry |
+| **Limits** | Free accounts: 3 apps per device, 10 new App IDs per 7 days | Your account's limits |
+
+<p align="center">
+  <img alt="The Signing page with a signed-in Apple ID and imported certificates" src="docs/images/signing.png" width="760">
+</p>
+
+## Installation
+
+1. Download the latest `Preen-x.y.z.dmg` from the [Releases](../../releases) page.
+2. Open the disk image and drag **Preen** to **Applications**.
+3. Preen is not notarized. The first time, open it once, then go to
+   **System Settings → Privacy & Security** and click **Open Anyway**.
+
+Released builds run on Apple Silicon Macs with macOS 14 or later.
+
+## Quick start
+
+1. **Set up signing.** Open **Signing** in the sidebar and choose
+   **Sign In with Apple ID…**, or import your certificate with **Import Certificate…**.
+2. **Connect a device.** Plug in an iPhone or iPad and tap **Trust**, or pair an Apple TV
+   with **Add Device…** (File menu).
+3. **Turn on Developer Mode** on iPhone or iPad (iOS 16 and later):
+   **Settings → Privacy & Security → Developer Mode**, then restart. Apple TV does not
+   need this.
+4. **Install an app.** Pick an app from a source or drop an `.ipa` onto the window, then
+   choose **Sign and Install…**.
+
+The built-in **Signing Guide** (Help menu) explains every step, including how to get a
+certificate with Xcode or the developer portal.
+
+## Privacy and security
+
+- **Your Apple ID password is sent only to Apple.** After Apple accepts it, Preen keeps it
+  in the macOS Keychain (this Mac only) so weekly renewals can run unattended. Signing out
+  removes it.
+- **Anisette.** Apple's sign-in needs device verification data ("anisette"). When the Mac
+  cannot produce it itself — macOS 27 and later — Preen fetches it from a remote anisette
+  server. The server sees your IP address and a random device identifier, never your
+  Apple ID, password, codes or session. You can choose the server in
+  **Settings → General**.
+- **Certificates** you import are stored in Preen's Application Support folder; their
+  passwords live in the Keychain.
+- Preen has no analytics, no telemetry and no accounts of its own.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The app opens on the device and closes at once | Turn on Developer Mode (iOS 16+). With a free account, the signature may have expired: refresh it in the Library. |
+| "This profile does not contain the device's UDID" | Register the device in your developer account and download the profile again, or use Apple ID signing, which registers it for you. |
+| "Maximum number of installed apps" | Free accounts can run 3 sideloaded apps per device at a time. Remove one first. |
+| "App ID limit reached" | Free accounts can create 10 App IDs per 7 days. Wait, or reinstall an app you signed before. |
+| An Apple TV is not found | Keep **Settings → Remotes and Devices → Remote App and Devices** open on the Apple TV, use the same network, and turn off VPN or iCloud Private Relay. |
+| Sign-in fails with an anisette error | Try again later or pick another anisette server in Settings. |
+
+For anything else, open **Window → Device Log** while installing — the reason is usually there.
+
+## Building from source
+
+**Requirements**
+- macOS 14 or later on Apple Silicon, Xcode 15 or later
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- OpenSSL 3: `brew install openssl@3` (linked statically; expected at `/opt/homebrew/opt/openssl@3`)
+- Rust: `brew install rust` (the device and Apple ID backend is a Rust static library built
+  by a pre-build script)
+
+**Build**
 
 ```sh
 xcodegen generate
 xcodebuild -project Preen.xcodeproj -scheme Preen build
-# or open it in Xcode:
-open Preen.xcodeproj
 ```
 
-## Usage notes
+Or open `Preen.xcodeproj` in Xcode. The Xcode project is generated from `project.yml` and
+is not checked in. To build a disk image, run `scripts/build-dmg.sh`.
 
-- **Apple ID signing:** the password is sent only to Apple and kept in the macOS Keychain
-  so weekly renewals can run unattended. Sign-in needs anisette data; when the Mac cannot
-  produce it (macOS 27 and later), Preen fetches it from a remote anisette server, which
-  sees your IP address but never your Apple ID, password or codes. The server can be
-  changed in Settings. Free accounts are limited by Apple to 3 apps per device and 10 App
-  IDs per 7 days, and the app's bundle ID gets the team ID appended.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for localization rules and the screenshot
+mode, and [docs/RELEASING.md](docs/RELEASING.md) for the release checklist.
 
-- **First launch:** the app is not notarized. Open Preen once, then go to *System Settings →
-  Privacy & Security*, click *Open Anyway* and confirm. (Right-click → Open no longer
-  bypasses Gatekeeper on macOS 15 and later.)
-- **Signing material:** import an Apple Development or Apple Distribution `.p12` together
-  with a Development or Ad Hoc `.mobileprovision` whose device list includes the UDID of
-  the device you are installing onto. With a free Apple ID, the certificate and profile
-  come from Xcode; the profile expires after 7 days (max 3 apps per device, 10 App IDs per
-  week). If the profile uses an explicit (non-wildcard) App ID, set *Advanced Options →
-  Bundle identifier* to match it. *Help → Signing Guide* covers both routes.
-- **Developer Mode:** on iOS/iPadOS 16 and later, enable *Settings → Privacy & Security →
-  Developer Mode* to run development-signed apps. It is not needed on Apple TV.
-- **Platform match:** iOS apps install on iPhone/iPad, tvOS apps on Apple TV. Installing
-  an iOS app onto an Apple TV is rejected up front (one common cause of install failures).
-- **Wi-Fi:** to reach an iPhone/iPad over the network, connect it via USB once and choose
-  *Enable Wi-Fi Connection* from its page. This is the same setting as Finder's *Show this
-  iPhone when on Wi-Fi*; the device must stay awake on the same network.
-- **Apple TV:** put the Mac and Apple TV on the same local network, open *Settings →
-  Remotes and Devices → Remote App and Devices* on the Apple TV, then use *Add Device…*
-  in Preen to discover it. Start pairing, then enter the six-digit PIN that appears.
-  A VPN or iCloud Private Relay can block discovery.
+## Project layout
 
-## Status
+```
+Preen/
+  App/         App entry point and scenes
+  Views/       SwiftUI views: one file per page, sheets, Settings, Signing Guide
+  Services/    Sources, downloads, signing, auto-refresh, Apple ID, device access
+  Models/      Plain data types
+  Vendor/      zsign (code signing) and preen-idevice (Rust: devices and Apple ID)
+docs/          Design notes, development and release guides, screenshots
+scripts/       Disk image and icon scripts
+```
 
-Working: AltStore source browsing, IPA download, local IPA import, certificate
-import/parsing, real code signing (zsign), usbmuxd device detection, and native
-Apple TV RemotePairing discovery/PIN exchange. Device installation uses AFC and
-installation_proxy over USB or an authenticated Apple TV RemotePairing tunnel.
+## Contributing
 
-## Third-party
+Bug reports and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+first, and report security issues privately as described in [SECURITY.md](SECURITY.md).
+Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-- [zsign](https://github.com/zhlynn/zsign) (MIT) — vendored under `Preen/Vendor/zsign`
-  and used for code signing. Its license is kept alongside the sources.
-- [idevice](https://github.com/jkcoxson/idevice) — wrapped by the Rust crate under
-  `Preen/Vendor/preen-idevice` for device communication (usbmuxd, lockdown, AFC,
-  installation_proxy).
-- [isideload](https://github.com/nab138/isideload) (MIT) — used by the same crate for
-  Apple ID sign-in, anisette and Apple's developer services.
+## Acknowledgements
+
+Preen builds on these open-source projects:
+
+- [zsign](https://github.com/zhlynn/zsign) (MIT) — code signing, vendored under `Preen/Vendor/zsign`.
+- [idevice](https://github.com/jkcoxson/idevice) (MIT) — usbmuxd, lockdown, AFC, installation
+  proxy, syslog relay and RemotePairing.
+- [isideload](https://github.com/nab138/isideload) (MIT) — Apple ID sign-in, anisette and
+  Apple's developer services.
 
 ## License
 
-Preen is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+Preen is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+
+Preen is not affiliated with or endorsed by Apple Inc. Apple, iPhone, iPad, Apple TV,
+macOS, iOS, iPadOS and tvOS are trademarks of Apple Inc. Only install apps you have the
+right to use.

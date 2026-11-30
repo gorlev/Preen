@@ -11,6 +11,9 @@ version is 0, a minor version may contain breaking changes.
 2. **Update the changelog**: move the entries under `Unreleased` in `CHANGELOG.md` into a
    new section `## [x.y.z] - YYYY-MM-DD`, and update the comparison links at the bottom.
 3. **Update the version badge** in `README.md`.
+   On the website (`site/index.html`), update the “New” line in the hero to the release's
+   headline features. The download buttons, version, size and the What's New dialog read the
+   latest GitHub release on their own.
 4. **Build and test**:
    ```sh
    (cd Preen/Vendor/preen-idevice && cargo test --release && cargo clippy --release)

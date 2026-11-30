@@ -16,6 +16,7 @@ struct PreenApp: App {
                 .environment(model)
                 .environment(router)
                 .frame(minWidth: 960, minHeight: 540)
+                .task { await Diagnostics.runHeadlessIfRequested(model) }
         }
         .defaultSize(width: 1200, height: 720)
         .commands {

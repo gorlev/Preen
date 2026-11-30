@@ -605,3 +605,6 @@
 "Kurulum iptal edildi." = "The install was cancelled.";
 "Güncelleme denetimi Ayarlar'da kapalı." = "Update checks are turned off in Settings.";
 "Otomatik yenileme Ayarlar'da kapalı." = "Automatic refresh is turned off in Settings.";
+/* Export diagnostics */
+"Tanılama Bilgisini Dışa Aktar…" = "Export Diagnostics…";
+"Tanılama bilgisi kaydedilemedi" = "Could not save the diagnostics";

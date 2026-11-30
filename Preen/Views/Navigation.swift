@@ -122,7 +122,13 @@ final class AppRouter {
     /// Refreshes whatever the current page shows.
     func refresh(_ model: AppModel) async {
         switch sidebar ?? .library {
-        case .devices: await model.refreshDevices()
+        case .devices:
+            await model.refreshDevices()
+            // Also list the selected device's apps again, once they were listed.
+            if let device = model.devices.first(where: { $0.udid == deviceSelection && $0.isConnected }),
+               model.appList(for: device)?.loadedAt != nil {
+                await model.loadInstalledApps(for: device)
+            }
         case .allApps, .source: await model.refreshSources()
         default: break
         }

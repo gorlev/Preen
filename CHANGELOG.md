@@ -29,6 +29,10 @@ version is 0, minor versions may include breaking changes.
   IPA files, to one `.preenbackup` file encrypted with a password you choose (AES-GCM, key
   from PBKDF2). File > Restore Backup… shows what the file holds and merges the parts you
   pick without duplicating anything. Also in Settings > Backup.
+- **Apps on a device:** the device page lists the apps installed on a connected iPhone,
+  iPad or Apple TV, with Preen's installs marked and listed first, then apps sideloaded by
+  other tools (App Store apps on request). Apps can be removed from there, and with a free
+  Apple ID the page shows how many of the device's 3 free-account apps are in use.
 
 ## [0.2.0] - 2026-11-30
 

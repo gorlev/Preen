@@ -175,6 +175,23 @@ enum DeviceService {
         throw DeviceServiceError.backend(errorMessage(from: response) ?? String(localized: "Kaldırma başarısız oldu."))
     }
 
+    /// Lists the user-installed apps on the device. Takes ffiLock like install
+    /// and uninstall, so a listing never runs against an app being replaced.
+    /// Blocking; call off the main actor.
+    static func installedApps(udid: String) throws -> [DeviceApp] {
+        guard let response = callBackend({ preen_idevice_installed_apps_json(udid) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let message = errorMessage(from: response) {
+            throw DeviceServiceError.backend(message)
+        }
+        guard let data = response.data(using: .utf8),
+              let apps = try? JSONDecoder().decode([DeviceApp].self, from: data) else {
+            throw DeviceServiceError.backend(String(localized: "Uygulama listesi okunamadı."))
+        }
+        return apps
+    }
+
     /// Installs the signed .ipa onto the device. Blocking; call off the main actor.
     static func install(udid: String, ipaPath: String) throws {
         guard let response = callBackend({ preen_idevice_install(udid, ipaPath) }) else {

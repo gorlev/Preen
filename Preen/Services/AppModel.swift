@@ -114,6 +114,8 @@ final class AppModel {
     var lastSourceError: String?
     /// True while scanning for connected devices.
     var isScanningDevices = false
+    /// Apps installed on each device, by UDID, listed on demand (DeviceApps.swift).
+    var deviceApps: [String: DeviceAppList] = [:]
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared

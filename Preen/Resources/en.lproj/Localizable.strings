@@ -646,3 +646,21 @@
 "Yedek" = "Backup";
 "Kaynaklarınızı, ayarlarınızı, sertifikalarınızı, kurulum kayıtlarınızı ve kütüphanenizi parolayla şifrelenmiş tek bir dosyaya kaydedin ve başka bir Mac'te geri yükleyin." = "Save your sources, settings, certificates, install records and Library to a single password-encrypted file and restore it on another Mac.";
 "Kütüphanede indirilmiş IPA dosyası yok." = "There are no downloaded IPA files in the Library.";
+/* Apps on a device */
+"Uygulama listesi okunamadı." = "The app list could not be read.";
+"Uygulamalar" = "Apps";
+"Uygulamaları Yeniden Listele" = "List Apps Again";
+"Uygulamaları yeniden listele (⌘R)" = "List the apps again (⌘R)";
+"Ücretsiz Apple ID ile imzalanan uygulamalardan bir cihazda aynı anda en fazla 3 tanesi kurulu olabilir. Sınır, hangi araçla kurulduğuna bakılmaksızın ücretsiz hesapla imzalanmış uygulamaları sayar; Preen yalnızca oturum açtığınız hesapla imzalananları tanıyabilir." = "At most 3 apps signed with a free Apple ID can be installed on a device at the same time. The limit counts every app signed with a free account, whichever tool installed it; Preen can only recognize the ones signed with the account you are signed in with.";
+"“%@” %@ cihazından kaldırılsın mı?" = "Remove “%@” from %@?";
+"Uygulama ve cihazdaki tüm verileri silinir. Bu işlem geri alınamaz." = "The app and all of its data on the device will be deleted. This cannot be undone.";
+"Uygulama kaldırılamadı" = "The App Could Not Be Removed";
+"Listele" = "List";
+"Uygulamalar okunuyor…" = "Reading apps…";
+"Bu cihaza kurulu uygulamaları görmek için listeleyin." = "List the apps to see what is installed on this device.";
+"Ücretsiz hesap" = "Free account";
+"Preen veya başka bir araçla kurulmuş uygulama yok." = "No apps installed by Preen or another tool.";
+"Yalnızca Yan Yüklenenleri Göster" = "Show Only Sideloaded Apps";
+"Kaldır…" = "Remove…";
+"Uygulamayı cihazdan kaldır" = "Remove the app from the device";
+"Preen ile kuruldu" = "Installed with Preen";

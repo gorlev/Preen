@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>"%@" sertifikası %lld gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Das Zertifikat „%@“ läuft in %#@days@ ab. Signieren Sie Ihre Apps vor Ablauf erneut.</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tag</string>
+			<key>other</key>
+			<string>%lld Tagen</string>
+		</dict>
+	</dict>
+	<key>%lld / %lld uygulama kullanılıyor</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$lld von %2$#@apps@ in Gebrauch</string>
+		<key>apps</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld App</string>
+			<key>other</key>
+			<string>%2$lld Apps</string>
+		</dict>
+	</dict>
+	<key>%lld ayar</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Einstellung</string>
+			<key>other</key>
+			<string>%lld Einstellungen</string>
+		</dict>
+	</dict>
+	<key>%lld değişiklik</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Änderung</string>
+			<key>other</key>
+			<string>%lld Änderungen</string>
+		</dict>
+	</dict>
+	<key>%lld gün</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tag</string>
+			<key>other</key>
+			<string>%lld Tage</string>
+		</dict>
+	</dict>
+	<key>%lld gün kaldı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tag übrig</string>
+			<key>other</key>
+			<string>%lld Tage übrig</string>
+		</dict>
+	</dict>
+	<key>%lld güncelleme</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@updates@</string>
+		<key>updates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Update</string>
+			<key>other</key>
+			<string>%lld Updates</string>
+		</dict>
+	</dict>
+	<key>%lld iş sürüyor</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Auftrag läuft</string>
+			<key>other</key>
+			<string>%lld Aufträge laufen</string>
+		</dict>
+	</dict>
+	<key>%lld kaynak</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Quelle</string>
+			<key>other</key>
+			<string>%lld Quellen</string>
+		</dict>
+	</dict>
+	<key>%lld kurulum</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Installation</string>
+			<key>other</key>
+			<string>%lld Installationen</string>
+		</dict>
+	</dict>
+	<key>%lld saat</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Stunde</string>
+			<key>other</key>
+			<string>%lld Stunden</string>
+		</dict>
+	</dict>
+	<key>%lld satır</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zeile</string>
+			<key>other</key>
+			<string>%lld Zeilen</string>
+		</dict>
+	</dict>
+	<key>%lld satır atlandı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zeile übersprungen</string>
+			<key>other</key>
+			<string>%lld Zeilen übersprungen</string>
+		</dict>
+	</dict>
+	<key>%lld sertifika</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zertifikat</string>
+			<key>other</key>
+			<string>%lld Zertifikate</string>
+		</dict>
+	</dict>
+	<key>%lld sonuç</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Ergebnis</string>
+			<key>other</key>
+			<string>%lld Ergebnisse</string>
+		</dict>
+	</dict>
+	<key>%lld uygulama</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld App</string>
+			<key>other</key>
+			<string>%lld Apps</string>
+		</dict>
+	</dict>
+	<key>%lld uygulama için güncelleme var</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Ein Update für %lld App verfügbar</string>
+			<key>other</key>
+			<string>Updates für %lld Apps verfügbar</string>
+		</dict>
+	</dict>
+	<key>%lld yenileme sıraya alındı.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Erneuerung wurde eingereiht.</string>
+			<key>other</key>
+			<string>%lld Erneuerungen wurden eingereiht.</string>
+			<key>zero</key>
+			<string>Es wurde keine Erneuerung eingereiht.</string>
+		</dict>
+	</dict>
+	<key>+%lld daha</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>+%lld weitere</string>
+			<key>other</key>
+			<string>+%lld weitere</string>
+		</dict>
+	</dict>
+	<key>Parola en az %lld karakter olmalı.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Das Passwort muss mindestens %#@n@ lang sein.</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zeichen</string>
+			<key>other</key>
+			<string>%lld Zeichen</string>
+		</dict>
+	</dict>
+	<key>Sertifika %lld gün içinde dolacak.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Das Zertifikat läuft in %lld Tag ab.</string>
+			<key>other</key>
+			<string>Das Zertifikat läuft in %lld Tagen ab.</string>
+		</dict>
+	</dict>
+	<key>Süre dolmadan %lld gün önce</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tag vor Ablauf</string>
+			<key>other</key>
+			<string>%lld Tage vor Ablauf</string>
+		</dict>
+	</dict>
+	<key>Tüm Uygulamaları Göster (%lld)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Alle Apps anzeigen (%lld)</string>
+			<key>other</key>
+			<string>Alle Apps anzeigen (%lld)</string>
+		</dict>
+	</dict>
+	<!-- Accessibility -->
+	<key>%lld sertifika uyarısı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zertifikatwarnung</string>
+			<key>other</key>
+			<string>%lld Zertifikatwarnungen</string>
+		</dict>
+	</dict>
+	<key>%lld cihaz bağlı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Gerät verbunden</string>
+			<key>other</key>
+			<string>%lld Geräte verbunden</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

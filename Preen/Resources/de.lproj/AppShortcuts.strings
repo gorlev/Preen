@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* German phrases for the ready-made shortcuts in PreenShortcuts.swift.
+   Keys are the Turkish phrases from the code. */
+"${applicationName} ile IPA kur" = "Installiere eine IPA mit ${applicationName}";
+"${applicationName} ile uygulama kur" = "Installiere eine App mit ${applicationName}";
+"${applicationName} ile güncellemeleri denetle" = "Suche nach Updates in ${applicationName}";
+"${applicationName} ile uygulama güncellemelerini denetle" = "Suche nach App-Updates mit ${applicationName}";
+"${applicationName} ile süresi dolanları yenile" = "Erneuere ablaufende Apps mit ${applicationName}";
+"${applicationName} kurulumlarını yenile" = "Erneuere Installationen in ${applicationName}";
+"${applicationName} kütüphanesindeki uygulamalar" = "Apps in meiner ${applicationName} Mediathek";
+"${applicationName} kütüphanesini göster" = "Zeige meine ${applicationName} Mediathek";

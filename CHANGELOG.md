@@ -9,6 +9,7 @@ version is 0, minor versions may include breaking changes.
 ## [Unreleased]
 
 ### Added
+- German localization (Deutsch).
 - **Update notifications:** Preen reloads your sources every few hours, compares each
   Library app with the version in the source it came from, and sends one notification per
   new version. Updates show in the Library, the sidebar and the menu bar extra, and

@@ -59,7 +59,14 @@ struct StoreAppList: View {
                         }
                     } else {
                         ForEach(shownSources) { source in
-                            rows(for: source)
+                            // The source's own page (header, featured apps, news)
+                            // sits above the plain app list; searching hides it.
+                            if router.searchText.isEmpty {
+                                SourcePageSections(source: source)
+                            }
+                            Section(router.searchText.isEmpty ? String(localized: "Tüm Uygulamalar") : "") {
+                                rows(for: source)
+                            }
                             if source.apps.isEmpty {
                                 Text("Bu kaynakta uygulama yok.")
                                     .foregroundStyle(.secondary)
@@ -162,7 +169,7 @@ struct StoreAppDetail: View {
     var body: some View {
         Form {
             Section {
-                DetailHeader(title: app.name, subtitle: app.developerName) {
+                DetailHeader(title: app.name, subtitle: app.subtitle ?? app.developerName) {
                     RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
                 } actions: {
                     Button("İmzala ve Kur…") {
@@ -176,6 +183,12 @@ struct StoreAppDetail: View {
                         }
                         .help("Uygulamayı imzalamadan kütüphaneye indir")
                     }
+                }
+            }
+
+            if !app.screenshots.isEmpty {
+                Section("Ekran Görüntüleri") {
+                    ScreenshotStrip(screenshots: app.screenshots)
                 }
             }
 
@@ -196,8 +209,20 @@ struct StoreAppDetail: View {
                         LabeledContent("En düşük sistem", value: minOS)
                     }
                 }
+                if app.subtitle != nil, !app.developerName.isEmpty {
+                    LabeledContent("Geliştirici", value: app.developerName)
+                }
+                if let category = app.category {
+                    LabeledContent("Kategori", value: categoryTitle(category))
+                }
                 LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
                 LabeledContent("Kaynak", value: source.name)
+            }
+
+            if !app.permissions.isEmpty {
+                Section("İzinler") {
+                    PermissionRows(permissions: app.permissions)
+                }
             }
 
             if app.versions.count > 0 {

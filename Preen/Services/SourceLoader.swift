@@ -55,6 +55,11 @@ struct SourceLoader {
         return source
     }
 
+    /// Parses source JSON into the domain model (no network, no cache).
+    static func parse(_ data: Data, sourceURL: URL) throws -> Source {
+        try map(try decode(data), sourceURL: sourceURL)
+    }
+
     // MARK: - Decoding
 
     private static func decode(_ data: Data) throws -> SourceDTO {
@@ -78,11 +83,15 @@ struct SourceLoader {
                 bundleIdentifier: appDTO.bundleIdentifier,
                 developerName: appDTO.developerName ?? "",
                 localizedDescription: appDTO.localizedDescription
-                    ?? appDTO.subtitle ?? "",
+                    ?? appDTO.subtitle?.value ?? "",
                 iconSymbol: "app.dashed",
                 iconURL: appDTO.iconURL.flatMap(URL.init(string:)),
                 tintHex: normalizeHex(appDTO.tintColor) ?? normalizeHex(dto.tintColor) ?? "5A7ADA",
-                versions: versions
+                versions: versions,
+                subtitle: clean(appDTO.subtitle?.value),
+                category: clean(appDTO.category?.value),
+                screenshots: appDTO.resolvedScreenshots,
+                permissions: appDTO.resolvedPermissions
             )
         } ?? []
 
@@ -94,11 +103,30 @@ struct SourceLoader {
             sourceURL: sourceURL,
             iconURL: dto.iconURL.flatMap(URL.init(string:)),
             tintHex: normalizeHex(dto.tintColor) ?? "5A7ADA",
-            apps: apps
+            apps: apps,
+            subtitle: clean(dto.subtitle?.value),
+            sourceDescription: clean(dto.description?.value),
+            website: webURL(dto.website?.value),
+            headerURL: webURL(dto.headerURL?.value),
+            featuredBundleIdentifiers: (dto.featuredApps ?? []).compactMap { $0.value?.value },
+            news: (dto.news ?? []).compactMap { $0.value?.toModel() }
+                .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         )
     }
 
-    private static func normalizeHex(_ raw: String?) -> String? {
+    fileprivate static func clean(_ raw: String?) -> String? {
+        guard let s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        return s
+    }
+
+    /// Only http(s) links are kept; anything else (file:, javascript:) is dropped.
+    fileprivate static func webURL(_ raw: String?) -> URL? {
+        guard let raw = clean(raw), let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+        return url
+    }
+
+    fileprivate static func normalizeHex(_ raw: String?) -> String? {
         guard var s = raw else { return nil }
         s = s.trimmingCharacters(in: CharacterSet(charactersIn: "# ")).uppercased()
         return s.count == 6 && s.allSatisfy(\.isHexDigit) ? s : nil
@@ -189,11 +217,136 @@ private struct LenientSize: Decodable {
     }
 }
 
+/// A string that becomes nil instead of failing when the value has another type.
+private struct LenientString: Decodable {
+    let value: String?
+    init(from decoder: Decoder) throws {
+        value = try? decoder.singleValueContainer().decode(String.self)
+    }
+}
+
+/// A number given as an integer, a float or a numeric string.
+private func lenientDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
+    if let v = try? c.decode(Double.self, forKey: key) { return v }
+    if let v = try? c.decode(String.self, forKey: key) { return Double(v) }
+    return nil
+}
+
+/// A screenshot given as a URL string or as an `{imageURL, width, height}` object.
+private struct ScreenshotDTO: Decodable {
+    var url: String?
+    var width: Double?
+    var height: Double?
+
+    private enum Keys: String, CodingKey { case imageURL, width, height }
+
+    init(from decoder: Decoder) throws {
+        if let s = try? decoder.singleValueContainer().decode(String.self) {
+            url = s
+        } else if let c = try? decoder.container(keyedBy: Keys.self) {
+            url = try? c.decode(String.self, forKey: .imageURL)
+            width = lenientDouble(c, .width)
+            height = lenientDouble(c, .height)
+        }
+    }
+}
+
+/// The screenshot list in any shape seen in the wild: an array of strings or
+/// objects, or an `{iphone: [...], ipad: [...]}` dictionary. Never throws.
+private struct LenientScreenshots: Decodable {
+    var items: [ScreenshotDTO] = []
+
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
+    }
+
+    init(from decoder: Decoder) throws {
+        if let list = try? decoder.singleValueContainer().decode([Lenient<ScreenshotDTO>].self) {
+            items = list.compactMap(\.value)
+        } else if let c = try? decoder.container(keyedBy: AnyKey.self) {
+            for key in ["iphone", "ipad"] {
+                if let k = AnyKey(stringValue: key),
+                   let list = try? c.decode([Lenient<ScreenshotDTO>].self, forKey: k) {
+                    items += list.compactMap(\.value)
+                }
+            }
+        }
+    }
+}
+
+/// Permissions in the legacy form (`[{type, usageDescription}]`) or the
+/// version 2 form (`{entitlements, privacy: [{name, usageDescription}]}`).
+private struct LenientPermissions: Decodable {
+    var items: [AppPermission] = []
+
+    private struct Entry: Decodable {
+        var name: String?
+        var type: String?
+        var usageDescription: String?
+        init(from decoder: Decoder) throws {
+            if let c = try? decoder.container(keyedBy: CodingKeys.self) {
+                name = try? c.decode(String.self, forKey: .name)
+                type = try? c.decode(String.self, forKey: .type)
+                usageDescription = try? c.decode(String.self, forKey: .usageDescription)
+            }
+        }
+        enum CodingKeys: String, CodingKey { case name, type, usageDescription }
+        var permission: AppPermission? {
+            guard let key = SourceLoader.clean(name ?? type) else { return nil }
+            return AppPermission(name: key, detail: SourceLoader.clean(usageDescription) ?? "")
+        }
+    }
+
+    private enum Keys: String, CodingKey { case privacy }
+
+    init(from decoder: Decoder) throws {
+        if let list = try? decoder.singleValueContainer().decode([Lenient<Entry>].self) {
+            items = list.compactMap { $0.value?.permission }
+        } else if let c = try? decoder.container(keyedBy: Keys.self),
+                  let list = try? c.decode([Lenient<Entry>].self, forKey: .privacy) {
+            // Entitlements are technical and say nothing a person can act on.
+            items = list.compactMap { $0.value?.permission }
+        }
+    }
+}
+
+private struct NewsDTO: Decodable {
+    var title: String
+    var caption: LenientString?
+    var date: LenientDate?
+    var tintColor: LenientString?
+    var imageURL: LenientString?
+    var url: LenientString?
+    var appID: LenientString?
+
+    func toModel() -> NewsItem? {
+        guard let title = SourceLoader.clean(title) else { return nil }
+        return NewsItem(
+            title: title,
+            caption: SourceLoader.clean(caption?.value) ?? "",
+            date: date?.date,
+            tintHex: SourceLoader.normalizeHex(tintColor?.value),
+            imageURL: SourceLoader.webURL(imageURL?.value),
+            url: SourceLoader.webURL(url?.value),
+            appBundleIdentifier: SourceLoader.clean(appID?.value)
+        )
+    }
+}
+
 private struct SourceDTO: Decodable {
     var name: String?
     var identifier: String?
+    var subtitle: LenientString?
+    var description: LenientString?
+    var website: LenientString?
+    var headerURL: LenientString?
     var iconURL: String?
     var tintColor: String?
+    var featuredApps: [Lenient<LenientString>]?
+    var news: [Lenient<NewsDTO>]?
     var apps: [Lenient<StoreAppDTO>]?
 }
 
@@ -201,11 +354,18 @@ private struct StoreAppDTO: Decodable {
     var name: String
     var bundleIdentifier: String
     var developerName: String?
-    var subtitle: String?
+    var subtitle: LenientString?
     var localizedDescription: String?
     var iconURL: String?
     var tintColor: String?
     var versions: [Lenient<AppVersionDTO>]?
+    var category: LenientString?
+    /// Version 2 `screenshots` and the legacy `screenshotURLs`.
+    var screenshots: LenientScreenshots?
+    var screenshotURLs: LenientScreenshots?
+    /// Legacy `permissions` and version 2 `appPermissions`.
+    var permissions: LenientPermissions?
+    var appPermissions: LenientPermissions?
 
     // Legacy single-version fields (older sources).
     var version: String?
@@ -215,6 +375,23 @@ private struct StoreAppDTO: Decodable {
     var downloadURL: String?
     var size: LenientSize?
     var minOSVersion: String?
+
+    /// Version 2 `screenshots` first, the legacy `screenshotURLs` otherwise.
+    var resolvedScreenshots: [Screenshot] {
+        let primary = screenshots?.items ?? []
+        let raw = primary.isEmpty ? (screenshotURLs?.items ?? []) : primary
+        var seen = Set<URL>()
+        return raw.compactMap { dto in
+            guard let url = SourceLoader.webURL(dto.url), seen.insert(url).inserted else { return nil }
+            return Screenshot(url: url, width: dto.width, height: dto.height)
+        }
+    }
+
+    var resolvedPermissions: [AppPermission] {
+        var seen = Set<String>()
+        return ((appPermissions?.items ?? []) + (permissions?.items ?? []))
+            .filter { seen.insert($0.name).inserted }
+    }
 
     /// Prefer the `versions` array; synthesize one from legacy fields otherwise.
     var resolvedVersions: [AppVersion] {

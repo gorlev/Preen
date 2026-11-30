@@ -14,6 +14,10 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Richer source pages:** a source shows its icon, subtitle, description and website,
+  its featured apps and its latest news. App pages gain a scrolling screenshot strip with
+  a larger viewer (arrow keys to browse, Escape to close), the app subtitle, the category
+  and the permissions the app declares. Missing or unusual fields in a source are ignored.
 
 ## [0.2.0] - 2026-11-30
 

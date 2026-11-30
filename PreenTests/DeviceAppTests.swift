@@ -17,7 +17,7 @@ struct DeviceAppTests {
     func decoding() throws {
         let json = """
         [{"bundleId": "com.example.alpha", "name": "Alpha", "version": "1.2", "build": "12",
-          "sideloaded": true, "teamId": "A1B2C3D4E5"},
+          "sideloaded": true, "debuggable": true, "teamId": "A1B2C3D4E5"},
          {"bundleId": "com.example.store", "name": "Store", "version": "3", "build": "3", "sideloaded": false}]
         """
         let apps = try JSONDecoder().decode([DeviceApp].self, from: Data(json.utf8))
@@ -25,6 +25,8 @@ struct DeviceAppTests {
         #expect(apps[0].bundleIdentifier == "com.example.alpha")
         #expect(apps[0].isSideloaded && apps[0].teamID == "A1B2C3D4E5")
         #expect(!apps[1].isSideloaded && apps[1].teamID == nil)
+        // Only development-signed apps accept a debugger; a missing field means no.
+        #expect(apps[0].isDebuggable && !apps[1].isDebuggable)
     }
 
     @Test("Sideloaded copies of Library apps count as installed by Preen")

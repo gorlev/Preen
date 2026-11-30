@@ -117,7 +117,7 @@ struct DeviceAppsSection: View {
                              library: model.libraryApp(for: app),
                              isRemoving: removing.contains(app.bundleIdentifier),
                              jitStage: jitStage(for: app),
-                             canOpenWithJIT: app.isSideloaded && model.jitSession == nil,
+                             canOpenWithJIT: app.isDebuggable && model.jitSession == nil,
                              onOpenWithJIT: { openWithJIT(app) },
                              onStopJIT: { model.stopJIT() }) {
                     pendingRemoval = app
@@ -211,7 +211,7 @@ private struct DeviceAppRow: View {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel(Text("Kaldırılıyor…"))
             } else {
-                if app.isSideloaded {
+                if app.isDebuggable {
                     Button("JIT ile Aç", systemImage: "bolt", action: onOpenWithJIT)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
@@ -227,7 +227,7 @@ private struct DeviceAppRow: View {
             }
         }
         .contextMenu {
-            if app.isSideloaded {
+            if app.isDebuggable {
                 Button("JIT ile Aç", action: onOpenWithJIT)
                     .disabled(!canOpenWithJIT || isRemoving)
             }

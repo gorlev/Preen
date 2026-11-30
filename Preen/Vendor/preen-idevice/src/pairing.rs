@@ -27,7 +27,7 @@ use tokio::net::TcpListener;
 
 use crate::{
     err_json, estr, from_c, into_c, pairing_session, panic_message, register_remote_device,
-    runtime, PairingPhase, RemoteDevice, HOST_LABEL,
+    block_on, PairingPhase, RemoteDevice, HOST_LABEL,
 };
 
 /// How long Preen stays visible on the device's list of computers.
@@ -66,7 +66,7 @@ pub extern "C" fn preen_idevice_start_device_pairing(host_name: *const c_char) -
 
     thread::spawn(move || {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            runtime().block_on(async {
+            block_on(|| async {
                 match tokio::time::timeout(
                     ADVERTISING_TIMEOUT,
                     accept_device(&host_name, generation),

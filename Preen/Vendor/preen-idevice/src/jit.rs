@@ -231,7 +231,7 @@ pub extern "C" fn preen_idevice_enable_jit(
         } else {
             PathBuf::from(image_root)
         };
-        let result = crate::runtime().block_on(enable_jit(&udid, &bundle_id, &root));
+        let result = crate::block_on(|| enable_jit(&udid, &bundle_id, &root));
         let requests = progress().requests;
         set_stage(Stage::Idle);
         match result {

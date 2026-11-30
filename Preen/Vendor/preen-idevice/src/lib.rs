@@ -216,6 +216,33 @@ fn is_present(udid: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Stack for the thread that runs a device call. Swift calls in from its
+/// concurrency threads, whose stacks are only 512 KB, and the device protocols
+/// build deep futures (a tunnel, RSD services, the debug server) that overflow
+/// them; the operating system only reserves what is touched.
+const DEVICE_CALL_STACK: usize = 32 * 1024 * 1024;
+
+/// Runs the future that `make` returns to completion on a thread of its own
+/// with a large stack, and returns its output. The future is created on that
+/// thread, so it never has to move between threads. Panics reach the caller,
+/// so `ffi_guard` still reports them.
+pub(crate) fn block_on<M, F>(make: M) -> F::Output
+where
+    M: FnOnce() -> F + Send,
+    F: std::future::Future,
+    F::Output: Send,
+{
+    thread::scope(|scope| {
+        thread::Builder::new()
+            .name("preen-device-call".into())
+            .stack_size(DEVICE_CALL_STACK)
+            .spawn_scoped(scope, || runtime().block_on(make()))
+            .expect("failed to start a device thread")
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
+}
+
 fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -293,7 +320,7 @@ pub unsafe extern "C" fn preen_string_free(ptr: *mut c_char) {
 /// The caller owns the returned string and must free it with `preen_string_free`.
 #[no_mangle]
 pub extern "C" fn preen_idevice_list_json() -> *mut c_char {
-    ffi_guard(|| match runtime().block_on(list_devices()) {
+    ffi_guard(|| match block_on(list_devices) {
         Ok(json) => json,
         Err(e) => err_json(&e),
     })
@@ -321,7 +348,7 @@ pub extern "C" fn preen_idevice_configure_remote_storage(directory: *const c_cha
 /// network. The caller presents these candidates before asking for the PIN.
 #[no_mangle]
 pub extern "C" fn preen_idevice_discover_apple_tvs_json() -> *mut c_char {
-    ffi_guard(|| match runtime().block_on(discover_apple_tvs()) {
+    ffi_guard(|| match block_on(discover_apple_tvs) {
         Ok(devices) => {
             let items = devices
                 .iter()
@@ -369,7 +396,7 @@ pub extern "C" fn preen_idevice_start_apple_tv_pairing(candidate_id: *const c_ch
         // A panic here would otherwise leave the phase stuck in an active state
         // and block every later pairing attempt.
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            runtime().block_on(async {
+            block_on(|| async {
                 match tokio::time::timeout(
                     PAIRING_TIMEOUT,
                     pair_apple_tv_interactive(&candidate_id, generation),
@@ -874,7 +901,7 @@ pub extern "C" fn preen_idevice_install(
 ) -> *mut c_char {
     let udid = from_c(udid);
     let path = from_c(ipa_path);
-    ffi_guard(|| match runtime().block_on(install(udid, path)) {
+    ffi_guard(|| match block_on(|| install(udid, path)) {
         Ok(()) => "{\"ok\":true}".to_string(),
         Err(e) => err_json(&e),
     })
@@ -885,7 +912,7 @@ pub extern "C" fn preen_idevice_install(
 #[no_mangle]
 pub extern "C" fn preen_idevice_enable_wifi(udid: *const c_char) -> *mut c_char {
     let udid = from_c(udid);
-    ffi_guard(|| match runtime().block_on(enable_wifi(udid)) {
+    ffi_guard(|| match block_on(|| enable_wifi(udid)) {
         Ok(()) => "{\"ok\":true}".to_string(),
         Err(e) => err_json(&e),
     })
@@ -918,7 +945,7 @@ pub extern "C" fn preen_idevice_uninstall(
 ) -> *mut c_char {
     let udid = from_c(udid);
     let bundle_id = from_c(bundle_id);
-    ffi_guard(|| match runtime().block_on(uninstall(udid, bundle_id)) {
+    ffi_guard(|| match block_on(|| uninstall(udid, bundle_id)) {
         Ok(()) => "{\"ok\":true}".to_string(),
         Err(e) => err_json(&e),
     })
@@ -949,7 +976,7 @@ async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
 #[no_mangle]
 pub extern "C" fn preen_idevice_installed_apps_json(udid: *const c_char) -> *mut c_char {
     let udid = from_c(udid);
-    ffi_guard(|| match runtime().block_on(installed_apps(udid)) {
+    ffi_guard(|| match block_on(|| installed_apps(udid)) {
         Ok(apps) => installed_apps_json(&apps),
         Err(e) => err_json(&e),
     })
@@ -978,6 +1005,9 @@ struct InstalledApp {
     /// Installed with a provisioning profile (development, ad hoc, enterprise
     /// or free account) rather than from the App Store or TestFlight.
     sideloaded: bool,
+    /// Signed with `get-task-allow` (a development profile): only these apps
+    /// accept a debugger, and so only these can be opened with JIT.
+    debuggable: bool,
     team_id: Option<String>,
 }
 
@@ -1087,6 +1117,7 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
         version: string("CFBundleShortVersionString").unwrap_or_default(),
         build: string("CFBundleVersion").unwrap_or_default(),
         sideloaded,
+        debuggable,
         team_id,
     })
 }
@@ -1096,12 +1127,13 @@ fn installed_apps_json(apps: &[InstalledApp]) -> String {
         .iter()
         .map(|app| {
             format!(
-                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"teamId\":{}}}",
+                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"debuggable\":{},\"teamId\":{}}}",
                 json_str(&app.bundle_id),
                 json_str(&app.name),
                 json_str(&app.version),
                 json_str(&app.build),
                 app.sideloaded,
+                app.debuggable,
                 app.team_id
                     .as_deref()
                     .map(json_str)
@@ -1377,7 +1409,7 @@ mod tests {
         assert_eq!(app.version, "1.2");
         assert_eq!(
             installed_apps_json(&[app]),
-            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"teamId\":\"A1B2C3D4E5\"}]"
+            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"debuggable\":true,\"teamId\":\"A1B2C3D4E5\"}]"
         );
     }
 

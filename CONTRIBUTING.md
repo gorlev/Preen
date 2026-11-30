@@ -7,6 +7,8 @@ and send changes.
 
 Open an issue with the **Bug report** template and include:
 
+- The file from **Help → Export Diagnostics…** (versions, settings and recent messages
+  without your Apple ID, names, full UDIDs or tokens; read it before you attach it)
 - Preen version (Settings → About) and macOS version
 - Device model and iOS/iPadOS/tvOS version
 - Signing path (Apple ID or own certificate) and whether the account is free or paid

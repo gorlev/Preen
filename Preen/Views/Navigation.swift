@@ -173,6 +173,7 @@ struct PreenCommands: Commands {
 
         CommandGroup(replacing: .help) {
             Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
+            Button("Tanılama Bilgisini Dışa Aktar…") { Task { await Diagnostics.export(model) } }
         }
     }
 }

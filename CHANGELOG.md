@@ -13,6 +13,9 @@ version is 0, minor versions may include breaking changes.
   Library app with the version in the source it came from, and sends one notification per
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
+- Help > Export Diagnostics…: saves a privacy-safe text report (versions, settings, device
+  and install summary, recent messages) for bug reports. It holds no Apple ID, names,
+  team ids, full UDIDs or tokens.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
 
 ## [0.2.0] - 2026-11-30

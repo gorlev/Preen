@@ -7,6 +7,11 @@ body:
       value: |
         Thanks for the report. Never paste your Apple ID password, two-factor codes,
         certificates, profiles or device UDIDs here.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Attach the file from Help > Export Diagnostics… (drag it into this box). It contains no Apple ID, names or full UDIDs; please read it first.
   - type: input
     id: version
     attributes:

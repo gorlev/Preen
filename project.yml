@@ -117,6 +117,9 @@ targets:
         CFBundleLocalizations:
           - tr
           - en
+          - de
+          - es
+          - fr
         CFBundleDevelopmentRegion: tr
         NSLocalNetworkUsageDescription: "Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır."
         NSBonjourServices:
@@ -218,6 +221,9 @@ targets:
         CFBundleLocalizations:
           - tr
           - en
+          - de
+          - es
+          - fr
         NSHumanReadableCopyright: ""
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

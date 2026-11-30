@@ -61,8 +61,12 @@ private struct GeneralSettingsTab: View {
             Section {
                 Picker("Dil", selection: $language) {
                     Text("Sistem").tag(LanguageChoice.system)
-                    Text(verbatim: "Türkçe").tag(LanguageChoice.turkish)
-                    Text(verbatim: "English").tag(LanguageChoice.english)
+                    Divider()
+                    // Each language is shown in its own name, so people can find
+                    // theirs whatever the current language is.
+                    ForEach(LanguageChoice.languages, id: \.self) { choice in
+                        Text(verbatim: choice.nativeName).tag(choice)
+                    }
                 }
                 .onChange(of: language) { _, new in
                     new.apply()
@@ -209,22 +213,33 @@ enum AppRelauncher {
 /// Per-app language override via the standard `AppleLanguages` default. Takes
 /// effect on next launch.
 enum LanguageChoice: Hashable {
-    case system, turkish, english
+    case system
+    case language(String)
+
+    /// The app's localizations, in the order the picker lists them.
+    static let languages: [LanguageChoice] = ["tr", "en", "de", "es", "fr"].map { .language($0) }
 
     static var current: LanguageChoice {
         guard let langs = UserDefaults.standard.array(forKey: "AppleLanguages") as? [String],
               let first = langs.first else { return .system }
-        if first.hasPrefix("tr") { return .turkish }
-        if first.hasPrefix("en") { return .english }
-        return .system
+        return languages.first { choice in
+            if case .language(let code) = choice { return first.hasPrefix(code) }
+            return false
+        } ?? .system
+    }
+
+    /// The language's name in that language ("Deutsch", "Français").
+    var nativeName: String {
+        guard case .language(let code) = self else { return "" }
+        let name = Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
+        return name.prefix(1).uppercased(with: Locale(identifier: code)) + name.dropFirst()
     }
 
     func apply() {
         let defaults = UserDefaults.standard
         switch self {
         case .system: defaults.removeObject(forKey: "AppleLanguages")
-        case .turkish: defaults.set(["tr"], forKey: "AppleLanguages")
-        case .english: defaults.set(["en"], forKey: "AppleLanguages")
+        case .language(let code): defaults.set([code], forKey: "AppleLanguages")
         }
     }
 }

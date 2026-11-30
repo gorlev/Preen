@@ -64,8 +64,23 @@ struct MenuBarContent: View {
 }
 
 /// Keeps Preen running after its window closes while the menu bar extra is
-/// on, so background refresh keeps working.
+/// on, so background refresh keeps working, and provides Finder's
+/// "Preen ile Kur" service.
 final class PreenAppDelegate: NSObject, NSApplicationDelegate {
+    private let serviceProvider = IPAServiceProvider()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.servicesProvider = serviceProvider
+    }
+
+    /// SwiftUI hands the first URL of an "open" event to the window's
+    /// onOpenURL (reopening the window if it was closed) and passes only the
+    /// remaining ones here. Queueing these too makes several files opened
+    /// together all arrive; links never get here, as each comes on its own.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        IncomingFiles.shared.receive(urls)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !AutoRefreshSettings.showsMenuBarExtra
     }

@@ -664,3 +664,5 @@
 "Kaldır…" = "Remove…";
 "Uygulamayı cihazdan kaldır" = "Remove the app from the device";
 "Preen ile kuruldu" = "Installed with Preen";
+/* Opening .ipa files from Finder */
+"Seçilen öğeler arasında IPA dosyası yok." = "None of the selected items is an IPA file.";

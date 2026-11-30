@@ -3,3 +3,5 @@
 
 /* Backup file type */
 "Preen Yedeği" = "Preen Backup";
+/* .ipa document type */
+"iOS Uygulama Arşivi" = "iOS App Archive";

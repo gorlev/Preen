@@ -60,8 +60,13 @@ final class DownloadManager: NSObject, URLSessionDownloadDelegate {
     }
 
     static func downloadsDirectory() -> URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Preen/Downloads", isDirectory: true)
+        var base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if DEBUG
+        // Sample data (snapshot mode) must never write into the real
+        // downloads folder, e.g. when an .ipa is opened for testing.
+        if SnapshotMode.isActive { base = FileManager.default.temporaryDirectory }
+        #endif
+        let dir = base.appendingPathComponent("Preen/Downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

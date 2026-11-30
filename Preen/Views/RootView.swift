@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var importError: String?
     @State private var incomingMessage: String?
+    @State private var isImportingIncoming = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -89,6 +90,11 @@ struct RootView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             acceptDroppedFiles(providers)
         }
+        // Files opened from Finder, the Dock or the Services menu; `initial`
+        // picks up the file that launched Preen before this window existed.
+        .onChange(of: IncomingFiles.shared.pending, initial: true) { _, pending in
+            if !pending.isEmpty { importIncomingFiles() }
+        }
     }
 
     private var runningJobCount: Int {
@@ -115,16 +121,43 @@ struct RootView: View {
     }
 
     private func importIPAs(_ urls: [URL]) {
-        Task {
-            for url in urls {
-                do {
-                    let app = try await model.importIPA(from: url)
-                    router.sidebar = .library
-                    router.librarySelection = app.id
-                } catch {
-                    importError = describe(error)
-                }
+        Task { await importAll(urls) }
+    }
+
+    /// Imports .ipa files into the Library one after another and selects
+    /// each; returns the last one that could be imported.
+    @discardableResult
+    private func importAll(_ urls: [URL]) async -> LibraryApp? {
+        var lastImported: LibraryApp?
+        for url in urls {
+            do {
+                let app = try await model.importIPA(from: url)
+                router.sidebar = .library
+                router.librarySelection = app.id
+                lastImported = app
+            } catch {
+                importError = describe(error)
             }
+        }
+        return lastImported
+    }
+
+    /// Imports the files opened from outside the window, then opens the
+    /// install sheet for the last one. Several files can arrive as separate
+    /// events, so one pass drains the queue until it stays empty; otherwise
+    /// each event would race to open its own sheet.
+    private func importIncomingFiles() {
+        guard !isImportingIncoming else { return }
+        isImportingIncoming = true
+        Task {
+            var lastImported: LibraryApp?
+            while true {
+                let urls = IncomingFiles.shared.takeAll()
+                if urls.isEmpty { break }
+                if let app = await importAll(urls) { lastImported = app }
+            }
+            isImportingIncoming = false
+            if let lastImported { router.present(.install(.local(lastImported))) }
         }
     }
 
@@ -142,8 +175,13 @@ struct RootView: View {
     }
 
     /// Handles `preen://source?url=…` (and the AltStore / SideStore equivalents)
-    /// by adding the referenced source.
+    /// by adding the referenced source. The first .ipa file of an "open"
+    /// event arrives here too; the app delegate queues the rest.
     private func handleIncoming(_ url: URL) {
+        if url.isFileURL {
+            IncomingFiles.shared.receive([url])
+            return
+        }
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               comps.host?.lowercased() == "source",
               let sourceURL = comps.queryItems?.first(where: { $0.name == "url" })?.value,

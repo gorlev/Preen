@@ -33,6 +33,10 @@ version is 0, minor versions may include breaking changes.
   iPad or Apple TV, with Preen's installs marked and listed first, then apps sideloaded by
   other tools (App Store apps on request). Apps can be removed from there, and with a free
   Apple ID the page shows how many of the device's 3 free-account apps are in use.
+- **Open .ipa files from Finder:** "Open With > Preen", dropping files on the Dock icon,
+  `open -a Preen app.ipa` and Finder's Services > "Install with Preen" import the files
+  into the Library and open the install sheet. Preen registers as an alternate app for
+  .ipa files, so it never becomes their default app on its own.
 
 ## [0.2.0] - 2026-11-30
 

@@ -79,7 +79,7 @@
 
 **A real Mac app**
 - Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,
-  English and Turkish.
+  in English, Turkish, German, Spanish and French.
 - **Shortcuts** actions to install an IPA, check for updates, refresh expiring apps and
   list your Library.
 - Updates itself (Sparkle, with signed updates), **encrypted backup and restore** of your

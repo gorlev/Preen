@@ -13,7 +13,10 @@ version is 0, minor versions may include breaking changes.
   Library app with the version in the source it came from, and sends one notification per
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
-- View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- View > Check for App Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Preen updates itself:** Preen > Check for Preen Updates… and a daily background check
+  (Sparkle) that can be turned off in Settings > General. Updates are verified with an
+  EdDSA signature before they are installed.
 
 ## [0.2.0] - 2026-11-30
 

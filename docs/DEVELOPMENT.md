@@ -8,6 +8,11 @@
 - `Preen/Views`: the main window (`RootView.swift`, `Navigation.swift`), one file
   per sidebar page (list + detail), the sheets, Settings and the Signing Guide.
   The design rules the views follow are in [DESIGN.md](DESIGN.md).
+- `Services/AppUpdater.swift`: updates of Preen itself through Sparkle, the only
+  Swift package dependency (pinned in `project.yml`; Xcode fetches it on the first
+  build). Not to be confused with `UpdateChecker.swift`, which finds new versions of
+  Library apps in sources. Snapshot mode never starts the updater. Releasing an
+  update is described in [RELEASING.md](RELEASING.md).
 
 ## Localization
 

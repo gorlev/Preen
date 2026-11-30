@@ -128,9 +128,15 @@ final class AppRouter {
 struct PreenCommands: Commands {
     let router: AppRouter
     let model: AppModel
+    let updater: AppUpdater
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Preen Güncellemelerini Denetle…") { updater.checkForUpdates() }
+                .disabled(!updater.canCheckForUpdates)
+        }
+
         CommandGroup(replacing: .newItem) {
             Button("Kaynak Ekle…") { router.present(.addSource) }
                 .keyboardShortcut("n")
@@ -162,7 +168,8 @@ struct PreenCommands: Commands {
             Button("Yenile") { Task { await router.refresh(model) } }
                 .keyboardShortcut("r")
                 .disabled(!(router.sidebar?.isStorePage ?? false) && router.sidebar != .devices)
-            Button("Güncellemeleri Denetle") { Task { await model.checkForUpdatesNow() } }
+            // Sources only; updates of Preen itself are in the app menu.
+            Button("Uygulama Güncellemelerini Denetle") { Task { await model.checkForUpdatesNow() } }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
         }
 

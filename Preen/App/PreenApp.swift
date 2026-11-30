@@ -7,6 +7,7 @@ struct PreenApp: App {
     @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
     @State private var model = SnapshotMode.isActive ? AppModel.preview : AppModel.live()
     @State private var router = AppRouter()
+    @State private var updater = AppUpdater()
 
     var body: some Scene {
         // One main window: Preen manages a single library, so a second copy
@@ -21,7 +22,7 @@ struct PreenApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
-            PreenCommands(router: router, model: model)
+            PreenCommands(router: router, model: model, updater: updater)
         }
 
         Window("İmzalama Rehberi", id: GuideWindow.id) {
@@ -41,6 +42,7 @@ struct PreenApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(updater)
         }
 
         // MenuBarExtra writes its binding back on every scene update; writing

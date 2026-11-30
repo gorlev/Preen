@@ -49,5 +49,13 @@
 	<string></string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://gorlev.github.io/Preen/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>XnYwjNuZfcz5hbmNdPBuVtlM28ViWSH3vRJMcRPody8=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

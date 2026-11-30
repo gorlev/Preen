@@ -22,5 +22,68 @@ version is 0, a minor version may contain breaking changes.
 5. **Commit**: `Release x.y.z`.
 6. **Tag**: `git tag -a vx.y.z -m "Preen x.y.z"`.
 7. **Build the disk image**: `scripts/build-dmg.sh` produces `Preen-x.y.z.dmg`.
-8. **Publish**: push the commit and the tag, then create a GitHub release for the tag
-   with the changelog section as notes and the disk image attached.
+8. **Sign it for in-app updates**: `scripts/release-appcast.sh Preen-x.y.z.dmg` signs the
+   disk image with the Sparkle key and adds an entry to `site/appcast.xml` (see below).
+9. **Publish**: push the commit and the tag, then create a GitHub release for the tag
+   with the changelog section as notes and the disk image attached. The disk image must
+   be uploaded unchanged: its signature covers every byte.
+10. **Publish the appcast**: commit `site/appcast.xml` (`Add x.y.z to the appcast`) and
+    push it after the release exists. The website workflow deploys it, and installed
+    copies of Preen find the update within a day, or at once with
+    **Preen > Check for Preen Updates…**.
+
+## In-app updates (Sparkle)
+
+Preen updates itself with [Sparkle](https://sparkle-project.org). It reads the appcast at
+`https://gorlev.github.io/Preen/appcast.xml` (`SUFeedURL`), which is `site/appcast.xml`
+deployed with the website.
+
+Preen is ad-hoc signed and not notarized. Sparkle accepts an update when either its EdDSA
+signature matches the public key in the installed app (`SUPublicEDKey`) or both apps carry
+the same Apple code signing identity. An ad-hoc signature is different for every build,
+so for Preen the EdDSA signature is what makes an update trusted. No Apple Developer
+account is needed.
+
+### The signing key
+
+The key pair was created once with Sparkle's `generate_keys` tool:
+
+```sh
+build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account preen
+```
+
+- The **public key** is `SUPublicEDKey` in `project.yml`. It is not secret.
+- The **private key** is stored only in the login Keychain of the release Mac, as a
+  password item named `https://sparkle-project.org` with the account `preen` (shown in
+  Keychain Access as "Private key for signing Sparkle updates"). It is never committed.
+- **Back it up.** If the private key is lost, installed copies of Preen can no longer
+  accept updates and every user has to download the next version by hand. Export it to a
+  file kept in a safe place, outside the repository:
+  ```sh
+  build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account preen -x preen-sparkle-key.txt
+  ```
+  and restore it on another Mac with `generate_keys --account preen -f preen-sparkle-key.txt`.
+- `generate_keys --account preen -p` prints the public key of the key in the Keychain.
+
+The tools come with the Sparkle package and are available after any build in
+`<derived data>/SourcePackages/artifacts/sparkle/Sparkle/bin`; `scripts/build-dmg.sh`
+uses `build/` as its derived data folder.
+
+### What release-appcast.sh does
+
+1. Mounts the disk image, checks the app's code signature and reads its version, build
+   number, minimum macOS version and `SUPublicEDKey`.
+2. Stops if `SUPublicEDKey` differs from the key in the Keychain, so an update that no
+   installed copy could accept is never published.
+3. Runs `sign_update --account preen` on the disk image, which prints the EdDSA signature
+   and length.
+4. Adds an `<item>` below the "Releases, newest first" comment in `site/appcast.xml`, with
+   the changelog section for the version as Markdown release notes and the download URL
+   `https://github.com/gorlev/Preen/releases/download/vx.y.z/Preen-x.y.z.dmg`.
+
+Sparkle compares `CFBundleVersion` (`sparkle:version`), so `CURRENT_PROJECT_VERSION` must
+grow with every release. To add an entry by hand, run `sign_update` yourself and copy an
+existing `<item>`; check the result with `xmllint --noout site/appcast.xml`.
+
+Version 0.2.0 has no entry: it was released before Preen included Sparkle, so no
+installed copy could use one. The first appcast entry is the first release after 0.2.0.

@@ -114,3 +114,30 @@ targets:
               - preen
               - altstore
               - sidestore
+        # .ipa files: Preen opens them (Finder "Open With", the Dock icon,
+        # `open -a Preen`) but never claims to be the default app for them.
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.apple.itunes.ipa
+            UTTypeDescription: iOS Uygulama Arşivi
+            UTTypeConformsTo:
+              - public.zip-archive
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - ipa
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: iOS Uygulama Arşivi
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.apple.itunes.ipa
+        # Finder > Services (Quick Actions) > "Preen ile Kur". An empty
+        # required context keeps the item enabled by default.
+        NSServices:
+          - NSMenuItem:
+              default: Preen ile Kur
+            NSMessage: installIPA
+            NSPortName: Preen
+            NSSendFileTypes:
+              - com.apple.itunes.ipa
+            NSRequiredContext: {}

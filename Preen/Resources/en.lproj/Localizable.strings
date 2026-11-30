@@ -542,3 +542,6 @@
 "Kaynaklardaki güncellemeleri denetle" = "Check sources for updates";
 "Güncelleme çıkınca bildirim gönder" = "Notify me when an update is available";
 "Preen kaynakları birkaç saatte bir yeniler ve kütüphanenizdeki uygulamaların yeni sürümlerini bildirir. Güncellemeler siz onaylamadan kurulmaz." = "Preen reloads your sources every few hours and tells you about new versions of the apps in your Library. Updates are never installed without your approval.";
+
+/* Opening .ipa files from Finder */
+"Seçilen öğeler arasında IPA dosyası yok." = "None of the selected items is an IPA file.";

@@ -92,7 +92,7 @@ final class AppModel {
     var sources: [Source]
     var library: [LibraryApp] {
         didSet {
-            libraryStore.save(library)
+            if persistsRecords { libraryStore.save(library) }
             // An install or removal can settle or reveal an update.
             if !availableUpdates.isEmpty || library.count != oldValue.count {
                 Task { await findUpdates() }
@@ -126,7 +126,7 @@ final class AppModel {
         didSet { if persistsRecords { installRecordStore.save(installRecords) } }
     }
     /// False for sample data (snapshots, previews), so nothing is written:
-    /// install records and the Apple ID settings stay as they are.
+    /// the library, install records and the Apple ID settings stay as they are.
     var persistsRecords = false
     var autoRefreshTask: Task<Void, Never>?
 

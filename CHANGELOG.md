@@ -14,6 +14,10 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Open .ipa files from Finder:** "Open With > Preen", dropping files on the Dock icon,
+  `open -a Preen app.ipa` and Finder's Services > "Install with Preen" import the files
+  into the Library and open the install sheet. Preen registers as an alternate app for
+  .ipa files, so it never becomes their default app on its own.
 
 ## [0.2.0] - 2026-11-30
 

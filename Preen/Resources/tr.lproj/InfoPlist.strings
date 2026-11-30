@@ -1,2 +1,5 @@
 /* Yerel ağ gizliliği */
 "NSLocalNetworkUsageDescription" = "Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır.";
+
+/* .ipa belge türü */
+"iOS Uygulama Arşivi" = "iOS Uygulama Arşivi";

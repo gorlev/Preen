@@ -37,6 +37,7 @@ struct DeviceAppsSection: View {
                 Spacer()
                 if list?.isLoading == true {
                     ProgressView().controlSize(.small)
+                        .accessibilityLabel(Text("Uygulamalar okunuyor…"))
                 } else if list?.loadedAt != nil {
                     Button("Uygulamaları Yeniden Listele", systemImage: "arrow.clockwise") { load() }
                         .labelStyle(.iconOnly)
@@ -165,15 +166,21 @@ private struct DeviceAppRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .help(subtitle)
             }
+            // Name, "Installed with Preen" and version read as one stop; the
+            // remove button stays its own element so it is not the row's action.
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
             if isRemoving {
                 ProgressView().controlSize(.small)
+                    .accessibilityLabel(Text("Kaldırılıyor…"))
             } else {
                 Button("Kaldır…", systemImage: "trash", action: onRemove)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .help("Uygulamayı cihazdan kaldır")
+                    .accessibilityLabel(Text("“\(app.name)” uygulamasını kaldır"))
             }
         }
         .contextMenu {

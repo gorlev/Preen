@@ -45,8 +45,11 @@ struct ImportCertificateSheet: View {
             HStack {
                 Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
                 if isImporting {
-                    ProgressView().controlSize(.small)
-                    Text("Okunuyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Okunuyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") { dismiss() }
@@ -97,6 +100,7 @@ private struct FilePickerRow: View {
                     Label(url.lastPathComponent, systemImage: "doc")
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .help(url.lastPathComponent)
                 } else {
                     Text("Seçilmedi").foregroundStyle(.secondary)
                 }

@@ -142,6 +142,7 @@ private struct GuideSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.title3).fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -155,6 +156,7 @@ private struct Bullet: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: "•").foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -169,6 +171,7 @@ private struct Note: View {
             Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "info.circle").foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
         .font(.callout)
     }

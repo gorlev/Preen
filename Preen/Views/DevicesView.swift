@@ -59,10 +59,12 @@ struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            // The subtitle already names the system (iOS, iPadOS, tvOS).
             Image(systemName: device.kind.symbol)
                 .font(.title2)
                 .foregroundStyle(device.isConnected ? Color.primary : Color.secondary)
                 .frame(width: 32)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.name).lineLimit(1)
                 Text(verbatim: subtitle)
@@ -78,6 +80,7 @@ struct DeviceRow: View {
         }
         .padding(.vertical, 3)
         .opacity(device.isConnected ? 1 : 0.6)
+        .accessibilityElement(children: .combine)
     }
 
     private var subtitle: String {
@@ -114,6 +117,7 @@ struct DeviceDetail: View {
                         .font(.system(size: 44))
                         .foregroundStyle(.secondary)
                         .frame(width: 64, height: 64)
+                        .accessibilityHidden(true)
                 } actions: {
                     Label(device.isConnected ? "Bağlı" : "Çevrimdışı",
                           systemImage: device.isConnected ? "checkmark.circle.fill" : "minus.circle")
@@ -156,7 +160,10 @@ struct DeviceDetail: View {
                     HStack {
                         Button("Wi-Fi Bağlantısını Etkinleştir") { enableWifi() }
                             .disabled(isEnablingWifi)
-                        if isEnablingWifi { ProgressView().controlSize(.small) }
+                        if isEnablingWifi {
+                            ProgressView().controlSize(.small)
+                                .accessibilityLabel(Text("Wi-Fi bağlantısı etkinleştiriliyor…"))
+                        }
                     }
                 } header: {
                     Text("Kablosuz")
@@ -231,7 +238,10 @@ struct AddDeviceSheet: View {
             .fitsContent()
 
             HStack {
-                if model.isScanningDevices { ProgressView().controlSize(.small) }
+                if model.isScanningDevices {
+                    ProgressView().controlSize(.small)
+                        .accessibilityLabel(Text("Cihazlar aranıyor…"))
+                }
                 Spacer()
                 Button("Bitti") { dismiss() }
                     .keyboardShortcut(.defaultAction)
@@ -240,6 +250,7 @@ struct AddDeviceSheet: View {
         }
         .frame(width: 520)
         .noInitialFocus()
+        .dismissesOnEscape { dismiss() }
         .onChange(of: kind) { _, new in
             if new == .appleTV && appleTVs.isEmpty && !isDiscoveringAppleTVs { discoverAppleTVs() }
         }
@@ -281,8 +292,11 @@ struct AddDeviceSheet: View {
             if appleTVs.isEmpty {
                 HStack {
                     if isDiscoveringAppleTVs {
-                        ProgressView().controlSize(.small)
-                        Text("Apple TV aranıyor…").foregroundStyle(.secondary)
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text("Apple TV aranıyor…").foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
                     } else {
                         Text("Eşleştirme ekranı açık bir Apple TV bulunamadı.")
                             .foregroundStyle(.secondary)
@@ -319,11 +333,14 @@ struct AddDeviceSheet: View {
                 } else {
                     HStack {
                         if isPairingAppleTV {
-                            ProgressView().controlSize(.small)
-                            Text(appleTVPairingState == "pairing"
-                                 ? "Apple TV eşleştiriliyor…"
-                                 : "Apple TV'ye bağlanılıyor…")
-                                .foregroundStyle(.secondary)
+                            HStack {
+                                ProgressView().controlSize(.small)
+                                Text(appleTVPairingState == "pairing"
+                                     ? "Apple TV eşleştiriliyor…"
+                                     : "Apple TV'ye bağlanılıyor…")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                         Spacer()
                         Button("Yeniden Ara") { discoverAppleTVs() }
@@ -445,5 +462,6 @@ struct StepRow: View {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }

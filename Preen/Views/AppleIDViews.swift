@@ -37,8 +37,11 @@ struct AppleSignInSheet: View {
 
             HStack {
                 if isWorking {
-                    ProgressView().controlSize(.small)
-                    Text("Apple'a bağlanılıyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Apple'a bağlanılıyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") {
@@ -149,6 +152,7 @@ struct AppleAccountDetail: View {
                         .font(.system(size: 52))
                         .foregroundStyle(.secondary)
                         .frame(width: 64, height: 64)
+                        .accessibilityHidden(true)
                 } actions: {
                     Button("Çıkış Yap") { model.signOutOfAppleID() }
                 }
@@ -175,7 +179,10 @@ struct AppleAccountDetail: View {
                     }
                     LabeledContent("Kayıtlı cihaz", value: "\(usage.devices)")
                 } else {
-                    LabeledContent("Kullanım") { ProgressView().controlSize(.small) }
+                    LabeledContent("Kullanım") {
+                        ProgressView().controlSize(.small)
+                            .accessibilityLabel(Text("Yükleniyor…"))
+                    }
                 }
             } header: {
                 Text("Kullanım")

@@ -324,6 +324,7 @@ struct InstallSheet: View {
                         ProgressView().controlSize(.small)
                         Text("Belirleniyor…").foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .combine)
                 } else if let appPlatform {
                     Text(verbatim: appPlatform.label)
                 } else {
@@ -439,6 +440,7 @@ struct InstallSheet: View {
             }
             Spacer()
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Start

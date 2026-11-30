@@ -43,6 +43,8 @@ struct SmallStatusView: View {
                             .font(.caption)
                             .lineLimit(1)
                     }
+                    // "Stremio, iPhone · 3 gün" as one VoiceOver stop.
+                    .accessibilityElement(children: .combine)
                 }
             }
             Spacer(minLength: 0)
@@ -80,6 +82,7 @@ struct MediumStatusView: View {
                             RemainingText(expiresAt: refresh.expiresAt, now: now)
                                 .font(.caption.monospacedDigit())
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 Spacer(minLength: 0)
@@ -92,10 +95,15 @@ struct MediumStatusView: View {
                 Text("Güncellemeler")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                // The big number alone would be read as just "2".
                 Text(snapshot.updateCount, format: .number)
                     .font(.system(size: 34, weight: .semibold, design: .rounded))
                     .foregroundStyle(snapshot.updateCount > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .contentTransition(.numericText())
+                    .accessibilityLabel(snapshot.updateCount > 0
+                                        ? Text("\(snapshot.updateCount) güncelleme")
+                                        : Text("Güncelleme yok"))
                 ForEach(snapshot.updateNames, id: \.self) { name in
                     Text(name)
                         .font(.caption)

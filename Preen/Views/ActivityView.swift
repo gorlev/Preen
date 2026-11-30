@@ -6,7 +6,7 @@ import SwiftUI
 /// jobs to show.
 struct ActivityButton: View {
     @Environment(AppModel.self) private var model
-    @State private var isShowingPopover = false
+    @Environment(AppRouter.self) private var router
 
     private var running: [InstallJob] { model.jobs.filter { !$0.isFinished } }
     private var hasFailure: Bool { model.jobs.contains { $0.stage == .failed } }
@@ -18,8 +18,10 @@ struct ActivityButton: View {
     }
 
     var body: some View {
+        @Bindable var router = router
+
         Button {
-            isShowingPopover.toggle()
+            router.isShowingActivity.toggle()
         } label: {
             Label {
                 Text("Etkinlik")
@@ -38,7 +40,10 @@ struct ActivityButton: View {
             }
         }
         .help("İndirmeler ve kurulumlar")
-        .popover(isPresented: $isShowingPopover, arrowEdge: .bottom) {
+        // The ring is drawn only; VoiceOver hears the same average as a value.
+        .accessibilityValue(running.isEmpty ? Text(verbatim: "")
+                                            : Text(overallProgress, format: .percent.precision(.fractionLength(0))))
+        .popover(isPresented: $router.isShowingActivity, arrowEdge: .bottom) {
             ActivityPopover()
         }
         .onAppear {
@@ -47,13 +52,13 @@ struct ActivityButton: View {
             guard !model.jobs.isEmpty, !SnapshotMode.isActive else { return }
             Task {
                 try? await Task.sleep(for: .milliseconds(200))
-                isShowingPopover = true
+                router.isShowingActivity = true
             }
         }
         .onChange(of: model.jobs.count) { old, new in
             // A newly started job opens the popover once, so the user sees
             // that something began.
-            if new > old { isShowingPopover = true }
+            if new > old { router.isShowingActivity = true }
         }
     }
 }
@@ -65,6 +70,7 @@ private struct ActivityPopover: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Etkinlik").font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Temizle") { model.clearFinishedJobs() }
                     .controlSize(.small)
@@ -134,6 +140,7 @@ struct JobRow: View {
                 if !job.isFinished {
                     ProgressView(value: job.progress)
                         .controlSize(.small)
+                        .accessibilityLabel(Text(job.appName))
                 }
                 ForEach(job.notes, id: \.self) { note in
                     Label(note, systemImage: "info.circle")

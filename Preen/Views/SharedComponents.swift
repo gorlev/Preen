@@ -71,6 +71,7 @@ struct DetailHeader<Icon: View, Actions: View>: View {
                     .fontWeight(.semibold)
                     .lineLimit(2)
                     .textSelection(.enabled)
+                    .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -142,6 +143,20 @@ extension View {
     func fitsContent() -> some View {
         fixedSize(horizontal: false, vertical: true)
     }
+
+    /// Lets Escape close a sheet whose only button is a default "Done"
+    /// button. A view can hold one keyboard shortcut, so an invisible cancel
+    /// button carries Escape; it is hidden from VoiceOver, which reaches the
+    /// visible button instead.
+    func dismissesOnEscape(_ action: @escaping () -> Void) -> some View {
+        background {
+            Button("Kapat", action: action)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 private struct InitialFocusClearer: NSViewRepresentable {
@@ -166,6 +181,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSSearchField {
         let field = NSSearchField()
         field.placeholderString = prompt
+        field.setAccessibilityLabel(prompt)
         field.delegate = context.coordinator
         field.sendsSearchStringImmediately = true
         field.translatesAutoresizingMaskIntoConstraints = false
@@ -178,6 +194,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     func updateNSView(_ field: NSSearchField, context: Context) {
         if field.stringValue != text { field.stringValue = text }
         field.placeholderString = prompt
+        field.setAccessibilityLabel(prompt)
     }
 
     static func dismantleNSView(_ field: NSSearchField, coordinator: Coordinator) {

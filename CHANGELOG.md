@@ -43,6 +43,11 @@ version is 0, minor versions may include breaking changes.
   EdDSA signature before they are installed.
 - **Widget** for the desktop and Notification Center (small and medium): the installs that
   expire next and the number of available updates. Clicking it opens the Library.
+- **Accessibility:** VoiceOver reads each list row (apps, devices, device apps,
+  certificates, widget rows) as one item, sidebar counts say what they count, progress
+  indicators and icon-only buttons have names, and headings are marked. Escape closes
+  every sheet, Delete removes the selected source (with Undo), and Window > Show Activity
+  opens the downloads popover. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 ## [0.2.0] - 2026-11-30
 

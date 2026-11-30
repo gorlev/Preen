@@ -135,6 +135,7 @@ struct AppleAccountRow: View {
                 .font(.title2)
                 .foregroundStyle(.secondary)
                 .frame(width: 32)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(email).lineLimit(1)
                 Text(team.map { $0.isFree ? String(localized: "Ücretsiz hesap · \($0.name)") : $0.name }
@@ -145,6 +146,7 @@ struct AppleAccountRow: View {
             }
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -154,11 +156,13 @@ struct CertificateRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            // The status is spelled out in the subtitle, so the symbol is not
+            // read a second time.
             Image(systemName: cert.statusSymbol)
                 .font(.title2)
                 .foregroundStyle(cert.statusColor)
                 .frame(width: 32)
-                .accessibilityLabel(cert.statusText)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(cert.name).lineLimit(1)
@@ -177,6 +181,7 @@ struct CertificateRow: View {
             }
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -220,6 +225,7 @@ struct CertificateDetail: View {
                         .font(.system(size: 44))
                         .foregroundStyle(cert.statusColor)
                         .frame(width: 64, height: 64)
+                        .accessibilityHidden(true)
                 } actions: {
                     Label(cert.statusText, systemImage: "clock")
                         .foregroundStyle(cert.statusColor)

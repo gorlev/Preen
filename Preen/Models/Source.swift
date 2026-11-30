@@ -11,10 +11,24 @@ struct Source: Identifiable, Hashable {
     var iconURL: URL?
     var tintHex: String
     var apps: [StoreApp]
+    /// Optional page content from the source file; all of it may be missing.
+    var subtitle: String?
+    var sourceDescription: String?
+    var website: URL?
+    var headerURL: URL?
+    var featuredBundleIdentifiers: [String]
+    var news: [NewsItem]
+
+    /// The apps the source lists as featured, in the source's order.
+    var featuredApps: [StoreApp] {
+        featuredBundleIdentifiers.compactMap { id in apps.first { $0.bundleIdentifier == id } }
+    }
 
     init(id: UUID = UUID(), name: String, identifier: String, sourceURL: URL,
          iconSymbol: String = "shippingbox.fill", iconURL: URL? = nil,
-         tintHex: String, apps: [StoreApp]) {
+         tintHex: String, apps: [StoreApp], subtitle: String? = nil,
+         sourceDescription: String? = nil, website: URL? = nil, headerURL: URL? = nil,
+         featuredBundleIdentifiers: [String] = [], news: [NewsItem] = []) {
         self.id = id
         self.name = name
         self.identifier = identifier
@@ -23,7 +37,60 @@ struct Source: Identifiable, Hashable {
         self.iconURL = iconURL
         self.tintHex = tintHex
         self.apps = apps
+        self.subtitle = subtitle
+        self.sourceDescription = sourceDescription
+        self.website = website
+        self.headerURL = headerURL
+        self.featuredBundleIdentifiers = featuredBundleIdentifiers
+        self.news = news
     }
+}
+
+/// A news entry of a source.
+struct NewsItem: Identifiable, Hashable {
+    let id: UUID
+    var title: String
+    var caption: String
+    var date: Date?
+    var tintHex: String?
+    var imageURL: URL?
+    var url: URL?
+    var appBundleIdentifier: String?
+
+    init(id: UUID = UUID(), title: String, caption: String = "", date: Date? = nil,
+         tintHex: String? = nil, imageURL: URL? = nil, url: URL? = nil,
+         appBundleIdentifier: String? = nil) {
+        self.id = id
+        self.title = title
+        self.caption = caption
+        self.date = date
+        self.tintHex = tintHex
+        self.imageURL = imageURL
+        self.url = url
+        self.appBundleIdentifier = appBundleIdentifier
+    }
+}
+
+/// A screenshot of an app. The size is known only when the source gives it.
+struct Screenshot: Identifiable, Hashable {
+    var id: URL { url }
+    var url: URL
+    var width: Double?
+    var height: Double?
+
+    /// Width divided by height, or nil when the source does not say.
+    var aspectRatio: Double? {
+        guard let width, let height, width > 0, height > 0 else { return nil }
+        return width / height
+    }
+}
+
+/// A permission an app declares (privacy access or a background mode).
+struct AppPermission: Identifiable, Hashable {
+    var id: String { name }
+    /// The raw key from the source, e.g. `LocalNetwork` or `background-fetch`.
+    var name: String
+    var detail: String
 }
 
 /// A single app entry within a source.
@@ -37,12 +104,18 @@ struct StoreApp: Identifiable, Hashable {
     var iconURL: URL?
     var tintHex: String
     var versions: [AppVersion]
+    var subtitle: String?
+    var category: String?
+    var screenshots: [Screenshot]
+    var permissions: [AppPermission]
 
     var latest: AppVersion? { versions.first }
 
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, developerName: String,
          localizedDescription: String, iconSymbol: String, iconURL: URL? = nil,
-         tintHex: String, versions: [AppVersion]) {
+         tintHex: String, versions: [AppVersion], subtitle: String? = nil,
+         category: String? = nil, screenshots: [Screenshot] = [],
+         permissions: [AppPermission] = []) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
@@ -52,6 +125,10 @@ struct StoreApp: Identifiable, Hashable {
         self.iconURL = iconURL
         self.tintHex = tintHex
         self.versions = versions
+        self.subtitle = subtitle
+        self.category = category
+        self.screenshots = screenshots
+        self.permissions = permissions
     }
 }
 
@@ -105,9 +182,13 @@ extension Source {
             return StoreApp(id: oldApp.id, name: app.name, bundleIdentifier: app.bundleIdentifier,
                             developerName: app.developerName, localizedDescription: app.localizedDescription,
                             iconSymbol: app.iconSymbol, iconURL: app.iconURL, tintHex: app.tintHex,
-                            versions: versions)
+                            versions: versions, subtitle: app.subtitle, category: app.category,
+                            screenshots: app.screenshots, permissions: app.permissions)
         }
         return Source(id: old.id, name: name, identifier: identifier, sourceURL: sourceURL,
-                      iconSymbol: iconSymbol, iconURL: iconURL, tintHex: tintHex, apps: apps)
+                      iconSymbol: iconSymbol, iconURL: iconURL, tintHex: tintHex, apps: apps,
+                      subtitle: subtitle, sourceDescription: sourceDescription, website: website,
+                      headerURL: headerURL, featuredBundleIdentifiers: featuredBundleIdentifiers,
+                      news: news)
     }
 }

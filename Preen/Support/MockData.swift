@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import AppKit
 
 /// Sample data so the UI is fully browsable before real services land.
 extension AppModel {
@@ -50,6 +51,46 @@ enum MockData {
         Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
     }
 
+    /// Draws a plain phone-shaped placeholder (gradient, status pill and a few
+    /// rounded blocks) into the temp folder and returns its file URL. Snapshot
+    /// mode never touches the network, so sample screenshots are local files.
+    static func sampleScreenshot(_ name: String, from: (CGFloat, CGFloat, CGFloat),
+                                 to: (CGFloat, CGFloat, CGFloat), size: CGSize) -> Screenshot {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("PreenSamples", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("\(name).png")
+        let image = NSImage(size: size, flipped: false) { rect in
+            let start = NSColor(srgbRed: from.0, green: from.1, blue: from.2, alpha: 1)
+            let end = NSColor(srgbRed: to.0, green: to.1, blue: to.2, alpha: 1)
+            NSGradient(starting: start, ending: end)?.draw(in: rect, angle: -70)
+            NSColor.white.withAlphaComponent(0.85).setFill()
+            let unit = rect.width / 10
+            NSBezierPath(roundedRect: NSRect(x: rect.midX - unit * 1.5, y: rect.maxY - unit * 0.9,
+                                             width: unit * 3, height: unit * 0.5),
+                         xRadius: unit * 0.25, yRadius: unit * 0.25).fill()
+            for (i, alpha) in [0.30, 0.22, 0.22, 0.14].enumerated() {
+                NSColor.white.withAlphaComponent(alpha).setFill()
+                let top = rect.maxY - unit * (2.6 + CGFloat(i) * 2.2)
+                NSBezierPath(roundedRect: NSRect(x: unit, y: top - unit * 1.8, width: rect.width - unit * 2,
+                                                 height: unit * 1.8),
+                             xRadius: unit * 0.4, yRadius: unit * 0.4).fill()
+            }
+            return true
+        }
+        if let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: url)
+        }
+        return Screenshot(url: url, width: Double(size.width), height: Double(size.height))
+    }
+
+    private static func sampleShots(_ prefix: String, _ palettes: [((CGFloat, CGFloat, CGFloat), (CGFloat, CGFloat, CGFloat))],
+                                    size: CGSize = CGSize(width: 390, height: 844)) -> [Screenshot] {
+        palettes.enumerated().map { index, p in
+            sampleScreenshot("\(prefix)-\(index)", from: p.0, to: p.1, size: size)
+        }
+    }
+
     static let sources: [Source] = [
         Source(
             name: "Example Source",
@@ -70,6 +111,18 @@ enum MockData {
                             AppVersion(version: "1.6.1", date: daysFromNow(-40),
                                        downloadURL: URL(string: "https://example.com/pixelarcade-161.ipa")!,
                                        sizeBytes: 61_500_000, minOSVersion: "14.0")
+                         ],
+                         subtitle: "Retro games with save states",
+                         category: "games",
+                         screenshots: sampleShots("arcade", [
+                            ((0.55, 0.36, 0.96), (0.15, 0.10, 0.45)),
+                            ((0.96, 0.45, 0.60), (0.45, 0.12, 0.40)),
+                            ((0.30, 0.70, 0.95), (0.08, 0.20, 0.50)),
+                            ((0.98, 0.70, 0.25), (0.55, 0.20, 0.15))
+                         ]),
+                         permissions: [
+                            AppPermission(name: "LocalNetwork", detail: "Finds controllers and other players on your network."),
+                            AppPermission(name: "background-audio", detail: "")
                          ]),
                 StoreApp(name: "Workbench", bundleIdentifier: "com.example.workbench",
                          developerName: "Northwind Labs",
@@ -89,7 +142,25 @@ enum MockData {
                             AppVersion(version: "1.17.1", date: daysFromNow(-20),
                                        downloadURL: URL(string: "https://example.com/handheld.ipa")!,
                                        sizeBytes: 44_200_000, minOSVersion: "13.0")
-                         ])
+                         ],
+                         subtitle: "Portable console games",
+                         category: "entertainment",
+                         screenshots: sampleShots("handheld", [
+                            ((0.40, 0.85, 0.60), (0.05, 0.30, 0.25)),
+                            ((0.95, 0.80, 0.30), (0.50, 0.30, 0.05))
+                         ]))
+            ],
+            subtitle: "Sample apps for trying out Preen",
+            sourceDescription: "A small collection of made-up apps. Nothing here is real; it only shows how a source page looks with a subtitle, featured apps and news.",
+            website: URL(string: "https://example.com"),
+            featuredBundleIdentifiers: ["com.example.pixelarcade", "com.example.workbench", "com.example.handheld"],
+            news: [
+                NewsItem(title: "Pixel Arcade 1.6 is here", caption: "Controller support and cloud sync for every game.",
+                         date: daysFromNow(-6), tintHex: "8B5CF6", url: URL(string: "https://example.com/news/arcade")),
+                NewsItem(title: "Workbench runs without JIT", caption: "Small virtual machines now start on any device.",
+                         date: daysFromNow(-12), tintHex: "EC4899", url: URL(string: "https://example.com/news/workbench")),
+                NewsItem(title: "Welcome to the source", caption: "",
+                         date: daysFromNow(-60), tintHex: "5A7ADA")
             ]),
         Source(
             name: "Utilities",

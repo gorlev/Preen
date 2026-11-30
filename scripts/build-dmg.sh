@@ -67,5 +67,5 @@ rm -f "$RW"
 rm -rf "$STAGING"
 
 echo "==> Done: $DMG ($(du -h "$DMG" | cut -f1))"
-echo "    Not notarized; first launch needs right-click -> Open."
+echo "    Not notarized; on first launch use System Settings > Privacy & Security > Open Anyway."
 echo "    Architecture: $(lipo -archs "$APP/Contents/MacOS/Preen") (Apple Silicon only)"

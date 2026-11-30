@@ -52,7 +52,7 @@ targets:
           - "/opt/homebrew/opt/openssl@3/lib/libcrypto.a"
           - "/opt/homebrew/opt/openssl@3/lib/libssl.a"
           # Rust device backend (idevice) + the system libs its std/TLS need.
-          - "$(SRCROOT)/Preen/Vendor/preen-idevice/target/release/libpreen_idevice.a"
+          - "$(SRCROOT)/Preen/Vendor/preen-idevice/target/aarch64-apple-darwin/release/libpreen_idevice.a"
           - "-framework"
           - "Security"
           - "-framework"
@@ -63,13 +63,35 @@ targets:
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/../Frameworks"
+        # Keep the build machine's paths out of the binary: source paths in
+        # Swift and C/C++ become relative to the project.
+        OTHER_SWIFT_FLAGS:
+          - "$(inherited)"
+          - "-file-prefix-map"
+          - "$(SRCROOT)=."
+        OTHER_CFLAGS:
+          - "$(inherited)"
+          - "-ffile-prefix-map=$(SRCROOT)=."
+      configs:
+        Release:
+          # Strip symbols (including the debug map of object file paths)
+          # from release builds; Xcode signs after stripping.
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          COPY_PHASE_STRIP: YES
+          STRIP_STYLE: all
     preBuildScripts:
       - name: Build Rust idevice backend
         basedOnDependencyAnalysis: false
         script: |
           export PATH="/opt/homebrew/bin:$PATH"
+          # Replace the home folder in panic locations and debug paths, so
+          # the build machine's user name never ends up in the binary.
+          # An explicit target keeps these flags off build scripts and proc
+          # macros, which run on the build machine and are not shipped.
+          export RUSTFLAGS="--remap-path-prefix=$HOME=~"
           cd "$SRCROOT/Preen/Vendor/preen-idevice"
-          cargo build --release
+          cargo build --release --target aarch64-apple-darwin
     info:
       path: Preen/Resources/Info.plist
       properties:

@@ -25,7 +25,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -46,7 +46,7 @@
           <li><a href="#faq">FAQ</a></li>
         </ul>
       </nav>
-      <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest">Download</a>
+      <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest" data-download>Download</a>
     </div>
   </header>
 
@@ -54,31 +54,35 @@
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
-        <div class="hero-visual">
-          <img class="hero-shot"
-               src="assets/main-window-dark.webp"
-               srcset="assets/main-window-dark-960.webp 960w, assets/main-window-dark.webp 1600w"
-               sizes="(min-width: 780px) 740px, calc(100vw - 40px)"
-               width="1600" height="1018"
-               fetchpriority="high"
-               alt="Preen's main window: sources in the sidebar, apps in the middle, app details on the right">
-        </div>
         <img class="hero-icon" src="assets/icon-256.png" srcset="assets/icon-256.png 1x, assets/icon-512.png 2x"
-             width="112" height="112" alt="Preen app icon">
-        <h1 id="hero-title" class="hero-title">Preen</h1>
-        <p class="hero-tagline">Sign and install iOS, iPadOS and tvOS apps from your Mac.</p>
-        <p class="hero-sub">Sideload with a free Apple ID or your own developer certificate. Preen creates what Apple needs and renews free signatures before they run out.</p>
+             width="88" height="88" alt="">
+        <button type="button" class="announce" data-whats-new>
+          <span class="announce-tag">New</span>
+          <span class="announce-text">Preen 0.3 pairs iPhones over Wi-Fi, adds a widget and speaks five languages</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h1 id="hero-title" class="hero-title">Your apps on your devices,<br>signed on your Mac.</h1>
+        <p class="hero-sub">Preen signs and installs apps on iPhone, iPad and Apple TV, with a free Apple ID or your own developer certificate, and renews free signatures before they run out.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for macOS
           </a>
-          <a class="btn btn-secondary" href="https://github.com/gorlev/Preen">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.96.07 1.46.98 1.46.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.62.97a9.1 9.1 0 0 1 4.77 0c1.82-1.23 2.62-.97 2.62-.97.52 1.31.19 2.28.1 2.52.6.66.97 1.51.97 2.55 0 3.66-2.22 4.46-4.34 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5Z"/></svg>
-            View on GitHub
-          </a>
+          <button type="button" class="btn btn-secondary" data-whats-new>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9Z M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            What's new
+          </button>
         </div>
-        <p class="fine-print">Free and open source · Requires macOS 14 or later · Apple Silicon</p>
+        <p class="fine-print" data-download-meta>Free and open source · macOS 14 or later · Apple Silicon</p>
+        <div class="hero-visual">
+          <img class="hero-shot"
+               src="assets/shot-sources-dark.webp"
+               srcset="assets/shot-sources-dark-960.webp 960w, assets/shot-sources-dark.webp 1600w"
+               sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+               width="1600" height="964"
+               fetchpriority="high"
+               alt="Preen showing a source with its featured apps and news, and an app with screenshots">
+        </div>
       </div>
     </section>
 
@@ -222,40 +226,49 @@
         <header class="section-head reveal">
           <p class="eyebrow">Screenshots</p>
           <h2 id="shots-title">At home on your Mac</h2>
-          <p class="section-sub">A sidebar, a list and a detail view, in light and dark. One Signing page holds your Apple accounts and imported certificates.</p>
+          <p class="section-sub">A sidebar, a list and a detail view, in light and dark, with the keyboard shortcuts and menus you expect from a Mac app.</p>
         </header>
 
         <div class="showcase reveal">
           <div class="segmented" role="tablist" aria-label="Choose a screenshot">
-            <button type="button" role="tab" id="tab-light" aria-controls="shot-light" aria-selected="true">Light</button>
-            <button type="button" role="tab" id="tab-dark" aria-controls="shot-dark" aria-selected="false" tabindex="-1">Dark</button>
+            <button type="button" role="tab" id="tab-sources" aria-controls="shot-sources" aria-selected="true">Sources</button>
+            <button type="button" role="tab" id="tab-library" aria-controls="shot-library" aria-selected="false" tabindex="-1">Library</button>
+            <button type="button" role="tab" id="tab-devices" aria-controls="shot-devices" aria-selected="false" tabindex="-1">Devices</button>
             <button type="button" role="tab" id="tab-signing" aria-controls="shot-signing" aria-selected="false" tabindex="-1">Signing</button>
           </div>
 
           <div class="shots">
-            <figure class="shot" id="shot-light" role="tabpanel" aria-labelledby="tab-light">
-              <img src="assets/main-window-light.webp"
-                   srcset="assets/main-window-light-960.webp 960w, assets/main-window-light.webp 1600w"
+            <figure class="shot" id="shot-sources" role="tabpanel" aria-labelledby="tab-sources">
+              <img src="assets/shot-sources.webp"
+                   srcset="assets/shot-sources-960.webp 960w, assets/shot-sources.webp 1600w"
                    sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="1018" loading="lazy" decoding="async"
-                   alt="Preen's main window in light appearance, showing All Apps with an app selected">
-              <figcaption>The main window in light appearance.</figcaption>
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="Preen in light appearance, showing a source with featured apps, news and an app’s screenshots">
+              <figcaption>A source page with its news and featured apps.</figcaption>
             </figure>
-            <figure class="shot" id="shot-dark" role="tabpanel" aria-labelledby="tab-dark">
-              <img src="assets/main-window-dark.webp"
-                   srcset="assets/main-window-dark-960.webp 960w, assets/main-window-dark.webp 1600w"
+            <figure class="shot" id="shot-library" role="tabpanel" aria-labelledby="tab-library">
+              <img src="assets/shot-library.webp"
+                   srcset="assets/shot-library-960.webp 960w, assets/shot-library.webp 1600w"
                    sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="1018" loading="lazy" decoding="async"
-                   alt="Preen's main window in dark appearance, showing All Apps with an app selected">
-              <figcaption>The main window in dark appearance.</figcaption>
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="The Library in dark appearance, with installs, their expiry and available updates">
+              <figcaption>The Library: every download, where it is installed and when it expires.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-devices" role="tabpanel" aria-labelledby="tab-devices">
+              <img src="assets/shot-devices.webp"
+                   srcset="assets/shot-devices-960.webp 960w, assets/shot-devices.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="The Devices page listing an iPhone, an Apple TV and an iPad, with the apps installed on the iPhone">
+              <figcaption>Devices, with the apps on each one and the free account’s app slots.</figcaption>
             </figure>
             <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
-              <img src="assets/signing.webp"
-                   srcset="assets/signing-960.webp 960w, assets/signing.webp 1600w"
+              <img src="assets/shot-signing.webp"
+                   srcset="assets/shot-signing-960.webp 960w, assets/shot-signing.webp 1600w"
                    sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="1018" loading="lazy" decoding="async"
-                   alt="The Signing page with a signed-in Apple ID and imported certificates">
-              <figcaption>The Signing page, with an Apple ID and imported certificates.</figcaption>
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="The Signing page in dark appearance with a signed-in Apple ID and imported certificates">
+              <figcaption>One Signing page for Apple IDs and imported certificates.</figcaption>
             </figure>
           </div>
         </div>
@@ -378,11 +391,11 @@
         <h2 id="closing-title">Get Preen</h2>
         <p class="section-sub">Free, open source and made for the Mac.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for macOS
           </a>
-          <a class="btn btn-secondary" href="https://github.com/gorlev/Preen/blob/main/CHANGELOG.md">What's new</a>
+          <button type="button" class="btn btn-secondary" data-whats-new>What's new</button>
         </div>
       </div>
     </section>
@@ -405,6 +418,40 @@
     </div>
   </footer>
 
-  <script src="script.js" defer></script>
+  <dialog class="whats-new" id="whats-new" aria-labelledby="whats-new-title">
+    <div class="wn-card">
+      <header class="wn-head">
+        <img src="assets/icon-256.png" width="52" height="52" alt="">
+        <div>
+          <p class="wn-eyebrow">What's new</p>
+          <h2 id="whats-new-title" data-wn-title>Preen</h2>
+          <p class="wn-date" data-wn-date></p>
+        </div>
+        <button type="button" class="wn-close" data-wn-close aria-label="Close">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="wn-body" data-wn-body tabindex="0">
+        <p class="wn-status">Loading the release notes…</p>
+      </div>
+      <footer class="wn-foot">
+        <a class="wn-link" href="https://github.com/gorlev/Preen/releases" data-wn-releases>All releases on GitHub</a>
+        <a class="btn btn-primary btn-small" href="https://github.com/gorlev/Preen/releases/latest" data-download>Download</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast" id="download-toast" role="status" aria-live="polite" hidden>
+    <img src="assets/icon-256.png" width="40" height="40" alt="">
+    <div>
+      <p class="toast-title">Your download has started</p>
+      <p class="toast-text">Open the disk image and drag Preen to Applications. Preen is not notarized: the first time, open it, then choose <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>.</p>
+    </div>
+    <button type="button" class="wn-close" data-toast-close aria-label="Close">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <script src="script.js?v=4" defer></script>
 </body>
 </html>

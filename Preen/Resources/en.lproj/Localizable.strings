@@ -671,3 +671,7 @@
 "Preen'i otomatik güncelle" = "Update Preen automatically";
 "Preen Güncellemeleri" = "Preen Updates";
 "Preen günde bir kez yeni sürümünü denetler ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır." = "Preen checks for a new version of itself once a day and asks you before installing it. Each update's signature is verified before it is installed.";
+/* Widget */
+"Süresi dolmak üzere olan kurulumları ve güncellemeleri gösterir." = "Shows installs that are about to expire and available updates.";
+"Güncelleme yok" = "No updates";
+"Kurulumlar ve güncellemeler, Preen açıldığında burada görünür." = "Installs and updates appear here once Preen is opened.";

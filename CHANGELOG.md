@@ -41,6 +41,8 @@ version is 0, minor versions may include breaking changes.
 - **Preen updates itself:** Preen > Check for Preen Updates… and a daily background check
   (Sparkle) that can be turned off in Settings > General. Updates are verified with an
   EdDSA signature before they are installed.
+- **Widget** for the desktop and Notification Center (small and medium): the installs that
+  expire next and the number of available updates. Clicking it opens the Library.
 
 ## [0.2.0] - 2026-11-30
 

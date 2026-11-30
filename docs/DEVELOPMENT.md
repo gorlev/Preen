@@ -19,6 +19,17 @@
   Library apps in sources. Snapshot mode never starts the updater. Releasing an
   update is described in [RELEASING.md](RELEASING.md).
 
+## Widget
+
+`PreenWidget/` is a WidgetKit extension embedded in `Contents/PlugIns`. WidgetKit
+only runs sandboxed extensions, and Preen is signed without a developer team, so
+the two cannot share an App Group container. Instead the app writes a small
+snapshot (`Models/WidgetSnapshot.swift`: app and device names, expiry dates, the
+update count) to `~/Library/Application Support/Preen/Widget/status.json` and
+reloads the widget's timelines when it changes; the widget's only file access is
+a read-only sandbox exception for that folder (`PreenWidget.entitlements`). Keep
+anything sensitive out of the snapshot.
+
 ## Localization
 
 Turkish is the development language: the string keys in the code are Turkish and

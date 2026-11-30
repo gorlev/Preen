@@ -112,6 +112,9 @@ extension AppModel {
             while !Task.isCancelled {
                 await self?.refreshDueInstalls()
                 await self?.checkForUpdatesIfDue()
+                // Also writes the first snapshot after launch, and drops
+                // updates that a previous run left behind.
+                self?.publishWidgetSnapshot()
                 try? await Task.sleep(for: AutoRefreshSettings.checkInterval)
             }
         }

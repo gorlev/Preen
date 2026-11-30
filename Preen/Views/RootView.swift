@@ -175,11 +175,17 @@ struct RootView: View {
     }
 
     /// Handles `preen://source?url=…` (and the AltStore / SideStore equivalents)
-    /// by adding the referenced source. The first .ipa file of an "open"
-    /// event arrives here too; the app delegate queues the rest.
+    /// by adding the referenced source, and `preen://library` (the widget) by
+    /// showing the Library. The first .ipa file of an "open" event arrives
+    /// here too; the app delegate queues the rest.
     private func handleIncoming(_ url: URL) {
         if url.isFileURL {
             IncomingFiles.shared.receive([url])
+            return
+        }
+        if url.scheme?.lowercased() == "preen", url.host?.lowercased() == "library" {
+            router.sidebar = .library
+            NSApp.activate(ignoringOtherApps: true)
             return
         }
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),

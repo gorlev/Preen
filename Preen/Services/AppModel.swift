@@ -18,6 +18,8 @@ final class InstallJob: Identifiable {
     var progress: Double = 0
     /// Remarks from signing, such as options that did not apply to this app.
     var notes: [String] = []
+    /// Started by automatic refresh rather than by the user.
+    var isAutomatic = false
     var message: String = String(localized: "Sırada") {
         didSet {
             let cancelledLabel = Stage.cancelled.label
@@ -69,6 +71,8 @@ struct InstallRequest {
     var exportURL: URL?
     var removeExisting = false
     var options = SigningOptions()
+    /// Set for jobs that automatic refresh starts.
+    var isAutomaticRefresh = false
 
     /// Shown as the job's target in the Activity list.
     var targetName: String {
@@ -107,6 +111,15 @@ final class AppModel {
     private let downloader = DownloadManager.shared
     private let certStore = CertificateStore()
     private let libraryStore = LibraryStore()
+    private let installRecordStore = InstallRecordStore()
+
+    /// Apps installed on devices, for automatic refresh before they expire.
+    var installRecords: [InstallRecord] = [] {
+        didSet { if persistsRecords { installRecordStore.save(installRecords) } }
+    }
+    /// False for sample data (snapshots, previews), so nothing is written.
+    var persistsRecords = false
+    var autoRefreshTask: Task<Void, Never>?
 
     init(sources: [Source] = [], library: [LibraryApp] = [],
          certificates: [SigningCertificate] = [], devices: [Device] = []) {
@@ -256,7 +269,14 @@ final class AppModel {
             return Device(id: old.id, name: d.name, kind: d.kind, osVersion: d.osVersion, udid: d.udid,
                           connection: d.connection, isPaired: d.isPaired, isConnected: d.isConnected)
         }
-        if found != devices { devices = found }
+        if found != devices {
+            let newlyConnected = found.contains { device in
+                device.isConnected && !devices.contains { $0.udid == device.udid && $0.isConnected }
+            }
+            devices = found
+            // A device that just came back may have apps waiting for a refresh.
+            if newlyConnected { Task { await refreshDueInstalls() } }
+        }
     }
 
     /// Enables Wi-Fi visibility for a USB-connected device so it stays reachable
@@ -342,6 +362,8 @@ final class AppModel {
         certificates.append(cert)
         if defaultCertificateID == nil { defaultCertificateID = cert.id }
         certStore.persist(certificates)
+        // A newer certificate or profile is what lets expiring installs renew.
+        Task { await refreshDueInstalls() }
     }
 
     func removeCertificate(_ certificate: SigningCertificate) {
@@ -416,6 +438,7 @@ final class AppModel {
         runningTask = Task { [weak self] in
             await next.work()
             guard let self else { return }
+            if next.job.isAutomatic { self.notifyRefreshFinished(next.job) }
             self.runningJob = nil
             self.runningTask = nil
             self.runNextJob()
@@ -682,6 +705,7 @@ final class AppModel {
     @discardableResult
     func installLibraryApp(_ app: LibraryApp, request: InstallRequest) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: request.targetName)
+        job.isAutomatic = request.isAutomaticRefresh
         enqueue(job) { [weak self] in
             await self?.runLocal(job, appID: app.id, request: request)
         }
@@ -770,6 +794,8 @@ final class AppModel {
                 library[idx].state = .installed
                 library[idx].signedWithCertificate = signerName(request)
             }
+            recordInstall(libraryID: libraryID, device: device, request: request,
+                          bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier)
 
         case .file:
             guard let exportURL = request.exportURL else {
@@ -908,7 +934,10 @@ extension AppModel {
     /// The running app: real sources (seeded on first launch), real persisted
     /// certificates, and real devices discovered via the idevice backend.
     static func live() -> AppModel {
-        AppModel(sources: [], library: LibraryStore().load(),
-                 certificates: CertificateStore().load(), devices: [])
+        let model = AppModel(sources: [], library: LibraryStore().load(),
+                             certificates: CertificateStore().load(), devices: [])
+        model.installRecords = InstallRecordStore().load()
+        model.persistsRecords = true
+        return model
     }
 }

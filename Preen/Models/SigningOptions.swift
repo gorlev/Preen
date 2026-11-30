@@ -2,7 +2,7 @@
 import Foundation
 
 /// How an app is signed before it is installed or saved.
-enum SigningMode: String, CaseIterable, Hashable, Sendable {
+enum SigningMode: String, CaseIterable, Hashable, Sendable, Codable {
     /// Re-sign with an imported certificate and its provisioning profile.
     case certificate
     /// Ad-hoc signature without a certificate. Runs only on devices that skip
@@ -20,8 +20,8 @@ enum SigningDestination: String, CaseIterable, Hashable, Sendable {
 }
 
 /// One Info.plist change made before signing.
-struct InfoPlistOverride: Identifiable, Hashable, Sendable {
-    enum Kind: String, CaseIterable, Hashable, Sendable {
+struct InfoPlistOverride: Identifiable, Hashable, Sendable, Codable {
+    enum Kind: String, CaseIterable, Hashable, Sendable, Codable {
         case string, boolean, number, remove
     }
 
@@ -55,7 +55,7 @@ struct InfoPlistOverride: Identifiable, Hashable, Sendable {
 
 /// Optional changes applied while signing (the "Advanced" options). Empty
 /// strings and false flags mean "keep the app as it is".
-struct SigningOptions: Equatable, Sendable {
+struct SigningOptions: Hashable, Sendable, Codable {
     var displayName: String = ""
     var bundleIdentifier: String = ""
     var bundleVersion: String = ""

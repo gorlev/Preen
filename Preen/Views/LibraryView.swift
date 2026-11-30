@@ -178,6 +178,19 @@ struct LibraryDetail: View {
                 }
             }
 
+            let records = model.records(for: app)
+            if !records.isEmpty {
+                Section {
+                    ForEach(records) { record in
+                        InstallRecordRow(record: record)
+                    }
+                } header: {
+                    Text("Kurulumlar")
+                } footer: {
+                    Text("Otomatik yenileme, süre dolmadan önce uygulamayı daha uzun süreli bir sertifikayla yeniden imzalayıp kurar. Bunun için yeni bir sertifika veya profil içe aktarılmış olmalıdır.")
+                }
+            }
+
             Section {
                 Button("Kütüphaneden Kaldır…", role: .destructive) { pendingRemoval = app }
             }
@@ -214,6 +227,60 @@ private struct LibraryRemovalConfirmation: ViewModifier {
             Button("Vazgeç", role: .cancel) {}
         } message: { _ in
             Text("İndirilen ve imzalanan IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama etkilenmez.")
+        }
+    }
+}
+
+/// One device an app is installed on: when its signature runs out, the
+/// automatic refresh switch, and a manual refresh.
+private struct InstallRecordRow: View {
+    @Environment(AppModel.self) private var model
+    let record: InstallRecord
+    @State private var manualProblem: String?
+
+    private var statusText: String {
+        guard let expiry = record.expiresAt else {
+            return record.mode == .adhoc ? String(localized: "Ad-hoc imzalı; süresi dolmaz")
+                                         : String(localized: "Kendi imzasıyla kuruldu")
+        }
+        if expiry < Date() { return String(localized: "Süresi doldu") }
+        return String(localized: "Süresi \(expiry.formatted(.relative(presentation: .named))) doluyor")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(record.deviceName, systemImage: record.deviceKind.symbol)
+                Spacer()
+                Text(statusText)
+                    .foregroundStyle(record.isExpired ? Color.red : Color.secondary)
+            }
+            if record.canRefresh {
+                HStack {
+                    Toggle("Otomatik yenile", isOn: Binding(
+                        get: { record.autoRefresh },
+                        set: { model.setAutoRefresh($0, for: record) }))
+                        .toggleStyle(.checkbox)
+                    Spacer()
+                    if model.isRefreshQueued(record) {
+                        ProgressView().controlSize(.small)
+                    }
+                    Button("Şimdi Yenile") {
+                        manualProblem = model.refresh(record, manual: true)
+                    }
+                    .disabled(model.isRefreshQueued(record))
+                }
+                if let problem = manualProblem ?? record.refreshProblem {
+                    Label(problem, systemImage: "info.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .contextMenu {
+            Button("Kaydı Unut") { model.forgetInstall(record) }
         }
     }
 }

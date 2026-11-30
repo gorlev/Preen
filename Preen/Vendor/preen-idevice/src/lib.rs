@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! C FFI over the `idevice` crate: list USB/network devices and install a
-//! signed .ipa. Consumed by Preen's Swift layer through `preen_idevice.h`.
+//! C FFI over the `idevice` crate: list USB/network devices, install a
+//! signed .ipa and stream the device syslog. Consumed by Preen's Swift layer through `preen_idevice.h`.
 
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -28,6 +28,8 @@ use idevice::{
 use mdns_sd::{ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent};
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;
+
+mod syslog;
 
 const HOST_LABEL: &str = "Preen";
 const MANUAL_PAIRING_SERVICE: &str = "_remotepairing-manual-pairing._tcp.local.";

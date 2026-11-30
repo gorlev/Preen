@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct PreenApp: App {
+    @NSApplicationDelegateAdaptor(PreenAppDelegate.self) private var appDelegate
+    @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
     @State private var model = SnapshotMode.isActive ? AppModel.preview : AppModel.live()
     @State private var router = AppRouter()
 
@@ -29,9 +31,25 @@ struct PreenApp: App {
         .defaultSize(width: 640, height: 760)
         .windowResizability(.contentMinSize)
 
+        Window("Cihaz Günlüğü", id: DeviceLogWindow.id) {
+            DeviceLogView()
+                .environment(model)
+                .frame(minWidth: 620, minHeight: 360)
+        }
+        .defaultSize(width: 860, height: 560)
+
         Settings {
             SettingsView()
                 .environment(model)
+        }
+
+        MenuBarExtra(isInserted: Binding(
+            get: { showsMenuBarExtra && !SnapshotMode.isActive },
+            set: { showsMenuBarExtra = $0 })) {
+            MenuBarContent()
+                .environment(model)
+        } label: {
+            Label("Preen", systemImage: "arrow.triangle.2.circlepath")
         }
     }
 }

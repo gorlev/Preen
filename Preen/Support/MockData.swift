@@ -4,12 +4,33 @@ import Foundation
 /// Sample data so the UI is fully browsable before real services land.
 extension AppModel {
     static var preview: AppModel {
-        AppModel(
+        let model = AppModel(
             sources: MockData.sources,
             library: MockData.library,
             certificates: MockData.certificates,
             devices: MockData.devices
         )
+        // Sample installs for the Library pane and the menu bar; never saved.
+        if let delta = MockData.library.first {
+            model.installRecords = [
+                InstallRecord(libraryAppID: delta.id, appName: delta.name,
+                              bundleIdentifier: delta.bundleIdentifier,
+                              deviceUDID: MockData.devices[0].udid, deviceName: MockData.devices[0].name,
+                              deviceKind: .iphone, installedAt: MockData.daysFromNow(-4),
+                              expiresAt: MockData.daysFromNow(3), certificateID: nil,
+                              certificateName: "Free Developer (7 gün)", mode: .certificate,
+                              options: .none, autoRefresh: true,
+                              refreshProblem: String(localized: "Daha uzun süreli yeni bir sertifika veya profil bekleniyor.")),
+                InstallRecord(libraryAppID: delta.id, appName: delta.name,
+                              bundleIdentifier: delta.bundleIdentifier,
+                              deviceUDID: MockData.devices[2].udid, deviceName: MockData.devices[2].name,
+                              deviceKind: .ipad, installedAt: MockData.daysFromNow(-30),
+                              expiresAt: MockData.daysFromNow(200), certificateID: nil,
+                              certificateName: "iPhone Developer", mode: .certificate,
+                              options: .none, autoRefresh: false)
+            ]
+        }
+        return model
     }
 }
 

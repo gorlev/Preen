@@ -101,6 +101,7 @@ struct DeviceDetailContainer: View {
 
 struct DeviceDetail: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     let device: Device
     @State private var wifiMessage: String?
     @State private var isEnablingWifi = false
@@ -132,6 +133,19 @@ struct DeviceDetail: View {
                     Label(device.isPaired ? "Eşleştirildi" : "Eşleştirilmedi",
                           systemImage: device.isPaired ? "link" : "link.badge.plus")
                         .foregroundStyle(device.isPaired ? Color.primary : Color.orange)
+                }
+            }
+
+            if device.isConnected {
+                Section {
+                    LabeledContent("Cihaz günlüğü") {
+                        Button("Günlüğü Göster") {
+                            UserDefaults.standard.set(device.udid, forKey: DeviceLogWindow.deviceKey)
+                            openWindow(id: DeviceLogWindow.id)
+                        }
+                    }
+                } footer: {
+                    Text("Uygulama açılmıyor ya da çöküyorsa nedeni çoğu zaman cihazın günlüğünde yazar.")
                 }
             }
 

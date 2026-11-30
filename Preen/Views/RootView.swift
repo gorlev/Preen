@@ -75,6 +75,7 @@ struct RootView: View {
             }
             await model.bootstrapSources()
             await model.refreshDevices()
+            model.startAutoRefresh()
         }
         .onOpenURL { handleIncoming($0) }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in

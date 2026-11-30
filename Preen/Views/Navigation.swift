@@ -142,6 +142,11 @@ struct PreenCommands: Commands {
                 .disabled(!(router.sidebar?.isStorePage ?? false) && router.sidebar != .devices)
         }
 
+        CommandGroup(after: .windowList) {
+            Button("Cihaz Günlüğü") { openWindow(id: DeviceLogWindow.id) }
+                .keyboardShortcut("l", modifiers: [.command, .option])
+        }
+
         CommandGroup(replacing: .help) {
             Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
         }

@@ -23,6 +23,15 @@ struct AppleTVPairingStatus: Decodable {
     let message: String?
 }
 
+/// One poll of the live device log. `dropped` counts records the backend
+/// discarded since the previous read because its buffer was full.
+struct SyslogBatch: Sendable {
+    var lines: [String]
+    var dropped: Int
+    var isRunning: Bool
+    var error: String?
+}
+
 /// Swift front-end for the Rust `idevice` backend (via the C FFI): enumerate
 /// connected devices and install a signed .ipa.
 enum DeviceService {
@@ -174,6 +183,58 @@ enum DeviceService {
         if response.contains("\"ok\":true") { return }
         throw DeviceServiceError.backend(errorMessage(from: response)
             ?? String(localized: "Kurulum başarısız oldu."))
+    }
+
+    // MARK: - Live syslog
+    //
+    // None of these take ffiLock. usbmuxd serves each client socket
+    // independently and lockdown allows concurrent service sessions, so the
+    // log connection can open while an install holds the lock; an Apple TV
+    // log session opens its own RemotePairing tunnel, as every Apple TV call
+    // does. Read and stop only touch the backend's mutex-guarded log buffer.
+
+    private struct SyslogDTO: Decodable {
+        var lines: [String]
+        var dropped: Int
+        var running: Bool
+        var error: String?
+    }
+
+    /// Starts streaming the device log, replacing any running session. Blocks
+    /// until the connection is up (up to about a minute); call off the main actor.
+    static func startSyslog(udid: String) throws {
+        // Remote pairing storage is configured by listDevices (it takes
+        // ffiLock), and a device has to be listed before it can be chosen.
+        guard let response = callUnlocked({ preen_idevice_syslog_start(udid) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? String(localized: "Cihaz günlüğü başlatılamadı."))
+    }
+
+    /// Returns and removes up to `maxLines` buffered log lines. Non-blocking;
+    /// safe to call from any thread, including the main actor.
+    static func readSyslog(maxLines: Int = 2000) -> SyslogBatch {
+        let limit = UInt32(clamping: max(0, maxLines))
+        guard let response = callUnlocked({ preen_idevice_syslog_read(limit) }),
+              let data = response.data(using: .utf8) else {
+            return SyslogBatch(lines: [], dropped: 0, isRunning: false,
+                               error: String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let dto = try? JSONDecoder().decode(SyslogDTO.self, from: data) {
+            return SyslogBatch(lines: dto.lines, dropped: dto.dropped,
+                               isRunning: dto.running, error: dto.error)
+        }
+        return SyslogBatch(lines: [], dropped: 0, isRunning: false,
+                           error: errorMessage(from: response)
+                               ?? String(localized: "Cihaz günlüğü okunamadı."))
+    }
+
+    /// Stops the log session. Lines already buffered stay readable until the
+    /// next start. Non-blocking; safe to call repeatedly.
+    static func stopSyslog() {
+        _ = callUnlocked { preen_idevice_syslog_stop() }
     }
 
     private static func map(_ dto: DeviceDTO) -> Device {

@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// One app installed on one device by Preen, remembered so it can be signed
+/// and installed again before its signature runs out.
+struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
+    var id = UUID()
+    /// The Library entry whose .ipa was installed.
+    var libraryAppID: UUID
+    var appName: String
+    /// The bundle id on the device (after any override).
+    var bundleIdentifier: String
+    var deviceUDID: String
+    var deviceName: String
+    var deviceKind: Device.Kind
+    var installedAt: Date
+    /// When the signature stops working: the certificate's or profile's
+    /// expiry, whichever comes first. Nil when it does not run out (ad hoc,
+    /// or an IPA installed with its own signature).
+    var expiresAt: Date?
+    var certificateID: UUID?
+    var certificateName: String?
+    var mode: SigningMode
+    /// The options used, so a refresh produces the same app.
+    var options: SigningOptions
+    var autoRefresh: Bool
+    /// Why the last automatic refresh could not run, for the Library pane.
+    var refreshProblem: String?
+
+    var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
+
+    /// Only certificate installs run out and can be renewed.
+    var canRefresh: Bool { mode == .certificate && expiresAt != nil }
+}
+
+extension Device.Kind: Codable {}
+
+/// Persists install records as JSON next to the library.
+struct InstallRecordStore: Sendable {
+    private var fileURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Preen", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("installs.json")
+    }
+
+    func load() -> [InstallRecord] {
+        guard let data = try? Data(contentsOf: fileURL) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([InstallRecord].self, from: data)) ?? []
+    }
+
+    func save(_ records: [InstallRecord]) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(records) else { return }
+        try? data.write(to: fileURL, options: .atomic)
+    }
+}

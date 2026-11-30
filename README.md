@@ -22,6 +22,12 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
   extensions; use a custom entitlements file; inject .dylib, .framework, .bundle or .deb
   tweaks; set or remove any Info.plist key.
 - **Queue** — jobs run one after another and can be stopped from the Activity popover.
+- **Automatic refresh** — Preen remembers what it installed on each device and, before a
+  signature expires, signs and installs the app again with a newer certificate or profile
+  (for a free account: the profile Xcode renews every week). A menu bar icon keeps it
+  running in the background, and it can open at login.
+- **Device log** — a live log window for connected iPhones, iPads and Apple TVs, with a
+  filter and saving to a file.
 - **Three-column window** — a sidebar with Library, per-source pages, Certificates and
   Devices; drag an `.ipa` onto the window to import it.
 - **Menu commands with shortcuts** — ⌘N add source, ⌘O import IPA, ⇧⌘O import

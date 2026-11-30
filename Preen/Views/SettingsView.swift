@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import AppKit
+import ServiceManagement
 
 struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettingsTab()
                 .tabItem { Label("Genel", systemImage: "gearshape") }
+            RefreshSettingsTab()
+                .tabItem { Label("Yenileme", systemImage: "arrow.triangle.2.circlepath") }
             AboutSettingsTab()
                 .tabItem { Label("Hakkında", systemImage: "info.circle") }
         }
@@ -61,6 +64,61 @@ private struct GeneralSettingsTab: View {
             Button("Sonra", role: .cancel) {}
         } message: {
             Text("Yeni dil, Preen yeniden açıldığında kullanılır.")
+        }
+    }
+}
+
+/// Automatic refresh, the menu bar extra and opening at login.
+private struct RefreshSettingsTab: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(AutoRefreshSettings.enabledKey) private var isEnabled = true
+    @AppStorage(AutoRefreshSettings.daysBeforeKey) private var daysBefore = 2
+    @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginItemError: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Kurulumları otomatik yenile", isOn: $isEnabled)
+                    .onChange(of: isEnabled) { _, on in
+                        if on {
+                            model.requestRefreshNotifications()
+                            Task { await model.refreshDueInstalls() }
+                        }
+                    }
+                Stepper(value: $daysBefore, in: 1...6) {
+                    Text("Süre dolmadan \(daysBefore) gün önce")
+                }
+                .disabled(!isEnabled)
+            } footer: {
+                Text("Preen, süresi dolmak üzere olan uygulamaları cihaz bağlıyken daha uzun süreli bir sertifikayla yeniden imzalayıp kurar. Ücretsiz hesapta Xcode'un her hafta yenilediği profili Preen'e içe aktarmanız yeterlidir.")
+            }
+
+            Section {
+                Toggle("Menü çubuğunda göster", isOn: $showsMenuBarExtra)
+                Toggle("Oturum açıldığında başlat", isOn: $opensAtLogin)
+                    .onChange(of: opensAtLogin) { _, on in setOpensAtLogin(on) }
+            } footer: {
+                if let loginItemError {
+                    Label(loginItemError, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("Menü çubuğu simgesi açıkken pencere kapansa da Preen arka planda çalışır ve yenilemeleri yapar.")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .fitsContent()
+    }
+
+    private func setOpensAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginItemError = nil
+        } catch {
+            loginItemError = describe(error)
+            opensAtLogin = SMAppService.mainApp.status == .enabled
         }
     }
 }

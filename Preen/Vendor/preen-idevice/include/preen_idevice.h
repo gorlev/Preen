@@ -43,6 +43,23 @@ char *preen_idevice_enable_wifi(const char *udid);
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_uninstall(const char *udid, const char *bundle_id);
 
+// Starts streaming the syslog of the device with udid (USB and Wi-Fi devices
+// through usbmuxd, paired Apple TVs through the RemotePairing tunnel). Stops
+// any previous session first; one session runs at a time. Blocks until the
+// connection is established. Returns {"ok":true} or {"error":"..."}.
+char *preen_idevice_syslog_start(const char *udid);
+
+// Drains up to max_lines buffered log records. Never blocks on the device;
+// safe to poll from any thread. Returns
+// {"lines":[...],"dropped":N,"running":bool,"error":"..."} where "dropped"
+// counts records discarded (buffer full) since the previous read and "error"
+// is present only after the session ended abnormally.
+char *preen_idevice_syslog_read(unsigned int max_lines);
+
+// Stops the current syslog session. Buffered records stay readable until the
+// next start. Safe to call repeatedly. Returns {"ok":true}.
+char *preen_idevice_syslog_stop(void);
+
 // Frees a string returned by any function above (every one returns a malloc'd
 // string the caller owns). NULL is ignored; free each string exactly once.
 void preen_string_free(char *ptr);

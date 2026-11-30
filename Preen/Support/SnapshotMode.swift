@@ -39,7 +39,8 @@ enum SnapshotMode {
         applyAppearance()
         guard let page else { return }
         router.librarySelection = model.library.first?.id
-        router.certificateSelection = model.certificates.first?.id
+        router.signingSelection = model.isSignedInWithAppleID
+            ? .appleAccount : model.certificates.first.map { .certificate($0.id) }
         router.deviceSelection = model.devices.first?.udid
         if let source = model.sources.first, let app = source.apps.first {
             router.storeSelection = StoreAppKey(sourceURL: source.sourceURL,
@@ -62,6 +63,7 @@ enum SnapshotMode {
         case "addSource": router.sheet = .addSource
         case "importCertificate": router.sheet = .importCertificate
         case "addDevice": router.sheet = .addDevice
+        case "appleSignIn": router.sheet = .appleSignIn
         case "guide": openWindow(id: GuideWindow.id)
         case "settings": openSettings()
         case "deviceLog": openWindow(id: DeviceLogWindow.id)

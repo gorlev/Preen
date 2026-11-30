@@ -3,6 +3,9 @@ import Foundation
 
 /// How an app is signed before it is installed or saved.
 enum SigningMode: String, CaseIterable, Hashable, Sendable, Codable {
+    /// Sign with a certificate and profile Preen gets from Apple for the
+    /// signed-in Apple ID (works with free accounts).
+    case appleID
     /// Re-sign with an imported certificate and its provisioning profile.
     case certificate
     /// Ad-hoc signature without a certificate. Runs only on devices that skip

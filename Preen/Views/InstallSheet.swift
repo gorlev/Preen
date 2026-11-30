@@ -76,6 +76,8 @@ struct InstallSheet: View {
     @State private var removeExisting = false
     @State private var options = SigningOptions()
     @State private var showAdvanced = false
+    @State private var showAppleSignIn = false
+    @State private var didChooseDefaultMode = false
 
     /// iOS or tvOS, read from the .ipa (remotely for source apps). Nil while
     /// detecting or when it cannot be told.
@@ -124,6 +126,7 @@ struct InstallSheet: View {
     private var canStart: Bool {
         guard !isDetectingPlatform, target.versions == nil || selectedVersion != nil else { return false }
         if mode == .certificate && selectedCert == nil { return false }
+        if mode == .appleID && !model.isSignedInWithAppleID { return false }
         if destination == .device && selectedDevice == nil { return false }
         return true
     }
@@ -215,7 +218,14 @@ struct InstallSheet: View {
             .onAppear { if SnapshotMode.page == "installAdvanced" { showAdvanced = true } }
             .onChange(of: model.devices) { restoreSelection() }
             .onChange(of: mode) { _, new in
-                if new == .keepSignature { destination = .device }
+                if new == .keepSignature || new == .appleID { destination = .device }
+            }
+            .onAppear {
+                // Apple ID first when signed in, or when nothing is set up yet
+                // (the sheet then offers to sign in).
+                guard !didChooseDefaultMode else { return }
+                didChooseDefaultMode = true
+                if model.isSignedInWithAppleID || model.certificates.isEmpty { mode = .appleID }
             }
 
             HStack {
@@ -230,6 +240,7 @@ struct InstallSheet: View {
         }
         .frame(width: 540)
         .noInitialFocus()
+        .sheet(isPresented: $showAppleSignIn) { AppleSignInSheet() }
         .sheet(isPresented: $showAdvanced) {
             AdvancedSigningOptionsSheet(options: $options, target: target,
                                         versionPlaceholder: versionPlaceholder,
@@ -247,9 +258,20 @@ struct InstallSheet: View {
     @ViewBuilder private var signingSection: some View {
         Section {
             Picker("İmza", selection: $mode) {
+                Text("Apple ID ile imzala").tag(SigningMode.appleID)
                 Text("Sertifikayla imzala").tag(SigningMode.certificate)
                 Text("Ad-hoc imzala").tag(SigningMode.adhoc)
                 Text("Mevcut imzayı koru").tag(SigningMode.keepSignature)
+            }
+
+            if mode == .appleID {
+                if let email = model.appleEmail {
+                    LabeledContent("Apple ID", value: email)
+                } else {
+                    LabeledContent("Apple ID") {
+                        Button("Giriş Yap…") { showAppleSignIn = true }
+                    }
+                }
             }
 
             if mode == .certificate {
@@ -289,7 +311,7 @@ struct InstallSheet: View {
                 Text("IPA olarak kaydet").tag(SigningDestination.file)
             }
             .pickerStyle(.segmented)
-            .disabled(mode == .keepSignature)
+            .disabled(mode == .keepSignature || mode == .appleID)
 
             LabeledContent("Platform") {
                 if isDetectingPlatform {
@@ -340,6 +362,16 @@ struct InstallSheet: View {
     /// The most important thing to know about the chosen signing.
     private var signingNote: Note? {
         switch mode {
+        case .appleID:
+            guard model.isSignedInWithAppleID else {
+                return (String(localized: "Developer hesabı gerekmez: ücretsiz bir Apple ID yeterlidir. Preen sertifikayı ve profili sizin için oluşturur."),
+                        "info.circle", .secondary)
+            }
+            if model.appleTeam?.isFree ?? true {
+                return (String(localized: "Ücretsiz hesapla imza 7 gün geçerlidir; Preen süresi dolmadan yeniler. Bundle ID'nin sonuna takım kimliği eklenir."),
+                        "info.circle", .secondary)
+            }
+            return nil
         case .adhoc:
             return (String(localized: "Ad-hoc imzalı uygulamalar yalnızca imza denetimini atlayan cihazlarda (jailbreak, TrollStore) çalışır."),
                     "info.circle", .secondary)
@@ -349,7 +381,7 @@ struct InstallSheet: View {
         case .certificate:
             break
         }
-        if isDetectingPlatform { return nil }
+        if isDetectingPlatform || mode != .certificate { return nil }
         if !model.certificates.isEmpty && compatibleCertificates.isEmpty {
             return (String(localized: "Bu cihaz için \(profileOSName) profili içeren bir sertifika gerekir."),
                     "exclamationmark.triangle.fill", .orange)

@@ -54,3 +54,26 @@ Every list row also has a context menu with the same actions.
 Confident: the user always sees which identity and which device an install will
 use, every long task shows determinate progress where possible, and removals
 that delete files ask first while removals that are cheap to redo offer Undo.
+
+## Two ways to sign
+
+Preen signs in one of two ways, and everything else follows from that choice:
+
+| | Apple ID | Own certificate |
+|---|---|---|
+| For | Anyone with an Apple ID, no developer membership needed | Members of the Apple Developer Program |
+| What the user provides | Apple ID, password once, a two-factor code | A .p12 and a .mobileprovision |
+| What Preen does | Registers the device, creates the App ID, certificate and profile | Uses the files as they are |
+| Lifetime | 7 days with a free account (renewed automatically), 1 year with a paid one | The profile's own expiry |
+
+- The sidebar has one **Signing** page. It lists Apple accounts and imported
+  certificates in two sections; its + menu offers "Sign In with Apple ID…" and
+  "Import Certificate…". Its empty state explains the two paths in two lines,
+  each with its button.
+- The install sheet's Signature picker lists the signed-in Apple ID first, then
+  certificates, then ad hoc and "keep signature". With nothing set up yet, it
+  shows the same two buttons as the empty state instead of a picker.
+- The password is sent to Apple only and never stored; Preen keeps the session
+  token in the Keychain, so signing in again is needed only when Apple asks.
+- Free-account limits (3 apps per device, 10 App IDs per 7 days) appear on the
+  account page as plain counts, and errors about them say what to do.

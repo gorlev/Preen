@@ -49,11 +49,18 @@ struct StoreAppKey: Hashable {
     let bundleIdentifier: String
 }
 
+/// A row on the Signing page: the Apple account or an imported certificate.
+enum SigningSelection: Hashable {
+    case appleAccount
+    case certificate(SigningCertificate.ID)
+}
+
 /// A sheet shown over the main window.
 enum MainSheet: Identifiable {
     case addSource
     case importCertificate
     case addDevice
+    case appleSignIn
     case install(InstallTarget)
 
     var id: String {
@@ -61,6 +68,7 @@ enum MainSheet: Identifiable {
         case .addSource: return "addSource"
         case .importCertificate: return "importCertificate"
         case .addDevice: return "addDevice"
+        case .appleSignIn: return "appleSignIn"
         case .install(let target): return "install-\(target.id)"
         }
     }
@@ -73,7 +81,7 @@ final class AppRouter {
     var sidebar: SidebarItem? = .library
     var librarySelection: LibraryApp.ID?
     var storeSelection: StoreAppKey?
-    var certificateSelection: SigningCertificate.ID?
+    var signingSelection: SigningSelection?
     /// Devices are keyed by UDID because device ids change on every scan.
     var deviceSelection: String?
     var sheet: MainSheet?
@@ -120,6 +128,7 @@ struct PreenCommands: Commands {
                 .keyboardShortcut("o")
             Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+            Button("Apple ID ile Giriş Yap…") { router.present(.appleSignIn) }
             Divider()
             Button("İndirilenler Klasörünü Göster") {
                 NSWorkspace.shared.open(DownloadManager.downloadsDirectory())
@@ -132,7 +141,7 @@ struct PreenCommands: Commands {
                 .keyboardShortcut("1")
             Button("Tüm Uygulamalar") { router.show(.allApps) }
                 .keyboardShortcut("2")
-            Button("Sertifikalar") { router.show(.certificates) }
+            Button("İmzalama") { router.show(.certificates) }
                 .keyboardShortcut("3")
             Button("Cihazlar") { router.show(.devices) }
                 .keyboardShortcut("4")

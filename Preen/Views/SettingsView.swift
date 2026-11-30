@@ -22,6 +22,7 @@ private struct GeneralSettingsTab: View {
     @Environment(AppModel.self) private var model
     @State private var language = LanguageChoice.current
     @State private var showRestartPrompt = false
+    @AppStorage(AppleIDSettings.anisetteKey) private var anisetteServer = ""
 
     var body: some View {
         Form {
@@ -41,6 +42,16 @@ private struct GeneralSettingsTab: View {
                 Text("İmzalama")
             } footer: {
                 Text("Kurulum penceresi önce bu sertifikayı seçer.")
+            }
+
+            Section {
+                TextField("Anisette sunucusu", text: $anisetteServer,
+                          prompt: Text(verbatim: AppleIDSettings.defaultAnisetteServers[0]))
+                    .onSubmit { model.configureAppleID() }
+            } header: {
+                Text("Apple ID")
+            } footer: {
+                Text("Mac'iniz cihaz doğrulama verisini kendisi üretemediğinde Apple ID girişi bu sunucuyu kullanır. Boş bırakırsanız varsayılan sunucular kullanılır. Sunucu Apple ID'nizi ve parolanızı görmez.")
             }
 
             Section {

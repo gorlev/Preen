@@ -42,6 +42,7 @@ struct RootView: View {
             case .addSource: AddSourceSheet()
             case .importCertificate: ImportCertificateSheet()
             case .addDevice: AddDeviceSheet()
+            case .appleSignIn: AppleSignInSheet()
             case .install(let target): InstallSheet(target: target)
             }
         }
@@ -64,6 +65,10 @@ struct RootView: View {
             storedSidebar = (new ?? .library).storageValue
             router.searchText = ""
         }
+        .onChange(of: model.appleCodeNeeded) { _, needed in
+            // Apple asked for a code while signing in in the background.
+            if needed && router.sheet == nil { router.present(.appleSignIn) }
+        }
         .onChange(of: runningJobCount) { _, count in
             NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
         }
@@ -73,6 +78,7 @@ struct RootView: View {
                                        openSettings: { openSettings() })
                 return
             }
+            model.configureAppleID()
             await model.bootstrapSources()
             await model.refreshDevices()
             model.startAutoRefresh()
@@ -188,8 +194,9 @@ struct SidebarView: View {
                 }
             }
 
-            Section("İmzalama") {
-                Label("Sertifikalar", systemImage: "checkmark.seal")
+            // No header: "Signing" above a "Signing" row would only repeat it.
+            Section {
+                Label("İmzalama", systemImage: "checkmark.seal")
                     .badge(certificateAlerts)
                     .tag(SidebarItem.certificates)
                 Label("Cihazlar", systemImage: "iphone.gen3")

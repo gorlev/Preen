@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Settings for Apple ID signing, stored in UserDefaults.
+enum AppleIDSettings {
+    static let emailKey = "preen.appleID.email"
+    static let teamKey = "preen.appleID.team"
+    static let anisetteKey = "preen.appleID.anisetteServer"
+
+    /// Remote anisette servers tried in order when the Mac cannot produce
+    /// anisette data itself. They see the IP address and a random device id,
+    /// never the Apple ID, password, code or session.
+    static let defaultAnisetteServers = [
+        "https://ani.iloader.app",
+        "https://mac-ani.jkcoxson.com"
+    ]
+
+    /// The user's server first (if any), then the defaults.
+    static var anisetteServers: [URL] {
+        let custom = UserDefaults.standard.string(forKey: anisetteKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let list = (custom.isEmpty ? [] : [custom]) + defaultAnisetteServers
+        var seen = Set<String>()
+        return list.filter { seen.insert($0).inserted }.compactMap(URL.init(string:))
+    }
+
+    static var storageDirectory: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Preen/AppleID", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        return dir
+    }
+}
+
+/// Apple ID signing: signing in (with two-factor codes), keeping the session
+/// for background refreshes, and turning an install into a certificate and
+/// profile from Apple.
+extension AppModel {
+
+    var isSignedInWithAppleID: Bool { appleEmail != nil }
+
+    var appleTeam: AppleTeam? {
+        appleTeams.first { $0.id == appleTeamID } ?? appleTeams.first
+    }
+
+    /// Call once at launch.
+    func configureAppleID() {
+        AppleIDService.configure(storageDirectory: AppleIDSettings.storageDirectory,
+                                 anisetteServers: AppleIDSettings.anisetteServers)
+    }
+
+    // MARK: Signing in
+
+    /// Starts signing in. Progress, the two-factor step and the result appear
+    /// in `appleLoginState`; the password is saved to the Keychain only after
+    /// Apple accepts it.
+    func signInWithAppleID(email: String, password: String) {
+        let email = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        pendingApplePassword = password
+        do {
+            try AppleIDService.startLogin(email: email, password: password)
+            appleLoginState = .loggingIn
+            watchAppleLogin(email: email)
+        } catch {
+            appleLoginState = .failed(Self.appleError(error))
+        }
+    }
+
+    func submitAppleCode(_ code: String) {
+        do { try AppleIDService.submitCode(code) } catch {
+            appleLoginState = .failed(Self.appleError(error))
+        }
+    }
+
+    func requestAppleSMS(numberID: Int) {
+        do { try AppleIDService.requestSMS(numberID: numberID) } catch {
+            appleLoginState = .failed(Self.appleError(error))
+        }
+    }
+
+    func cancelAppleLogin() {
+        AppleIDService.cancelLogin()
+        appleLoginWatcher?.cancel()
+        appleLoginWatcher = nil
+        pendingApplePassword = nil
+        appleCodeNeeded = false
+        appleLoginState = .idle
+    }
+
+    func signOutOfAppleID() {
+        if let email = appleEmail { AppleIDKeychain.deletePassword(for: email) }
+        AppleIDService.logout()
+        appleLoginWatcher?.cancel()
+        appleLoginWatcher = nil
+        appleEmail = nil
+        appleTeamID = nil
+        appleTeams = []
+        appleUsage = nil
+        appleLoginState = .idle
+    }
+
+    /// Polls the backend until signing in ends, and asks for the window's
+    /// attention when Apple wants a code.
+    private func watchAppleLogin(email: String) {
+        appleLoginWatcher?.cancel()
+        appleLoginWatcher = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let state = await Task.detached { AppleIDService.loginState() }.value
+                if state != self.appleLoginState { self.appleLoginState = state }
+                switch state {
+                case .needsCode:
+                    self.appleCodeNeeded = true
+                case .loggedIn(let signedInEmail, let teams):
+                    self.finishAppleLogin(email: signedInEmail.isEmpty ? email : signedInEmail, teams: teams)
+                    return
+                case .failed, .idle:
+                    self.pendingApplePassword = nil
+                    self.appleCodeNeeded = false
+                    return
+                case .loggingIn:
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
+
+    private func finishAppleLogin(email: String, teams: [AppleTeam]) {
+        if let password = pendingApplePassword {
+            try? AppleIDKeychain.setPassword(password, for: email)
+        }
+        pendingApplePassword = nil
+        appleCodeNeeded = false
+        appleEmail = email
+        appleTeams = teams
+        if appleTeamID == nil || !teams.contains(where: { $0.id == appleTeamID }) {
+            appleTeamID = teams.first?.id
+        }
+        refreshAppleUsage()
+        Task { await refreshDueInstalls() }
+    }
+
+    /// Makes sure there is a live session, signing in again with the saved
+    /// password when needed. When Apple asks for a code, the sign-in sheet
+    /// opens and this waits (up to ten minutes) for the user to enter it.
+    func ensureAppleSession() async throws -> String {
+        if case .loggedIn = appleLoginState, let team = appleTeam { return team.id }
+        guard let email = appleEmail, let password = AppleIDKeychain.password(for: email) else {
+            throw AppleIDError(kind: .other, code: nil,
+                               message: String(localized: "Apple ID ile giriş yapılmamış."))
+        }
+        if case .loggingIn = appleLoginState {} else if case .needsCode = appleLoginState {} else {
+            signInWithAppleID(email: email, password: password)
+        }
+        let deadline = Date().addingTimeInterval(600)
+        while Date() < deadline {
+            switch appleLoginState {
+            case .loggedIn:
+                if let team = appleTeam { return team.id }
+                throw AppleIDError(kind: .other, code: nil,
+                                   message: String(localized: "Bu Apple ID'de geliştirici takımı bulunamadı."))
+            case .failed(let error):
+                throw error
+            case .idle:
+                throw CancellationError()
+            case .loggingIn, .needsCode:
+                try await Task.sleep(for: .milliseconds(300))
+            }
+        }
+        throw AppleIDError(kind: .other, code: nil,
+                           message: String(localized: "Doğrulama kodu zamanında girilmedi."))
+    }
+
+    // MARK: Account details
+
+    func refreshAppleUsage() {
+        guard let teamID = appleTeam?.id else { return }
+        Task {
+            let usage = try? await Task.detached { try AppleIDService.usage(teamID: teamID) }.value
+            appleUsage = usage
+        }
+    }
+
+    func revokeAppleCertificate(_ certificate: AppleCertificateInfo) async throws {
+        guard let teamID = appleTeam?.id else { return }
+        try await Task.detached { try AppleIDService.revokeCertificate(teamID: teamID, serial: certificate.id) }.value
+        refreshAppleUsage()
+    }
+
+    // MARK: Provisioning
+
+    /// Gets a certificate and profile from Apple for this app and device.
+    func appleProvisioning(for device: Device, bundleIdentifier: String,
+                           appName: String) async throws -> AppleProvisioning {
+        let teamID = try await ensureAppleSession()
+        let result = try await Task.detached(priority: .userInitiated) {
+            try AppleIDService.provision(teamID: teamID, deviceUDID: device.udid, deviceName: device.name,
+                                         deviceKind: device.kind, bundleIdentifier: bundleIdentifier,
+                                         appName: appName)
+        }.value
+        refreshAppleUsage()
+        return result
+    }
+
+    static func appleError(_ error: Error) -> AppleIDError {
+        if let appleError = error as? AppleIDError { return appleError }
+        return AppleIDError(kind: .other, code: nil, message: describe(error))
+    }
+}

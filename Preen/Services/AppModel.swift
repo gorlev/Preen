@@ -117,9 +117,28 @@ final class AppModel {
     var installRecords: [InstallRecord] = [] {
         didSet { if persistsRecords { installRecordStore.save(installRecords) } }
     }
-    /// False for sample data (snapshots, previews), so nothing is written.
+    /// False for sample data (snapshots, previews), so nothing is written:
+    /// install records and the Apple ID settings stay as they are.
     var persistsRecords = false
     var autoRefreshTask: Task<Void, Never>?
+
+    // Apple ID signing (see AppleAccount.swift).
+    var appleLoginState: AppleIDLoginState = .idle
+    /// The signed-in Apple ID; its password is in the Keychain.
+    var appleEmail: String? = UserDefaults.standard.string(forKey: AppleIDSettings.emailKey) {
+        didSet { if persistsRecords { UserDefaults.standard.set(appleEmail, forKey: AppleIDSettings.emailKey) } }
+    }
+    var appleTeams: [AppleTeam] = []
+    var appleTeamID: String? = UserDefaults.standard.string(forKey: AppleIDSettings.teamKey) {
+        didSet { if persistsRecords { UserDefaults.standard.set(appleTeamID, forKey: AppleIDSettings.teamKey) } }
+    }
+    var appleUsage: AppleAccountUsage?
+    /// Set when Apple asks for a two-factor code, so the window can show the
+    /// sign-in sheet even if signing in started in the background.
+    var appleCodeNeeded = false
+    var appleLoginWatcher: Task<Void, Never>?
+    /// Held only until Apple accepts it, then moved to the Keychain.
+    var pendingApplePassword: String?
 
     init(sources: [Source] = [], library: [LibraryApp] = [],
          certificates: [SigningCertificate] = [], devices: [Device] = []) {
@@ -730,6 +749,11 @@ final class AppModel {
 
     /// Checks that need no file: the certificate's profile against the device.
     private func preflightProblem(_ request: InstallRequest) -> String? {
+        if request.mode == .appleID {
+            if !isSignedInWithAppleID { return String(localized: "Apple ID ile giriş yapılmamış.") }
+            if request.device == nil { return String(localized: "Kurulum için bir cihaz seçin.") }
+            return nil
+        }
         guard request.mode == .certificate else { return nil }
         guard let certificate = request.certificate else {
             return String(localized: "İmzalamak için bir sertifika seçin.")
@@ -753,20 +777,49 @@ final class AppModel {
         // Sign, or use the file as it is.
         let readyURL: URL
         var workFolder: URL?
+        var options = request.options
+        var appleExpiry: Date?
+        var appleFolder: URL?
+        defer { if let appleFolder { try? FileManager.default.removeItem(at: appleFolder) } }
         switch request.mode {
         case .keepSignature:
             readyURL = ipaURL
-        case .certificate, .adhoc:
+        case .certificate, .adhoc, .appleID:
             let identity: SigningIdentity
-            if request.mode == .adhoc {
+            switch request.mode {
+            case .adhoc:
                 identity = .adhoc
-            } else if let certificate = request.certificate {
+            case .appleID:
+                guard let device = request.device else {
+                    job.fail(String(localized: "Kurulum için bir cihaz seçin.")); return
+                }
+                job.stage = .signing
+                job.message = String(localized: "Apple'dan sertifika ve profil alınıyor")
+                job.progress = max(job.progress, 0.42)
+                let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
+                do {
+                    let provisioning = try await appleProvisioning(
+                        for: device,
+                        bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
+                        appName: options.displayName.isEmpty ? appName : options.displayName)
+                    appleFolder = provisioning.p12URL.deletingLastPathComponent()
+                    options.bundleIdentifier = provisioning.bundleIdentifier
+                    appleExpiry = provisioning.expiresAt
+                    identity = .files(p12: provisioning.p12URL, password: provisioning.p12Password,
+                                      profile: provisioning.profileURL)
+                } catch is CancellationError {
+                    job.fail(String(localized: "Apple ID girişi iptal edildi.")); return
+                } catch {
+                    job.fail(Self.appleError(error).localizedDescription); return
+                }
+            default:
+                guard let certificate = request.certificate else {
+                    job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
+                }
                 identity = .certificate(certificate, store: certStore)
-            } else {
-                job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
             }
             do {
-                readyURL = try await sign(ipaURL, identity: identity, job: job, options: request.options)
+                readyURL = try await sign(ipaURL, identity: identity, job: job, options: options)
                 workFolder = readyURL.deletingLastPathComponent()
             } catch {
                 job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return
@@ -780,7 +833,6 @@ final class AppModel {
             guard let device = request.device else {
                 job.fail(String(localized: "Kurulum için bir cihaz seçin.")); return
             }
-            let options = request.options
             do {
                 try await installToDevice(job, device: device, ipaURL: readyURL,
                                           bundleID: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
@@ -795,7 +847,8 @@ final class AppModel {
                 library[idx].signedWithCertificate = signerName(request)
             }
             recordInstall(libraryID: libraryID, device: device, request: request,
-                          bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier)
+                          bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
+                          expiresAt: appleExpiry)
 
         case .file:
             guard let exportURL = request.exportURL else {
@@ -823,6 +876,7 @@ final class AppModel {
     private func signerName(_ request: InstallRequest) -> String? {
         switch request.mode {
         case .certificate: return request.certificate?.name
+        case .appleID: return appleEmail
         case .adhoc: return String(localized: "Ad-hoc")
         case .keepSignature: return nil
         }

@@ -37,8 +37,12 @@ extension AppModel {
 
     /// Remembers a successful device install so it can be renewed later.
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
-                       bundleIdentifier: String) {
-        let expiry: Date? = request.mode == .certificate ? request.certificate?.expirationDate : nil
+                       bundleIdentifier: String, expiresAt: Date? = nil) {
+        let expiry: Date? = switch request.mode {
+        case .certificate: request.certificate?.expirationDate
+        case .appleID: expiresAt
+        default: nil
+        }
         let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
         var record = InstallRecord(
             libraryAppID: libraryID,
@@ -50,10 +54,10 @@ extension AppModel {
             installedAt: Date(),
             expiresAt: expiry,
             certificateID: request.certificate?.id,
-            certificateName: request.certificate?.name,
+            certificateName: request.mode == .appleID ? appleEmail : request.certificate?.name,
             mode: request.mode,
             options: request.options,
-            autoRefresh: request.mode == .certificate
+            autoRefresh: request.mode == .certificate || request.mode == .appleID
         )
         // One record per app and device; a reinstall replaces it but keeps the
         // user's auto-refresh choice.
@@ -128,6 +132,14 @@ extension AppModel {
     @discardableResult
     func refresh(_ record: InstallRecord, manual: Bool) -> String? {
         if isRefreshQueued(record) { return nil }
+        if record.mode == .appleID {
+            let problem = refreshWithAppleID(record, manual: manual)
+            if let index = installRecords.firstIndex(where: { $0.id == record.id }),
+               installRecords[index].refreshProblem != problem {
+                installRecords[index].refreshProblem = problem
+            }
+            return problem
+        }
         let problem = refreshProblem(record, manual: manual)
         if let index = installRecords.firstIndex(where: { $0.id == record.id }),
            installRecords[index].refreshProblem != problem {
@@ -143,6 +155,24 @@ extension AppModel {
                                      removeExisting: false, options: record.options,
                                      isAutomaticRefresh: !manual)
         installLibraryApp(app, request: request)
+        return nil
+    }
+
+    /// Apple ID installs renew with a fresh profile from Apple each time.
+    private func refreshWithAppleID(_ record: InstallRecord, manual: Bool) -> String? {
+        guard isSignedInWithAppleID else {
+            return String(localized: "Yenilemek için Apple ID ile giriş yapın.")
+        }
+        guard let app = library.first(where: { $0.id == record.libraryAppID }),
+              let url = app.localIPAURL, FileManager.default.fileExists(atPath: url.path) else {
+            return String(localized: "IPA dosyası artık kütüphanede yok.")
+        }
+        guard let device = devices.first(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
+            return String(localized: "\(record.deviceName) bağlanınca yenilenecek.")
+        }
+        installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
+                                                      removeExisting: false, options: record.options,
+                                                      isAutomaticRefresh: !manual))
         return nil
     }
 

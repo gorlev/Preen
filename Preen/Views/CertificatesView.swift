@@ -26,6 +26,9 @@ extension SigningCertificate {
     }
 }
 
+/// The Signing page: the two ways Preen can sign. An Apple ID (free or paid
+/// account; Preen gets the certificate and profile itself) and imported
+/// certificates (.p12 + profile from a developer account).
 struct CertificateList: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
@@ -36,41 +39,112 @@ struct CertificateList: View {
         @Bindable var router = router
 
         Group {
-            if model.certificates.isEmpty {
-                ContentUnavailableView {
-                    Label("Sertifika yok", systemImage: "checkmark.seal")
-                } description: {
-                    Text("İmzalamak için bir .p12 sertifikası ve onunla eşleşen .mobileprovision profili gerekir.")
-                } actions: {
-                    Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
-                    Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
-                }
+            if model.certificates.isEmpty && !model.isSignedInWithAppleID {
+                SigningEmptyState()
             } else {
-                List(model.certificates, selection: $router.certificateSelection) { cert in
-                    CertificateRow(cert: cert, isDefault: cert.id == model.defaultCertificate?.id)
-                        .tag(cert.id)
-                        .contextMenu {
-                            if cert.id != model.defaultCertificate?.id {
-                                Button("Varsayılan Yap") { model.defaultCertificateID = cert.id }
-                            }
-                            Button("Takım ID'sini Kopyala") { copyToPasteboard(cert.teamIdentifier) }
-                            Divider()
-                            Button("Sertifikayı Kaldır…", role: .destructive) { pendingRemoval = cert }
+                List(selection: $router.signingSelection) {
+                    Section("Apple ID") {
+                        if let email = model.appleEmail {
+                            AppleAccountRow(email: email, team: model.appleTeam)
+                                .tag(SigningSelection.appleAccount)
+                                .contextMenu {
+                                    Button("Çıkış Yap") { model.signOutOfAppleID() }
+                                }
+                        } else {
+                            Button("Apple ID ile Giriş Yap…") { router.present(.appleSignIn) }
+                                .buttonStyle(.link)
+                                .selectionDisabled()
                         }
+                    }
+                    Section("Sertifikalar") {
+                        if model.certificates.isEmpty {
+                            Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+                                .buttonStyle(.link)
+                                .selectionDisabled()
+                        }
+                        ForEach(model.certificates) { cert in
+                            CertificateRow(cert: cert, isDefault: cert.id == model.defaultCertificate?.id)
+                                .tag(SigningSelection.certificate(cert.id))
+                                .contextMenu {
+                                    if cert.id != model.defaultCertificate?.id {
+                                        Button("Varsayılan Yap") { model.defaultCertificateID = cert.id }
+                                    }
+                                    Button("Takım ID'sini Kopyala") { copyToPasteboard(cert.teamIdentifier) }
+                                    Divider()
+                                    Button("Sertifikayı Kaldır…", role: .destructive) { pendingRemoval = cert }
+                                }
+                        }
+                    }
                 }
                 .onDeleteCommand {
-                    pendingRemoval = model.certificates.first { $0.id == router.certificateSelection }
+                    if case .certificate(let id) = router.signingSelection {
+                        pendingRemoval = model.certificates.first { $0.id == id }
+                    }
                 }
             }
         }
-        .navigationTitle("Sertifikalar")
+        .navigationTitle("İmzalama")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Sertifika İçe Aktar…", systemImage: "plus") { router.present(.importCertificate) }
-                    .help(".p12 ve .mobileprovision içe aktar (⇧⌘O)")
+                Menu {
+                    Button("Apple ID ile Giriş Yap…") { router.present(.appleSignIn) }
+                        .disabled(model.isSignedInWithAppleID)
+                    Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+                } label: {
+                    Label("Ekle", systemImage: "plus")
+                }
+                .help("Apple ID ile giriş yapın ya da bir sertifika içe aktarın")
             }
         }
         .confirmCertificateRemoval($pendingRemoval)
+    }
+}
+
+/// Shown before anything is set up: the two ways to sign, one line and one
+/// button each.
+struct SigningEmptyState: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("İmzalamayı ayarlayın", systemImage: "checkmark.seal")
+        } description: {
+            VStack(spacing: 10) {
+                Text("**Apple ID:** Developer hesabı gerekmez. Ücretsiz hesapla 7 gün geçerli imza alırsınız; Preen bunu otomatik yeniler.")
+                Text("**Sertifika:** Apple Developer Program üyesiyseniz kendi .p12 ve .mobileprovision dosyalarınızı kullanın.")
+            }
+            .frame(maxWidth: 380)
+        } actions: {
+            Button("Apple ID ile Giriş Yap…") { router.present(.appleSignIn) }
+                .buttonStyle(.borderedProminent)
+            Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+            Button("İmzalama Rehberi") { openWindow(id: GuideWindow.id) }
+                .buttonStyle(.link)
+        }
+    }
+}
+
+struct AppleAccountRow: View {
+    let email: String
+    let team: AppleTeam?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "person.crop.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(email).lineLimit(1)
+                Text(team.map { $0.isFree ? String(localized: "Ücretsiz hesap · \($0.name)") : $0.name }
+                     ?? String(localized: "Apple ID"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.vertical, 3)
     }
 }
 
@@ -111,10 +185,17 @@ struct CertificateDetailContainer: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        if let cert = model.certificates.first(where: { $0.id == router.certificateSelection }) {
-            CertificateDetail(cert: cert)
-        } else {
-            NoSelectionView(title: "Bir sertifika seçin", systemImage: "checkmark.seal")
+        switch router.signingSelection {
+        case .appleAccount where model.isSignedInWithAppleID:
+            AppleAccountDetail()
+        case .certificate(let id):
+            if let cert = model.certificates.first(where: { $0.id == id }) {
+                CertificateDetail(cert: cert)
+            } else {
+                NoSelectionView(title: "Bir sertifika seçin", systemImage: "checkmark.seal")
+            }
+        default:
+            NoSelectionView(title: "Apple ID'yi veya bir sertifikayı seçin", systemImage: "checkmark.seal")
         }
     }
 }
@@ -203,7 +284,7 @@ private struct CertificateRemovalConfirmation: ViewModifier {
             presenting: pending
         ) { cert in
             Button("Kaldır", role: .destructive) {
-                if router.certificateSelection == cert.id { router.certificateSelection = nil }
+                if router.signingSelection == .certificate(cert.id) { router.signingSelection = nil }
                 model.removeCertificate(cert)
             }
             Button("Vazgeç", role: .cancel) {}

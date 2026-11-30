@@ -18,6 +18,8 @@ enum SigningIdentity {
     case certificate(SigningCertificate, store: CertificateStore)
     /// An ad-hoc signature without a certificate.
     case adhoc
+    /// A .p12 and profile on disk (from Apple ID signing).
+    case files(p12: URL, password: String, profile: URL)
 }
 
 /// Swift-facing wrapper over `ZsignBridge`: re-signs an .ipa, applying the
@@ -39,6 +41,10 @@ enum Signer {
             bridgeOptions.password = Keychain.password(for: certificate.id) ?? ""
         case .adhoc:
             bridgeOptions.adhoc = true
+        case .files(let p12, let password, let profile):
+            bridgeOptions.p12Path = p12.path
+            bridgeOptions.provisionPath = profile.path
+            bridgeOptions.password = password
         }
         apply(options, to: bridgeOptions)
 

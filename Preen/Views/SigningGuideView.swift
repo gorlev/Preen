@@ -17,6 +17,10 @@ struct SigningGuideView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                GuideSection(title: "En kolay yol: Apple ID") {
+                    Text("Developer hesabınız yoksa dosya hazırlamanız gerekmez. İmzalama sayfasında **Apple ID ile Giriş Yap**'ı seçin; Preen cihazı kaydeder, sertifikayı ve profili oluşturur ve ücretsiz hesabın 7 günlük imzasını süresi dolmadan yeniler. Aşağıdaki adımlar yalnızca kendi .p12 ve .mobileprovision dosyalarınızı kullanmak istiyorsanız gerekir.")
+                }
+
                 GuideSection(title: "Neye ihtiyacınız var?") {
                     Text("Preen iki dosyayla imzalar: sertifikanızı ve özel anahtarınızı içeren bir **.p12** dosyası ve bu sertifikayla oluşturulmuş, kuracağınız cihazların UDID'lerini içeren bir **.mobileprovision** profili. iPhone ve iPad için iOS profili, Apple TV için tvOS profili gerekir; biri diğerinin yerine geçmez.")
                     AccountComparison()

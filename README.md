@@ -11,8 +11,10 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 ## Features
 
 - **AltStore sources** — add AltStore-compatible JSON repositories and browse their apps.
-- **Bring your own certificate** — Preen never asks for your Apple ID. You import your own
-  `.p12` + `.mobileprovision` (free or paid Apple account).
+- **Two ways to sign** — sign in with an **Apple ID** (no developer membership needed:
+  Preen registers the device and creates the certificate, App ID and profile, and renews a
+  free account's 7-day signature automatically), or import your own `.p12` +
+  `.mobileprovision` from a developer account.
 - **Sign & install** — pick a version, a certificate and a target device in one sheet.
 - **Signing modes** — sign with a certificate, sign ad hoc (for jailbroken or TrollStore
   devices) or install an already-signed IPA as is; install on a device or save the
@@ -65,6 +67,13 @@ open Preen.xcodeproj
 
 ## Usage notes
 
+- **Apple ID signing:** the password is sent only to Apple and kept in the macOS Keychain
+  so weekly renewals can run unattended. Sign-in needs anisette data; when the Mac cannot
+  produce it (macOS 27 and later), Preen fetches it from a remote anisette server, which
+  sees your IP address but never your Apple ID, password or codes. The server can be
+  changed in Settings. Free accounts are limited by Apple to 3 apps per device and 10 App
+  IDs per 7 days, and the app's bundle ID gets the team ID appended.
+
 - **First launch:** the app is not notarized. Open Preen once, then go to *System Settings →
   Privacy & Security*, click *Open Anyway* and confirm. (Right-click → Open no longer
   bypasses Gatekeeper on macOS 15 and later.)
@@ -100,6 +109,8 @@ installation_proxy over USB or an authenticated Apple TV RemotePairing tunnel.
 - [idevice](https://github.com/jkcoxson/idevice) — wrapped by the Rust crate under
   `Preen/Vendor/preen-idevice` for device communication (usbmuxd, lockdown, AFC,
   installation_proxy).
+- [isideload](https://github.com/nab138/isideload) (MIT) — used by the same crate for
+  Apple ID sign-in, anisette and Apple's developer services.
 
 ## License
 

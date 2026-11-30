@@ -30,6 +30,17 @@ extension AppModel {
                               options: .none, autoRefresh: false)
             ]
         }
+        if ProcessInfo.processInfo.environment["PREEN_SNAPSHOT_APPLEID"] == "1" {
+            model.appleEmail = "ornek@icloud.com"
+            model.appleTeams = [AppleTeam(id: "A1B2C3D4E5", name: "Örnek Kullanıcı (Personal Team)", isFree: true)]
+            model.appleTeamID = "A1B2C3D4E5"
+            model.appleUsage = AppleAccountUsage(appIDsAvailable: 7, appIDsUsed: 3, devices: 2, certificates: [
+                AppleCertificateInfo(id: "1A2B3C", name: "Apple Development", machineName: "Preen (MacBook Pro)",
+                                     expires: MockData.daysFromNow(360))
+            ])
+        } else {
+            model.appleEmail = nil
+        }
         return model
     }
 }

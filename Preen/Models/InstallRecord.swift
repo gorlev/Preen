@@ -29,8 +29,8 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 
-    /// Only certificate installs run out and can be renewed.
-    var canRefresh: Bool { mode == .certificate && expiresAt != nil }
+    /// Certificate and Apple ID installs run out and can be renewed.
+    var canRefresh: Bool { (mode == .certificate || mode == .appleID) && expiresAt != nil }
 }
 
 extension Device.Kind: Codable {}

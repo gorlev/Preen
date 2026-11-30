@@ -60,6 +60,54 @@ char *preen_idevice_syslog_read(unsigned int max_lines);
 // next start. Safe to call repeatedly. Returns {"ok":true}.
 char *preen_idevice_syslog_stop(void);
 
+// --- Apple ID (free account signing) ---------------------------------------
+// Errors from these calls are {"error":"...","kind":"wrongPassword|wrongCode|
+// anisette|locked|appIDLimit|certificateLimit|network|other","code":N|null}.
+
+// Sets the owner-only storage directory (anisette state, certificate key) and
+// the anisette servers as a JSON array of URLs, tried in order. Call at launch.
+char *preen_appleid_configure(const char *directory, const char *servers_json);
+
+// Starts signing in on a worker thread and returns at once; poll the status.
+// The password is used for this sign-in only and never stored.
+char *preen_appleid_login_start(const char *email, const char *password);
+
+// Returns {"state":"idle"} | {"state":"loggingIn"} |
+// {"state":"needsCode","smsNumbers":[{id,number}],"lastError":...,
+//  "chooseMethod":bool} | {"state":"loggedIn","email":...,"teams":[{id,name,
+// isFree}]} | {"state":"failed","kind":...,"code":...,"message":...}. Cheap.
+char *preen_appleid_login_status_json(void);
+
+// Submits the six-digit code while the state is "needsCode".
+char *preen_appleid_submit_code(const char *code);
+
+// Asks Apple to text the code to a trusted number while in "needsCode".
+char *preen_appleid_request_sms(unsigned int number_id);
+
+// Cancels a sign-in in progress or clears a failure. Safe to call repeatedly.
+char *preen_appleid_cancel_login(void);
+
+// Signs out (stored anisette state and certificate key are kept).
+char *preen_appleid_logout(void);
+
+// Blocking, network only. Registers the device, ensures the certificate, App
+// ID (<bundle_id>.<TEAMID>) and app group, and writes certificate.p12 and the
+// .mobileprovision into the existing output_dir. device_kind is "iphone",
+// "ipad" or "appletv". Returns {p12Path,p12Password,profilePath,
+// bundleIdentifier,appGroupIdentifier,expiresAt (Unix seconds),teamID,
+// certificateSerial}.
+char *preen_appleid_provision(const char *team_id, const char *device_udid,
+                              const char *device_name, const char *device_kind,
+                              const char *bundle_id, const char *app_name,
+                              const char *output_dir);
+
+// Blocking. Returns {appIDsAvailable,appIDsUsed,devices,certificates:[{serial,
+// name,machineName,expires}]}.
+char *preen_appleid_usage_json(const char *team_id);
+
+// Blocking. Revokes the development certificate with the given serial number.
+char *preen_appleid_revoke_certificate(const char *team_id, const char *serial);
+
 // Frees a string returned by any function above (every one returns a malloc'd
 // string the caller owns). NULL is ignored; free each string exactly once.
 void preen_string_free(char *ptr);

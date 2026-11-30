@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! C FFI over the `idevice` crate: list USB/network devices, install a
-//! signed .ipa and stream the device syslog. Consumed by Preen's Swift layer through `preen_idevice.h`.
+//! signed .ipa, stream the device syslog and sign in with an Apple ID for
+//! free-account provisioning. Consumed by Preen's Swift layer through
+//! `preen_idevice.h`.
 
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -29,6 +31,7 @@ use mdns_sd::{ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent};
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;
 
+mod appleid;
 mod syslog;
 
 const HOST_LABEL: &str = "Preen";

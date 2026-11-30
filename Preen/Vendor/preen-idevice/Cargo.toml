@@ -33,3 +33,9 @@ rand = "0.8"
 opt-level = "z"
 lto = true
 strip = true
+
+# Proc macros and build scripts run on the build machine and are never
+# shipped. Stripping them gains nothing, and newer Xcode versions of `strip`
+# remove the metadata rustc needs to load a proc macro.
+[profile.release.build-override]
+strip = false

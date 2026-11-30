@@ -155,3 +155,20 @@ enum MockData {
                udid: "00008103-00AABBCCDDEEFF0", connection: .usb, isConnected: false)
     ]
 }
+
+extension MockData {
+    /// A backup summary for the restore sheet's snapshot (no secrets, no files).
+    @MainActor static var backupManifest: BackupManifest {
+        BackupManifest(
+            createdAt: daysFromNow(-1),
+            appVersion: "0.2.0",
+            sourceURLs: sources.map(\.sourceURL.absoluteString),
+            settings: BackupSettings(autoRefreshEnabled: true, autoRefreshDaysBefore: 2, showsMenuBarExtra: true,
+                                     checksUpdates: true, notifiesUpdates: true),
+            certificates: certificates.map {
+                BackupCertificate(certificate: $0, p12Password: "", p12Entry: "", provisionEntry: nil, contentHash: "")
+            },
+            installRecords: AppModel.preview.installRecords,
+            library: library.map { BackupLibraryApp(app: $0, ipaEntry: nil, ipaFileName: nil) })
+    }
+}

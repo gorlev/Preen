@@ -62,6 +62,9 @@ enum MainSheet: Identifiable {
     case addDevice
     case appleSignIn
     case install(InstallTarget)
+    case backup
+    /// A manifest is passed only by snapshot mode, to show the summary step.
+    case restore(BackupManifest?)
 
     var id: String {
         switch self {
@@ -70,6 +73,8 @@ enum MainSheet: Identifiable {
         case .addDevice: return "addDevice"
         case .appleSignIn: return "appleSignIn"
         case .install(let target): return "install-\(target.id)"
+        case .backup: return "backup"
+        case .restore: return "restore"
         }
     }
 }
@@ -146,6 +151,9 @@ struct PreenCommands: Commands {
             Button("İndirilenler Klasörünü Göster") {
                 NSWorkspace.shared.open(DownloadManager.downloadsDirectory())
             }
+            Divider()
+            Button("Yedekle…") { router.present(.backup) }
+            Button("Yedeği Geri Yükle…") { router.present(.restore(nil)) }
         }
 
         CommandGroup(after: .sidebar) {

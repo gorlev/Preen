@@ -44,6 +44,8 @@ struct RootView: View {
             case .addDevice: AddDeviceSheet()
             case .appleSignIn: AppleSignInSheet()
             case .install(let target): InstallSheet(target: target)
+            case .backup: BackupSheet()
+            case .restore(let preview): RestoreSheet(previewManifest: preview)
             }
         }
         .fileImporter(isPresented: $router.isImportingIPA, allowedContentTypes: [.ipaType],

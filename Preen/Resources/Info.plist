@@ -49,5 +49,25 @@
 	<string></string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Preen, Apple TV'leri bulmak ve eşleştirmek için yerel ağınızı kullanır.</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Preen Yedeği</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.preen.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>preenbackup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

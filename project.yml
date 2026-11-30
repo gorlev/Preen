@@ -114,3 +114,12 @@ targets:
               - preen
               - altstore
               - sidestore
+        # Encrypted backups (File > Back Up…), so Finder shows a proper kind.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.preen.backup
+            UTTypeDescription: Preen Yedeği
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - preenbackup

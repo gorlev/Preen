@@ -14,6 +14,11 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Backup and restore:** File > Back Up… saves sources, settings, imported certificates
+  (with their passwords), install records and the Library, optionally with the downloaded
+  IPA files, to one `.preenbackup` file encrypted with a password you choose (AES-GCM, key
+  from PBKDF2). File > Restore Backup… shows what the file holds and merges the parts you
+  pick without duplicating anything. Also in Settings > Backup.
 
 ## [0.2.0] - 2026-11-30
 

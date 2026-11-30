@@ -1,2 +1,5 @@
 /* Local network privacy */
 "NSLocalNetworkUsageDescription" = "Preen uses your local network to discover and pair with Apple TV devices.";
+
+/* Backup file type */
+"Preen Yedeği" = "Preen Backup";

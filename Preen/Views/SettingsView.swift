@@ -10,6 +10,8 @@ struct SettingsView: View {
                 .tabItem { Label("Genel", systemImage: "gearshape") }
             RefreshSettingsTab()
                 .tabItem { Label("Yenileme", systemImage: "arrow.triangle.2.circlepath") }
+            BackupSettingsTab()
+                .tabItem { Label("Yedek", systemImage: "externaldrive") }
             AboutSettingsTab()
                 .tabItem { Label("Hakkında", systemImage: "info.circle") }
         }

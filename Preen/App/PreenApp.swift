@@ -8,6 +8,12 @@ struct PreenApp: App {
     @State private var model = SnapshotMode.isActive ? AppModel.preview : AppModel.live()
     @State private var router = AppRouter()
 
+    init() {
+        #if DEBUG
+        if BackupSelfCheck.isRequested { BackupSelfCheck.runAndExit() }
+        #endif
+    }
+
     var body: some Scene {
         // One main window: Preen manages a single library, so a second copy
         // of the same window would only show the same data twice.

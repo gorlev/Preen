@@ -70,7 +70,7 @@ done <<< "$plists"
 while IFS= read -r file; do
     [ -n "$file" ] || continue
 
-    dupes=$(perl -ne 'print "$1\n" if /^\s*"((?:[^"\\]|\\.)*)"\s*=/' "$file" | sort | uniq -d)
+    dupes=$(perl -ne 'print "$1\n" if /^\s*"((?:[^"\\]|\\.)*)"\s*=/' "$file" | LC_ALL=C sort | LC_ALL=C uniq -d)
     if [ -n "$dupes" ]; then
         while IFS= read -r key; do fail "$file: duplicate key \"$key\""; done <<< "$dupes"
     else

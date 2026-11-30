@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://gorlev.github.io/Preen/sitemap.xml

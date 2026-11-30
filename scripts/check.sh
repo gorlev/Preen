@@ -96,6 +96,13 @@ while IFS= read -r file; do
     fi
 done <<< "$(list_files '*Localizable.strings')"
 
+# The website's language pages are generated from site/src.
+if out=$(python3 "$(dirname "$0")/build_site.py" --check 2>&1); then
+    pass "website pages match site/src"
+else
+    fail "$out"
+fi
+
 if [ "$failures" -eq 0 ]; then
     echo "All checks passed."
 else

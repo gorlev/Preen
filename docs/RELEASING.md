@@ -11,8 +11,9 @@ version is 0, a minor version may contain breaking changes.
 2. **Update the changelog**: move the entries under `Unreleased` in `CHANGELOG.md` into a
    new section `## [x.y.z] - YYYY-MM-DD`, and update the comparison links at the bottom.
 3. **Update the version badge** in `README.md`.
-   On the website (`site/index.html`), update the “New” line in the hero to the release's
-   headline features. The download buttons, version, size and the What's New dialog read the
+   On the website, update the “New” line in the hero (`hero.02` in every
+   `site/src/strings/<lang>.json`) to the release's headline features and run
+   `scripts/build_site.py`. The download buttons, version, size and the What's New dialog read the
    latest GitHub release on their own.
 4. **Build and test**:
    ```sh

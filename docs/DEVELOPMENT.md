@@ -105,3 +105,16 @@ It lists the crates linked into the app (normal dependencies for aarch64-apple-d
 groups crates that share a license text, and uses the standard texts in
 `scripts/licenses/` for the few crates published without a license file.
 
+## Website
+
+The site in `site/` is static and served by GitHub Pages. The page exists once per language
+(English at the root, `tr/`, `de/`, `es/` and `fr/`), generated from one template:
+
+- `site/src/index.template.html`: the page with `{{key}}` placeholders
+- `site/src/strings/<lang>.json`: the text per language; English is the source and every
+  language must have the same keys and keep the markup of each value
+
+After changing the page or its text, run `scripts/build_site.py` and commit the generated
+pages; `scripts/check.sh` (and CI) fails when they are out of date. Screenshots per language
+live in `site/assets/<lang>/`; a language without them falls back to the English ones.
+

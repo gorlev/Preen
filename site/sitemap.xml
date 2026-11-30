@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://gorlev.github.io/Preen/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/"/>
+  </url>
+  <url>
+    <loc>https://gorlev.github.io/Preen/tr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/"/>
+  </url>
+  <url>
+    <loc>https://gorlev.github.io/Preen/de/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/"/>
+  </url>
+  <url>
+    <loc>https://gorlev.github.io/Preen/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/"/>
+  </url>
+  <url>
+    <loc>https://gorlev.github.io/Preen/fr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/"/>
+  </url>
+</urlset>

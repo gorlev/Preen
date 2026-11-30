@@ -62,6 +62,16 @@
   // Latest release: the download buttons fetch the disk image itself, and
   // "What's new" shows the release notes in a dialog. Without the GitHub API
   // (offline, rate limit) everything falls back to the releases page.
+  // Page text for the script, written by scripts/build_site.py per language.
+  var T = { version: 'Version {version}', macos: 'macOS 14 or later', silicon: 'Apple Silicon',
+    noNotes: 'No notes for this release.', loadFailed: 'The release notes could not be loaded.',
+    readOnGitHub: 'Read them on GitHub', notesInEnglish: '', dismiss: 'Close', lang: 'en', suggest: {} };
+  try {
+    var data = JSON.parse(document.getElementById('i18n').textContent);
+    Object.keys(data).forEach(function (k) { T[k] = data[k]; });
+  } catch (e) { /* keep English */ }
+  var LANG = document.documentElement.lang || 'en';
+
   var REPO = 'gorlev/Preen';
   var CACHE_KEY = 'preen.latestRelease';
   var CACHE_AGE = 30 * 60 * 1000;
@@ -93,12 +103,13 @@
   }
 
   function formatSize(bytes) {
-    return bytes ? (bytes / 1000000).toFixed(1).replace(/\.0$/, '') + ' MB' : '';
+    if (!bytes) return '';
+    return (bytes / 1000000).toLocaleString(LANG, { maximumFractionDigits: 1 }) + ' MB';
   }
   function formatDate(iso) {
     var date = new Date(iso);
     if (isNaN(date)) return '';
-    return date.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
+    return date.toLocaleDateString(LANG, { year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   // A small, safe Markdown subset for release notes: headings, lists with
@@ -154,7 +165,7 @@
   release.then(function (r) {
     if (r.dmg) downloads.forEach(function (a) { a.href = r.dmg; });
     if (meta && r.version) {
-      meta.textContent = ['Version ' + r.version, formatSize(r.size), 'macOS 14 or later', 'Apple Silicon']
+      meta.textContent = [T.version.replace('{version}', r.version), formatSize(r.size), T.macos, T.silicon]
         .filter(Boolean).join(' · ');
     }
   }).catch(function () { /* keep the releases page links */ });
@@ -170,6 +181,8 @@
     a.addEventListener('click', function () {
       if (!toast || !/\.dmg$/i.test(a.href)) return;
       if (dialog && dialog.open) dialog.close();
+      var suggestion = document.querySelector('.lang-suggest');
+      if (suggestion) suggestion.remove();
       toast.hidden = false;
       toast.classList.remove('is-shown');
       void toast.offsetWidth;
@@ -191,10 +204,13 @@
         filled = true;
         title.textContent = 'Preen ' + (r.version || '');
         date.textContent = formatDate(r.date);
-        body.innerHTML = renderNotes(r.notes) || '<p class="wn-status">No notes for this release.</p>';
+        var note = T.notesInEnglish ? '<p class="wn-lang-note">' + escapeHTML(T.notesInEnglish) + '</p>' : '';
+        body.innerHTML = note + (renderNotes(r.notes) ||
+          '<p class="wn-status">' + escapeHTML(T.noNotes) + '</p>');
       }).catch(function () {
-        body.innerHTML = '<p class="wn-status">The release notes could not be loaded. ' +
-          '<a href="https://github.com/gorlev/Preen/releases/latest" target="_blank" rel="noopener">Read them on GitHub</a>.</p>';
+        body.innerHTML = '<p class="wn-status">' + escapeHTML(T.loadFailed) + ' ' +
+          '<a href="https://github.com/gorlev/Preen/releases/latest" target="_blank" rel="noopener">' +
+          escapeHTML(T.readOnGitHub) + '</a></p>';
       });
     }
     document.querySelectorAll('[data-whats-new]').forEach(function (button) {
@@ -214,4 +230,72 @@
       });
     });
   }
+
+  // Language picker in the header: a small menu of the site's languages.
+  var LANG_KEY = 'preen.siteLanguage';
+  function remember(code) { try { localStorage.setItem(LANG_KEY, code); } catch (e) { /* ignore */ } }
+  document.querySelectorAll('[data-lang]').forEach(function (link) {
+    link.addEventListener('click', function () { remember(link.getAttribute('data-lang')); });
+  });
+  var picker = document.querySelector('[data-lang-picker]');
+  if (picker) {
+    var button = picker.querySelector('[data-lang-button]');
+    var menu = picker.querySelector('[data-lang-menu]');
+    var items = Array.prototype.slice.call(menu.querySelectorAll('a'));
+    function setOpen(open, focusItem) {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      picker.classList.toggle('is-open', open);
+      if (open && focusItem) {
+        var current = menu.querySelector('[aria-checked="true"]') || items[0];
+        current.focus();
+      }
+    }
+    button.addEventListener('click', function () { setOpen(menu.hidden, false); });
+    button.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true, true); }
+    });
+    menu.addEventListener('keydown', function (e) {
+      var i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); if (e.key === 'Escape') button.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!picker.contains(e.target)) setOpen(false);
+    });
+  }
+
+  // Suggests the visitor's own language once, in that language. Never
+  // redirects: a choice made in the picker or a dismissed suggestion sticks.
+  (function suggestLanguage() {
+    var stored = null;
+    try { stored = localStorage.getItem(LANG_KEY); } catch (e) { /* ignore */ }
+    if (stored) return;
+    var preferred = (navigator.languages || [navigator.language || '']).map(function (l) {
+      return String(l).slice(0, 2).toLowerCase();
+    });
+    var match = null;
+    for (var i = 0; i < preferred.length; i++) {
+      if (preferred[i] === LANG) return;
+      if (T.suggest[preferred[i]]) { match = preferred[i]; break; }
+    }
+    if (!match) return;
+    var s = T.suggest[match];
+    var bar = document.createElement('div');
+    bar.className = 'toast lang-suggest is-shown';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', s.text);
+    bar.lang = match;
+    bar.innerHTML =
+      '<span class="lang-suggest-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.9 10h14.2M10 2.75c2 2.1 3 4.5 3 7.25s-1 5.15-3 7.25M10 2.75c-2 2.1-3 4.5-3 7.25s1 5.15 3 7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>' +
+      '<p class="toast-title">' + escapeHTML(s.text) + '</p>' +
+      '<a class="btn btn-primary btn-small" href="' + escapeHTML(s.href) + '" hreflang="' + match + '">' + escapeHTML(s.action) + '</a>' +
+      '<button type="button" class="wn-close" aria-label="' + escapeHTML(s.close) + '"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>';
+    bar.querySelector('a').addEventListener('click', function () { remember(match); });
+    bar.querySelector('button').addEventListener('click', function () { remember(LANG); bar.remove(); });
+    document.body.appendChild(bar);
+  })();
 })();

@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="tr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preen: iOS, iPadOS ve tvOS uygulamalarını Mac’inizden imzalayın ve kurun</title>
+  <meta name="description" content="Preen, iOS, iPadOS ve tvOS uygulamalarını ücretsiz bir Apple ID ile ya da kendi geliştirici sertifikanızla imzalayıp kuran, imzaları kendiliğinden yenileyen ücretsiz ve açık kaynaklı bir macOS uygulamasıdır.">
+  <meta name="theme-color" content="#0a0d0c">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Preen">
+  <meta property="og:title" content="Preen: iOS, iPadOS ve tvOS uygulamalarını Mac’inizden imzalayın ve kurun">
+  <meta property="og:description" content="Ücretsiz ve açık kaynak. Ücretsiz bir Apple ID ya da kendi geliştirici sertifikanızla uygulama yükleyin. İmzalar kendiliğinden yenilenir.">
+  <meta property="og:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
+  <meta property="og:url" content="https://gorlev.github.io/Preen/tr/">
+  <meta property="og:locale" content="tr_TR">
+  <link rel="canonical" href="https://gorlev.github.io/Preen/tr/">
+  <link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/">
+  <link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/">
+  <link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/">
+  <link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/">
+  <link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/">
+  <link rel="alternate" hreflang="x-default" href="https://gorlev.github.io/Preen/">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Preen uygulama simgesi ve ana penceresi">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Preen: iOS, iPadOS ve tvOS uygulamalarını Mac’inizden imzalayın ve kurun">
+  <meta name="twitter:description" content="Ücretsiz ve açık kaynak. Ücretsiz bir Apple ID ya da kendi geliştirici sertifikanızla uygulama yükleyin. İmzalar kendiliğinden yenilenir.">
+  <meta name="twitter:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css?v=7">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Preen ana sayfa">
+        <img src="../assets/icon-256.png" width="28" height="28" alt="">
+        <span>Preen</span>
+      </a>
+      <nav aria-label="Bölümler">
+        <ul class="nav-links">
+          <li><a href="#signing">İmzalama</a></li>
+          <li><a href="#features">Özellikler</a></li>
+          <li><a href="#how">Nasıl çalışır</a></li>
+          <li><a href="#privacy">Gizlilik</a></li>
+          <li><a href="#faq">SSS</a></li>
+        </ul>
+      </nav>
+      <div class="lang-picker" data-lang-picker><button type="button" class="lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Dil: Türkçe" data-lang-button><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.9 10h14.2M10 2.75c2 2.1 3 4.5 3 7.25s-1 5.15-3 7.25M10 2.75c-2 2.1-3 4.5-3 7.25s1 5.15 3 7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="lang-code">TR</span><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="lang-menu" role="menu" aria-label="Dil" hidden data-lang-menu><li><a role="menuitemradio" aria-checked="false" lang="en" hreflang="en" href="../" data-lang="en"><span>English</span></a></li><li><a role="menuitemradio" aria-checked="true" lang="tr" hreflang="tr" href="../tr/" data-lang="tr"><span>Türkçe</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a role="menuitemradio" aria-checked="false" lang="de" hreflang="de" href="../de/" data-lang="de"><span>Deutsch</span></a></li><li><a role="menuitemradio" aria-checked="false" lang="es" hreflang="es" href="../es/" data-lang="es"><span>Español</span></a></li><li><a role="menuitemradio" aria-checked="false" lang="fr" hreflang="fr" href="../fr/" data-lang="fr"><span>Français</span></a></li></ul></div>
+      <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest" data-download>İndir</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <img class="hero-icon" src="../assets/icon-256.png" srcset="../assets/icon-256.png 1x, ../assets/icon-512.png 2x"
+             width="88" height="88" alt="">
+        <button type="button" class="announce" data-whats-new>
+          <span class="announce-tag">Yeni</span>
+          <span class="announce-text">Preen 0.3: güncelleme bildirimleri, widget, yedekleme ve beş dil</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h1 id="hero-title" class="hero-title">Uygulamalarınız cihazlarınızda, <br>imzaları Mac’inizde.</h1>
+        <p class="hero-sub">Preen, iPhone, iPad ve Apple TV’deki uygulamaları ücretsiz bir Apple ID ya da kendi geliştirici sertifikanızla imzalayıp kurar; ücretsiz imzaları süresi dolmadan yeniler.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            macOS için indir
+          </a>
+          <button type="button" class="btn btn-secondary" data-whats-new>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9Z M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            Yenilikler
+          </button>
+        </div>
+        <p class="fine-print" data-download-meta>Ücretsiz ve açık kaynak · macOS 14 veya üzeri · Apple Silicon</p>
+        <div class="hero-visual">
+          <img class="hero-shot"
+               src="../assets/tr/shot-sources-dark.webp"
+               srcset="../assets/tr/shot-sources-dark-960.webp 960w, ../assets/tr/shot-sources-dark.webp 1600w"
+               sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+               width="1600" height="964"
+               fetchpriority="high"
+               alt="Preen’de öne çıkan uygulamaları ve haberleriyle bir kaynak ile ekran görüntüleriyle bir uygulama">
+        </div>
+      </div>
+    </section>
+
+    <!-- Two ways to sign -->
+    <section id="signing" class="section" aria-labelledby="signing-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">İmzalama</p>
+          <h2 id="signing-title">İmzalamanın iki yolu</h2>
+          <p class="section-sub">Elinizdeki Apple ID ile başlayın ya da geliştirici hesabınızın sertifikasını getirin. Preen’in geri kalanı iki durumda da aynı çalışır.</p>
+        </header>
+
+        <div class="ways">
+          <article class="way way-appleid reveal">
+            <div class="way-top">
+              <h3>Apple ID</h3>
+              <p class="way-for">Apple ID’si olan herkes için. Geliştirici üyeliği gerekmez.</p>
+            </div>
+
+            <div class="lifetime" role="img" aria-label="Ücretsiz imza 7 gün geçerlidir. Preen onu 7. günden önce yeniler, böylece uygulama çalışmaya devam eder.">
+              <ol class="week" aria-hidden="true">
+                <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li class="week-end">7</li>
+              </ol>
+              <svg class="renew-arc" aria-hidden="true" viewBox="0 0 300 40" preserveAspectRatio="none">
+                <path d="M262 6 C 262 30, 238 34, 150 34 C 62 34, 38 30, 38 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <p class="lifetime-caption" aria-hidden="true">7. günden önce kendiliğinden yenilenir</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>Sizden gerekenler</dt><dd>Apple ID’niz, parolanız ve iki faktörlü doğrulama kodu</dd></div>
+              <div><dt>Preen’in yaptıkları</dt><dd>Cihazı kaydeder; sertifikayı, App ID’yi ve provizyon profilini oluşturur</dd></div>
+              <div><dt>Geçerlilik</dt><dd>Ücretsiz hesapta 7 gün, kendiliğinden yenilenir; ücretli hesapta 1 yıl</dd></div>
+              <div><dt>Ücretsiz hesap sınırları</dt><dd>Cihaz başına 3 uygulama, 7 günde 10 yeni App ID</dd></div>
+            </dl>
+          </article>
+
+          <article class="way way-cert reveal">
+            <div class="way-top">
+              <h3>Kendi sertifikanız</h3>
+              <p class="way-for">Apple Developer Program üyeleri için.</p>
+            </div>
+
+            <div class="lifetime lifetime-cert" role="img" aria-label="Sertifikayla atılan imza, provizyon profilinizin süresi dolana kadar geçerlidir.">
+              <div class="profile-bar" aria-hidden="true">
+                <span class="file">.p12</span>
+                <span class="plus">+</span>
+                <span class="file">.mobileprovision</span>
+              </div>
+              <p class="lifetime-caption" aria-hidden="true">Profiliniz geçerli olduğu sürece</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>Sizden gerekenler</dt><dd>Bir <code>.p12</code> sertifikası ve bir <code>.mobileprovision</code> profili</dd></div>
+              <div><dt>Preen’in yaptıkları</dt><dd>Dosyalarınızla, olduğu gibi imzalar</dd></div>
+              <div><dt>Geçerlilik</dt><dd>Profilinizin bitiş tarihine kadar; daha yeni bir sertifika ya da profil içe aktardığınızda Preen kurulumları tazeler</dd></div>
+              <div><dt>Sınırlar</dt><dd>Geliştirici hesabınızın sınırları</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Özellikler</p>
+          <h2 id="features-title">Bir IPA ile cihazınız arasındaki her şey</h2>
+          <p class="section-sub">Uygulamayı bulun, istediğiniz değişikliği yapın, imzalayıp kurun; sonrasında imzayı Preen’e bırakın.</p>
+        </header>
+
+        <ul class="features reveal">
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M4.5 18.5v6a2 2 0 0 0 2 2h19a2 2 0 0 0 2-2v-6M4.5 18.5l3.2-7.4a2 2 0 0 1 1.84-1.2H11M27.5 18.5l-3.2-7.4a2 2 0 0 0-1.84-1.2H21M4.5 18.5h6.2l1.6 3h7.4l1.6-3h6.2M16 3.5v12m0 0-4-4m4 4 4-4"/></svg>
+            <h3>Kaynaklar ve IPA dosyaları</h3>
+            <p>AltStore uyumlu kaynaklara haberleri, öne çıkan uygulamaları, ekran görüntüleri ve her uygulamanın istediği izinlerle göz atın. Herhangi bir <code>.ipa</code> dosyasını Finder’dan açın ya da pencereye sürükleyin.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="7.5" width="9" height="17" rx="2.2"/><path d="M7 21h2"/><rect x="15.5" y="7.5" width="13" height="10" rx="1.6"/><path d="M19 22.5h6M22 17.5v5"/></svg>
+            <h3>Platform algılama</h3>
+            <p>Preen, bir uygulamanın iOS için mi tvOS için mi olduğunu indirmeden önce IPA’dan okur ve yalnızca uygun cihazları ve sertifikaları gösterir.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M13 5.5H8a2.5 2.5 0 0 0-2.5 2.5v16A2.5 2.5 0 0 0 8 26.5h16a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="M19 5.5h7.5V13M26.5 5.5 15 17"/></svg>
+            <h3>Kurun ya da dışa aktarın</h3>
+            <p>Sertifikayla imzalayın, jailbreak’li ya da TrollStore’lu cihazlar için ad hoc imzalayın veya IPA’nın kendi imzasını koruyun. Cihaza kurun ya da imzalı <code>.ipa</code> dosyasını kaydedin.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M5 9h12M23 9h4M5 16h4M15 16h12M5 23h14M25 23h2"/><circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>
+            <h3>Gelişmiş seçenekler</h3>
+            <p>Adı, bundle ID’yi, sürümü ve simgeyi değiştirin. Özel entitlement’lar kullanın, istediğiniz <code>Info.plist</code> anahtarını düzenleyin; <code>.dylib</code>, <code>.framework</code>, <code>.bundle</code> ve <code>.deb</code> tweak’lerini ekleyin.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M25.5 13A10 10 0 0 0 7.2 10.2M6.5 19a10 10 0 0 0 18.3 2.8"/><path d="M6.6 4.8v5.6h5.6M25.4 27.2v-5.6h-5.6"/></svg>
+            <h3>Otomatik yenileme</h3>
+            <p>Kurulumlar imzaları bitmeden yenilenir. Menü çubuğundaki simge Preen’i arka planda çalışır tutar; oturum açılışında da başlatılabilir.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M9 21.5V14a7 7 0 0 1 14 0v7.5l2.5 3h-19Z"/><path d="M13.5 27.5a2.6 2.6 0 0 0 5 0"/><circle cx="23.5" cy="7.5" r="2.5"/></svg>
+            <h3>Güncelleme bildirimleri</h3>
+            <p>Bir kaynak Kütüphane’nizdeki uygulamanın yeni sürümünü yayımlayınca Preen size haber verir; tek tıkla, daha önce kullandığınız cihazda güncellenir.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="8.5" y="3.5" width="15" height="25" rx="3"/><rect x="11.5" y="8" width="3.5" height="3.5" rx=".8"/><rect x="17" y="8" width="3.5" height="3.5" rx=".8"/><rect x="11.5" y="14" width="3.5" height="3.5" rx=".8"/><path d="M17 15.75h3.5"/></svg>
+            <h3>Cihazlarınızdaki uygulamalar</h3>
+            <p>iPhone, iPad veya Apple TV’de nelerin kurulu olduğunu görün, uygulamaları kaldırın, ücretsiz hesabın 3 uygulama hakkından kaçının dolduğuna bakın.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="12.5" width="25" height="14" rx="2"/><path d="M11 29.5h10M11.5 7.2a6.4 6.4 0 0 1 9 0M14 9.8a2.8 2.8 0 0 1 4 0"/></svg>
+            <h3>Apple TV eşleştirme</h3>
+            <p>Apple TV’yi ağ üzerinden, Apple Configurator’a gerek kalmadan eşleştirin. iPhone ve iPad USB ya da Wi-Fi ile bağlanır.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="5.5" width="25" height="21" rx="2.5"/><path d="M3.5 10.5h25M8 15h9M8 18.5h13M8 22h6"/></svg>
+            <h3>Cihaz günlüğü</h3>
+            <p>iPhone, iPad ve Apple TV için canlı bir günlük penceresi; süzme ve kaydetme de var. Kurulum başarısız olduğunda nedeni çoğunlukla burada yazar.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="4.5" width="11" height="11" rx="2.5"/><rect x="17.5" y="4.5" width="11" height="11" rx="2.5"/><rect x="3.5" y="18.5" width="25" height="9" rx="2.5"/><path d="M7.5 23h9"/></svg>
+            <h3>Kestirmeler ve widget</h3>
+            <p>Bir IPA kurun, güncellemeleri denetleyin ya da süresi dolmak üzere olan uygulamaları Kestirmeler ve Siri’den yenileyin. Masaüstü widget’ı sıradaki bitiş tarihini gösterir.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="5.5" y="13.5" width="21" height="14" rx="2.5"/><path d="M10.5 13.5V10a5.5 5.5 0 0 1 11 0v3.5"/><path d="M16 18.5v4"/></svg>
+            <h3>Yedekleme ve geri yükleme</h3>
+            <p>Kaynaklarınızı, sertifikalarınızı ve ayarlarınızı seçtiğiniz bir parolayla korunan tek bir şifreli dosyaya kaydedin, başka bir Mac’te geri yükleyin.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="7.5" width="19" height="13.5" rx="1.8"/><path d="M3.5 24h25l-.9 1.8a1.5 1.5 0 0 1-1.34.83H5.74a1.5 1.5 0 0 1-1.34-.83Z"/></svg>
+            <h3>Gerçek bir Mac uygulaması</h3>
+            <p>Açık ve koyu görünümde yerel SwiftUI, klavye kısayolları, VoiceOver desteği ve imzalı uygulama içi güncellemeler. Türkçe, İngilizce, Almanca, İspanyolca ve Fransızca.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section id="screenshots" class="section" aria-labelledby="shots-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Ekran görüntüleri</p>
+          <h2 id="shots-title">Mac’inizle uyum içinde</h2>
+          <p class="section-sub">Kenar çubuğu, liste ve ayrıntı görünümü; açık ve koyu görünümde, bir Mac uygulamasından beklediğiniz klavye kısayolları ve menülerle.</p>
+        </header>
+
+        <div class="showcase reveal">
+          <div class="segmented" role="tablist" aria-label="Bir ekran görüntüsü seçin">
+            <button type="button" role="tab" id="tab-sources" aria-controls="shot-sources" aria-selected="true">Kaynaklar</button>
+            <button type="button" role="tab" id="tab-library" aria-controls="shot-library" aria-selected="false" tabindex="-1">Kütüphane</button>
+            <button type="button" role="tab" id="tab-devices" aria-controls="shot-devices" aria-selected="false" tabindex="-1">Cihazlar</button>
+            <button type="button" role="tab" id="tab-signing" aria-controls="shot-signing" aria-selected="false" tabindex="-1">İmzalama</button>
+          </div>
+
+          <div class="shots">
+            <figure class="shot" id="shot-sources" role="tabpanel" aria-labelledby="tab-sources">
+              <img src="../assets/tr/shot-sources.webp"
+                   srcset="../assets/tr/shot-sources-960.webp 960w, ../assets/tr/shot-sources.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="Preen açık görünümde; öne çıkan uygulamaları, haberleri ve bir uygulamanın ekran görüntüleriyle bir kaynak">
+              <figcaption>Haberleri ve öne çıkan uygulamalarıyla bir kaynak sayfası.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-library" role="tabpanel" aria-labelledby="tab-library">
+              <img src="../assets/tr/shot-library.webp"
+                   srcset="../assets/tr/shot-library-960.webp 960w, ../assets/tr/shot-library.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="Kütüphane koyu görünümde; kurulumlar, bitiş tarihleri ve mevcut güncellemelerle">
+              <figcaption>Kütüphane: indirdiğiniz her uygulama, nereye kurulduğu ve ne zaman bittiği.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-devices" role="tabpanel" aria-labelledby="tab-devices">
+              <img src="../assets/tr/shot-devices.webp"
+                   srcset="../assets/tr/shot-devices-960.webp 960w, ../assets/tr/shot-devices.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="Bir iPhone, bir Apple TV ve bir iPad’i listeleyen Cihazlar sayfası; iPhone’daki kurulu uygulamalarla">
+              <figcaption>Cihazlar: her cihazdaki uygulamalar ve ücretsiz hesabın uygulama hakları.</figcaption>
+            </figure>
+            <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
+              <img src="../assets/tr/shot-signing.webp"
+                   srcset="../assets/tr/shot-signing-960.webp 960w, ../assets/tr/shot-signing.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="İmzalama sayfası koyu görünümde; oturum açmış bir Apple ID ve içe aktarılmış sertifikalarla">
+              <figcaption>Apple ID’ler ve içe aktarılmış sertifikalar için tek bir İmzalama sayfası.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Nasıl çalışır</p>
+          <h2 id="how-title">İlk kurulumunuz üç adımda</h2>
+          <p class="section-sub">Bir kez ayarlayın. Sonrasında yeni bir uygulama kurmak bir sürükleme ve bir tıklamadır.</p>
+        </header>
+
+        <ol class="steps reveal">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>İmzalamayı ayarlayın</h3>
+            <p>Kenar çubuğunda <strong>İmzalama</strong>’yı açıp <strong>Apple ID ile Giriş Yap…</strong> seçeneğini kullanın ya da sertifikanızı <strong>Sertifika İçe Aktar…</strong> ile ekleyin</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Bir cihaz bağlayın</h3>
+            <p>iPhone veya iPad’i takıp <strong>Güven</strong>’e dokunun ya da Apple TV’yi <strong>Cihaz Ekle…</strong> ile eşleştirin. iOS 16 ve sonrasında Geliştirici Modu’nu açın.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>İmzalayın ve kurun</h3>
+            <p>Bir kaynaktan uygulama seçin ya da bir <code>.ipa</code> dosyasını pencereye bırakın, ardından <strong>İmzala ve Kur…</strong> seçeneğini kullanın</p>
+          </li>
+        </ol>
+        <p class="steps-note reveal">Yardım menüsündeki <strong>İmzalama Rehberi</strong> her adımı anlatır; Xcode ya da geliştirici portalıyla sertifika almak da dahil.</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy" class="section" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">Gizlilik</p>
+          <h2 id="privacy-title">Apple ID’niz yalnızca sizinle Apple arasında kalır</h2>
+          <p class="section-sub">Preen’in kendi hesap sistemi yoktur, bilgi göndereceği bir sunucusu da.</p>
+        </header>
+
+        <ul class="privacy reveal">
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="14.5" width="19" height="13" rx="2.5"/><path d="M10.5 14.5v-4a5.5 5.5 0 0 1 11 0v4M16 19.5v3"/></svg>
+            <h3>Parolanız yalnızca Apple’a gider</h3>
+            <p>Apple kabul ettikten sonra Preen parolayı bu Mac’teki macOS Anahtar Zinciri’nde saklar; böylece haftalık yenilemeler sizsiz çalışabilir. Oturumu kapattığınızda silinir.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5"/><path d="M4.5 16h23M16 4.5c3.2 3.2 4.6 7 4.6 11.5S19.2 24.3 16 27.5M16 4.5c-3.2 3.2-4.6 7-4.6 11.5s1.4 8.3 4.6 11.5"/></svg>
+            <h3>Anisette neredeyse hiçbir şey görmez</h3>
+            <p>Mac Apple’ın cihaz doğrulama verisini kendisi üretemediğinde (macOS 27 ve sonrası) bunu bir anisette sunucusu sağlar. Sunucu IP adresinizi ve rastgele bir cihaz tanımlayıcısını görür, Apple ID’nizi asla görmez. Sunucuyu Ayarlar’dan siz seçersiniz.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M8.5 3.5h10l6 6v17a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2Z"/><path d="M18.5 3.5v6h6"/><circle cx="16" cy="18" r="3.5"/><path d="M13.8 20.8 12.5 25l3.5-1.5 3.5 1.5-1.3-4.2"/></svg>
+            <h3>Sertifikalar Mac’inizde kalır</h3>
+            <p>İçe aktarılan sertifikalar Preen’in Application Support klasöründe, parolaları ise Anahtar Zinciri’nde durur.</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3.5 16S8 7.5 16 7.5 28.5 16 28.5 16 24 24.5 16 24.5 3.5 16 3.5 16Z"/><circle cx="16" cy="16" r="4"/><path d="M5.5 26.5l21-21"/></svg>
+            <h3>Analitik yok, telemetri yok</h3>
+            <p>Preen sizin ve kullanım biçiminiz hakkında hiçbir şey toplamaz; kaynak kodu da herkesin inceleyebilmesi için açıktır.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">SSS</p>
+          <h2 id="faq-title">Sorular ve yanıtlar</h2>
+        </header>
+
+        <div class="faq reveal">
+          <details>
+            <summary>Preen ücretsiz mi?</summary>
+            <div class="answer"><p>Evet. Preen, GNU Genel Kamu Lisansı v3.0 altında özgür bir yazılımdır; uygulama imzalamak için ücretsiz bir Apple ID yeterlidir.</p></div>
+          </details>
+          <details>
+            <summary>Apple geliştirici hesabına ihtiyacım var mı?</summary>
+            <div class="answer"><p>Hayır. Herhangi bir Apple ID ile giriş yapın; Preen cihazınızı kaydeder, sertifikayı, App ID’yi ve provizyon profilini sizin için oluşturur. Apple Developer Program üyesiyseniz bunun yerine <code>.p12</code> ve <code>.mobileprovision</code> dosyalarınızı içe aktarabilirsiniz.</p></div>
+          </details>
+          <details>
+            <summary>Ücretsiz hesapla imzalanan uygulamalar neden yalnızca 7 gün çalışıyor?</summary>
+            <div class="answer"><p>Bu, Apple’ın ücretsiz hesaplara koyduğu sınırdır. Preen kurulumları imza bitmeden kendiliğinden yeniler; yeter ki menü çubuğunda açık kalsın. İsterseniz oturum açılışında başlatabilirsiniz. Ücretli geliştirici hesabında imzalar bir yıl geçerlidir.</p></div>
+          </details>
+          <details>
+            <summary>Ücretsiz hesabın sınırları neler?</summary>
+            <div class="answer"><p>Apple, aynı anda cihaz başına 3 uygulamaya ve 7 günde 10 yeni App ID’ye izin verir. App ID sınırına ulaşırsanız bekleyin ya da daha önce imzaladığınız bir uygulamayı yeniden kurun.</p></div>
+          </details>
+          <details>
+            <summary>macOS Preen’i açmıyor. Ne yapmalıyım?</summary>
+            <div class="answer"><p>Preen noter onaylı değildir. Bir kez açmayı deneyin, ardından <strong>Sistem Ayarları → Gizlilik ve Güvenlik</strong> bölümünde <strong>Yine de Aç</strong>’a tıklayın. Bunu yalnızca ilk seferde yapmanız yeter.</p></div>
+          </details>
+          <details>
+            <summary>Preen’in yeni sürümlerini nasıl alırım?</summary>
+            <div class="answer"><p>Preen günde bir kez yeni sürüm olup olmadığına bakar ve kurmadan önce size sorar; her güncellemenin imzası önce doğrulanır. <strong>Preen → Preen Güncellemelerini Denetle…</strong> komutunu da kullanabilir ya da günlük denetimi Ayarlar’dan kapatabilirsiniz.</p></div>
+          </details>
+          <details>
+            <summary>Preen Intel’li Mac’lerde çalışır mı?</summary>
+            <div class="answer"><p>Yayımlanan sürümler macOS 14 veya üzerini çalıştıran Apple Silicon’lu Mac’lerde çalışır.</p></div>
+          </details>
+          <details>
+            <summary>Uygulama cihazımda açılıp hemen kapanıyor. Neden?</summary>
+            <div class="answer"><p><strong>Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu</strong>’nu açın (iOS 16 ve sonrası), sonra cihazı yeniden başlatın. Ücretsiz hesapta imzanın süresi de dolmuş olabilir: Kütüphane’den yenileyin.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing call to action -->
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap reveal">
+        <img src="../assets/icon-256.png" srcset="../assets/icon-256.png 1x, ../assets/icon-512.png 2x" width="88" height="88" alt="" loading="lazy">
+        <h2 id="closing-title">Preen’i edinin</h2>
+        <p class="section-sub">Ücretsiz, açık kaynak ve Mac için yapıldı.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            macOS için indir
+          </a>
+          <button type="button" class="btn btn-secondary" data-whats-new>Yenilikler</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="../assets/icon-256.png" width="24" height="24" alt="" loading="lazy">
+        <span>Preen</span>
+      </div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/gorlev/Preen">GitHub</a></li>
+        <li><a href="https://github.com/gorlev/Preen/releases">Sürümler</a></li>
+        <li><a href="https://github.com/gorlev/Preen/blob/main/CHANGELOG.md">Değişiklik Günlüğü</a></li>
+        <li><a href="https://github.com/gorlev/Preen/blob/main/LICENSE">Lisans (GPL-3.0)</a></li>
+      </ul>
+      <nav class="footer-langs" aria-label="Dil"><a lang="en" hreflang="en" href="../" data-lang="en">English</a> <a lang="tr" hreflang="tr" href="../tr/" aria-current="page" data-lang="tr">Türkçe</a> <a lang="de" hreflang="de" href="../de/" data-lang="de">Deutsch</a> <a lang="es" hreflang="es" href="../es/" data-lang="es">Español</a> <a lang="fr" hreflang="fr" href="../fr/" data-lang="fr">Français</a></nav>
+      <p class="legal">Preen, Apple Inc. ile bağlantılı değildir ve Apple tarafından onaylanmamıştır. Apple, iPhone, iPad, Apple TV, macOS, iOS, iPadOS ve tvOS, Apple Inc.’in ticari markalarıdır. Yalnızca kullanma hakkınız olan uygulamaları kurun.</p>
+      <p class="legal">© 2026 Preen’e katkıda bulunanlar. GNU Genel Kamu Lisansı v3.0 altında özgür yazılım.</p>
+    </div>
+  </footer>
+
+  <dialog class="whats-new" id="whats-new" aria-labelledby="whats-new-title">
+    <div class="wn-card">
+      <header class="wn-head">
+        <img src="../assets/icon-256.png" width="52" height="52" alt="">
+        <div>
+          <p class="wn-eyebrow">Yenilikler</p>
+          <h2 id="whats-new-title" data-wn-title>Preen</h2>
+          <p class="wn-date" data-wn-date></p>
+        </div>
+        <button type="button" class="wn-close" data-wn-close aria-label="Kapat">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="wn-body" data-wn-body tabindex="0">
+        <p class="wn-status">Sürüm notları yükleniyor…</p>
+      </div>
+      <footer class="wn-foot">
+        <a class="wn-link" href="https://github.com/gorlev/Preen/releases" data-wn-releases>GitHub’daki tüm sürümler</a>
+        <a class="btn btn-primary btn-small" href="https://github.com/gorlev/Preen/releases/latest" data-download>İndir</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast" id="download-toast" role="status" aria-live="polite" hidden>
+    <img src="../assets/icon-256.png" width="40" height="40" alt="">
+    <div>
+      <p class="toast-title">İndirmeniz başladı</p>
+      <p class="toast-text">Disk görüntüsünü açıp Preen’i Uygulamalar’a sürükleyin. Preen noter onaylı değildir: ilk seferde açmayı deneyin, ardından <strong>Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç</strong> seçeneğini kullanın.</p>
+    </div>
+    <button type="button" class="wn-close" data-toast-close aria-label="Kapat">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <script id="i18n" type="application/json">{"version": "Sürüm {version}", "macos": "macOS 14 veya üzeri", "silicon": "Apple Silicon", "noNotes": "Bu sürüm için not yok.", "loadFailed": "Sürüm notları yüklenemedi.", "readOnGitHub": "GitHub’da okuyun", "notesInEnglish": "Sürüm notları İngilizce yazılmıştır.", "dismiss": "Kapat", "lang": "tr", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "../", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "../tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "../de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "../es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "../fr/", "close": "Fermer"}}}</script>
+  <script src="../script.js?v=7" defer></script>
+</body>
+</html>

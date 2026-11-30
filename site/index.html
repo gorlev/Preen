@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,7 +14,14 @@
   <meta property="og:description" content="Free and open source. Sideload with a free Apple ID or your own developer certificate. Signatures renew automatically.">
   <meta property="og:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
   <meta property="og:url" content="https://gorlev.github.io/Preen/">
+  <meta property="og:locale" content="en_US">
   <link rel="canonical" href="https://gorlev.github.io/Preen/">
+  <link rel="alternate" hreflang="en" href="https://gorlev.github.io/Preen/">
+  <link rel="alternate" hreflang="tr" href="https://gorlev.github.io/Preen/tr/">
+  <link rel="alternate" hreflang="de" href="https://gorlev.github.io/Preen/de/">
+  <link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/">
+  <link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/">
+  <link rel="alternate" hreflang="x-default" href="https://gorlev.github.io/Preen/">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The Preen app icon and its main window">
@@ -25,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -46,6 +53,7 @@
           <li><a href="#faq">FAQ</a></li>
         </ul>
       </nav>
+      <div class="lang-picker" data-lang-picker><button type="button" class="lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Language: English" data-lang-button><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.9 10h14.2M10 2.75c2 2.1 3 4.5 3 7.25s-1 5.15-3 7.25M10 2.75c-2 2.1-3 4.5-3 7.25s1 5.15 3 7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="lang-code">EN</span><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="lang-menu" role="menu" aria-label="Language" hidden data-lang-menu><li><a role="menuitemradio" aria-checked="true" lang="en" hreflang="en" href="./" data-lang="en"><span>English</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a role="menuitemradio" aria-checked="false" lang="tr" hreflang="tr" href="tr/" data-lang="tr"><span>Türkçe</span></a></li><li><a role="menuitemradio" aria-checked="false" lang="de" hreflang="de" href="de/" data-lang="de"><span>Deutsch</span></a></li><li><a role="menuitemradio" aria-checked="false" lang="es" hreflang="es" href="es/" data-lang="es"><span>Español</span></a></li><li><a role="menuitemradio" aria-checked="false" lang="fr" hreflang="fr" href="fr/" data-lang="fr"><span>Français</span></a></li></ul></div>
       <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest" data-download>Download</a>
     </div>
   </header>
@@ -61,7 +69,7 @@
           <span class="announce-text">Preen 0.3 brings update alerts, a widget, backups and five languages</span>
           <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <h1 id="hero-title" class="hero-title">Your apps on your devices,<br>signed on your Mac.</h1>
+        <h1 id="hero-title" class="hero-title">Your apps on your devices, <br>signed on your Mac.</h1>
         <p class="hero-sub">Preen signs and installs apps on iPhone, iPad and Apple TV, with a free Apple ID or your own developer certificate, and renews free signatures before they run out.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
@@ -413,6 +421,7 @@
         <li><a href="https://github.com/gorlev/Preen/blob/main/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/gorlev/Preen/blob/main/LICENSE">License (GPL-3.0)</a></li>
       </ul>
+      <nav class="footer-langs" aria-label="Language"><a lang="en" hreflang="en" href="./" aria-current="page" data-lang="en">English</a> <a lang="tr" hreflang="tr" href="tr/" data-lang="tr">Türkçe</a> <a lang="de" hreflang="de" href="de/" data-lang="de">Deutsch</a> <a lang="es" hreflang="es" href="es/" data-lang="es">Español</a> <a lang="fr" hreflang="fr" href="fr/" data-lang="fr">Français</a></nav>
       <p class="legal">Preen is not affiliated with or endorsed by Apple Inc. Apple, iPhone, iPad, Apple TV, macOS, iOS, iPadOS and tvOS are trademarks of Apple Inc. Only install apps you have the right to use.</p>
       <p class="legal">© 2026 Preen contributors. Free software under the GNU General Public License v3.0.</p>
     </div>
@@ -452,6 +461,7 @@
     </button>
   </div>
 
-  <script src="script.js?v=4" defer></script>
+  <script id="i18n" type="application/json">{"version": "Version {version}", "macos": "macOS 14 or later", "silicon": "Apple Silicon", "noNotes": "No notes for this release.", "loadFailed": "The release notes could not be loaded.", "readOnGitHub": "Read them on GitHub", "notesInEnglish": "", "dismiss": "Close", "lang": "en", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "./", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "fr/", "close": "Fermer"}}}</script>
+  <script src="script.js?v=7" defer></script>
 </body>
 </html>

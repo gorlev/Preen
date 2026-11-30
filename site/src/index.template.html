@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="{{lang}}" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{head.02}}</title>
+  <meta name="description" content="{{head.03}}">
+  <meta name="theme-color" content="#0a0d0c">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Preen">
+  <meta property="og:title" content="{{head.04}}">
+  <meta property="og:description" content="{{head.05}}">
+  <meta property="og:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
+  <meta property="og:url" content="{{url}}">
+  <meta property="og:locale" content="{{locale}}">
+  <link rel="canonical" href="{{url}}">
+{{alternates}}
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{head.06}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{head.07}}">
+  <meta name="twitter:description" content="{{head.08}}">
+  <meta name="twitter:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="{{base}}assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="{{base}}assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="{{base}}styles.css?v=7">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{head.09}}</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="{{header.01}}">
+        <img src="{{base}}assets/icon-256.png" width="28" height="28" alt="">
+        <span>{{header.02}}</span>
+      </a>
+      <nav aria-label="{{header.03}}">
+        <ul class="nav-links">
+          <li>{{header.05}}</li>
+          <li>{{header.07}}</li>
+          <li>{{header.09}}</li>
+          <li>{{header.11}}</li>
+          <li>{{header.13}}</li>
+        </ul>
+      </nav>
+      {{langpicker}}
+      <a class="header-cta" href="https://github.com/gorlev/Preen/releases/latest" data-download>{{header.14}}</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <img class="hero-icon" src="{{base}}assets/icon-256.png" srcset="{{base}}assets/icon-256.png 1x, {{base}}assets/icon-512.png 2x"
+             width="88" height="88" alt="">
+        <button type="button" class="announce" data-whats-new>
+          <span class="announce-tag">{{hero.01}}</span>
+          <span class="announce-text">{{hero.02}}</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h1 id="hero-title" class="hero-title">{{hero.05}}</h1>
+        <p class="hero-sub">{{hero.07}}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{hero.08}}
+          </a>
+          <button type="button" class="btn btn-secondary" data-whats-new>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9Z M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            {{hero.09}}
+          </button>
+        </div>
+        <p class="fine-print" data-download-meta>{{hero.11}}</p>
+        <div class="hero-visual">
+          <img class="hero-shot"
+               src="{{shots}}shot-sources-dark.webp"
+               srcset="{{shots}}shot-sources-dark-960.webp 960w, {{shots}}shot-sources-dark.webp 1600w"
+               sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+               width="1600" height="964"
+               fetchpriority="high"
+               alt="{{hero.12}}">
+        </div>
+      </div>
+    </section>
+
+    <!-- Two ways to sign -->
+    <section id="signing" class="section" aria-labelledby="signing-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{signing.02}}</p>
+          <h2 id="signing-title">{{signing.04}}</h2>
+          <p class="section-sub">{{signing.06}}</p>
+        </header>
+
+        <div class="ways">
+          <article class="way way-appleid reveal">
+            <div class="way-top">
+              <h3>{{signing.08}}</h3>
+              <p class="way-for">{{signing.10}}</p>
+            </div>
+
+            <div class="lifetime" role="img" aria-label="{{signing.11}}">
+              <ol class="week" aria-hidden="true">
+                <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li class="week-end">7</li>
+              </ol>
+              <svg class="renew-arc" aria-hidden="true" viewBox="0 0 300 40" preserveAspectRatio="none">
+                <path d="M262 6 C 262 30, 238 34, 150 34 C 62 34, 38 30, 38 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <p class="lifetime-caption" aria-hidden="true">{{signing.13}}</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>{{signing.15}}</dt><dd>{{signing.17}}</dd></div>
+              <div><dt>{{signing.19}}</dt><dd>{{signing.21}}</dd></div>
+              <div><dt>{{signing.23}}</dt><dd>{{signing.25}}</dd></div>
+              <div><dt>{{signing.27}}</dt><dd>{{signing.29}}</dd></div>
+            </dl>
+          </article>
+
+          <article class="way way-cert reveal">
+            <div class="way-top">
+              <h3>{{signing.31}}</h3>
+              <p class="way-for">{{signing.33}}</p>
+            </div>
+
+            <div class="lifetime lifetime-cert" role="img" aria-label="{{signing.34}}">
+              <div class="profile-bar" aria-hidden="true">
+                <span class="file">{{signing.35}}</span>
+                <span class="plus">+</span>
+                <span class="file">{{signing.36}}</span>
+              </div>
+              <p class="lifetime-caption" aria-hidden="true">{{signing.38}}</p>
+            </div>
+
+            <dl class="way-facts">
+              <div><dt>{{signing.40}}</dt><dd>{{signing.46}}</dd></div>
+              <div><dt>{{signing.48}}</dt><dd>{{signing.50}}</dd></div>
+              <div><dt>{{signing.52}}</dt><dd>{{signing.54}}</dd></div>
+              <div><dt>{{signing.56}}</dt><dd>{{signing.58}}</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{features.02}}</p>
+          <h2 id="features-title">{{features.04}}</h2>
+          <p class="section-sub">{{features.06}}</p>
+        </header>
+
+        <ul class="features reveal">
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M4.5 18.5v6a2 2 0 0 0 2 2h19a2 2 0 0 0 2-2v-6M4.5 18.5l3.2-7.4a2 2 0 0 1 1.84-1.2H11M27.5 18.5l-3.2-7.4a2 2 0 0 0-1.84-1.2H21M4.5 18.5h6.2l1.6 3h7.4l1.6-3h6.2M16 3.5v12m0 0-4-4m4 4 4-4"/></svg>
+            <h3>{{features.08}}</h3>
+            <p>{{features.12}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="7.5" width="9" height="17" rx="2.2"/><path d="M7 21h2"/><rect x="15.5" y="7.5" width="13" height="10" rx="1.6"/><path d="M19 22.5h6M22 17.5v5"/></svg>
+            <h3>{{features.14}}</h3>
+            <p>{{features.16}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M13 5.5H8a2.5 2.5 0 0 0-2.5 2.5v16A2.5 2.5 0 0 0 8 26.5h16a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="M19 5.5h7.5V13M26.5 5.5 15 17"/></svg>
+            <h3>{{features.18}}</h3>
+            <p>{{features.21}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M5 9h12M23 9h4M5 16h4M15 16h12M5 23h14M25 23h2"/><circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>
+            <h3>{{features.23}}</h3>
+            <p>{{features.33}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M25.5 13A10 10 0 0 0 7.2 10.2M6.5 19a10 10 0 0 0 18.3 2.8"/><path d="M6.6 4.8v5.6h5.6M25.4 27.2v-5.6h-5.6"/></svg>
+            <h3>{{features.35}}</h3>
+            <p>{{features.37}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M9 21.5V14a7 7 0 0 1 14 0v7.5l2.5 3h-19Z"/><path d="M13.5 27.5a2.6 2.6 0 0 0 5 0"/><circle cx="23.5" cy="7.5" r="2.5"/></svg>
+            <h3>{{features.39}}</h3>
+            <p>{{features.41}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="8.5" y="3.5" width="15" height="25" rx="3"/><rect x="11.5" y="8" width="3.5" height="3.5" rx=".8"/><rect x="17" y="8" width="3.5" height="3.5" rx=".8"/><rect x="11.5" y="14" width="3.5" height="3.5" rx=".8"/><path d="M17 15.75h3.5"/></svg>
+            <h3>{{features.43}}</h3>
+            <p>{{features.45}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="12.5" width="25" height="14" rx="2"/><path d="M11 29.5h10M11.5 7.2a6.4 6.4 0 0 1 9 0M14 9.8a2.8 2.8 0 0 1 4 0"/></svg>
+            <h3>{{features.47}}</h3>
+            <p>{{features.49}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="5.5" width="25" height="21" rx="2.5"/><path d="M3.5 10.5h25M8 15h9M8 18.5h13M8 22h6"/></svg>
+            <h3>{{features.51}}</h3>
+            <p>{{features.53}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="4.5" width="11" height="11" rx="2.5"/><rect x="17.5" y="4.5" width="11" height="11" rx="2.5"/><rect x="3.5" y="18.5" width="25" height="9" rx="2.5"/><path d="M7.5 23h9"/></svg>
+            <h3>{{features.55}}</h3>
+            <p>{{features.57}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="5.5" y="13.5" width="21" height="14" rx="2.5"/><path d="M10.5 13.5V10a5.5 5.5 0 0 1 11 0v3.5"/><path d="M16 18.5v4"/></svg>
+            <h3>{{features.59}}</h3>
+            <p>{{features.61}}</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="7.5" width="19" height="13.5" rx="1.8"/><path d="M3.5 24h25l-.9 1.8a1.5 1.5 0 0 1-1.34.83H5.74a1.5 1.5 0 0 1-1.34-.83Z"/></svg>
+            <h3>{{features.63}}</h3>
+            <p>{{features.65}}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section id="screenshots" class="section" aria-labelledby="shots-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{screenshots.02}}</p>
+          <h2 id="shots-title">{{screenshots.04}}</h2>
+          <p class="section-sub">{{screenshots.06}}</p>
+        </header>
+
+        <div class="showcase reveal">
+          <div class="segmented" role="tablist" aria-label="{{screenshots.07}}">
+            <button type="button" role="tab" id="tab-sources" aria-controls="shot-sources" aria-selected="true">{{screenshots.08}}</button>
+            <button type="button" role="tab" id="tab-library" aria-controls="shot-library" aria-selected="false" tabindex="-1">{{screenshots.09}}</button>
+            <button type="button" role="tab" id="tab-devices" aria-controls="shot-devices" aria-selected="false" tabindex="-1">{{screenshots.10}}</button>
+            <button type="button" role="tab" id="tab-signing" aria-controls="shot-signing" aria-selected="false" tabindex="-1">{{screenshots.11}}</button>
+          </div>
+
+          <div class="shots">
+            <figure class="shot" id="shot-sources" role="tabpanel" aria-labelledby="tab-sources">
+              <img src="{{shots}}shot-sources.webp"
+                   srcset="{{shots}}shot-sources-960.webp 960w, {{shots}}shot-sources.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="{{screenshots.12}}">
+              <figcaption>{{screenshots.14}}</figcaption>
+            </figure>
+            <figure class="shot" id="shot-library" role="tabpanel" aria-labelledby="tab-library">
+              <img src="{{shots}}shot-library.webp"
+                   srcset="{{shots}}shot-library-960.webp 960w, {{shots}}shot-library.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="{{screenshots.15}}">
+              <figcaption>{{screenshots.17}}</figcaption>
+            </figure>
+            <figure class="shot" id="shot-devices" role="tabpanel" aria-labelledby="tab-devices">
+              <img src="{{shots}}shot-devices.webp"
+                   srcset="{{shots}}shot-devices-960.webp 960w, {{shots}}shot-devices.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="{{screenshots.18}}">
+              <figcaption>{{screenshots.20}}</figcaption>
+            </figure>
+            <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
+              <img src="{{shots}}shot-signing.webp"
+                   srcset="{{shots}}shot-signing-960.webp 960w, {{shots}}shot-signing.webp 1600w"
+                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
+                   width="1600" height="964" loading="lazy" decoding="async"
+                   alt="{{screenshots.21}}">
+              <figcaption>{{screenshots.23}}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{how.02}}</p>
+          <h2 id="how-title">{{how.04}}</h2>
+          <p class="section-sub">{{how.06}}</p>
+        </header>
+
+        <ol class="steps reveal">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>{{how.08}}</h3>
+            <p>{{how.15}}</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>{{how.17}}</h3>
+            <p>{{how.23}}</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>{{how.25}}</h3>
+            <p>{{how.30}}</p>
+          </li>
+        </ol>
+        <p class="steps-note reveal">{{how.34}}</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy" class="section" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{privacy.02}}</p>
+          <h2 id="privacy-title">{{privacy.04}}</h2>
+          <p class="section-sub">{{privacy.06}}</p>
+        </header>
+
+        <ul class="privacy reveal">
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="6.5" y="14.5" width="19" height="13" rx="2.5"/><path d="M10.5 14.5v-4a5.5 5.5 0 0 1 11 0v4M16 19.5v3"/></svg>
+            <h3>{{privacy.08}}</h3>
+            <p>{{privacy.10}}</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5"/><path d="M4.5 16h23M16 4.5c3.2 3.2 4.6 7 4.6 11.5S19.2 24.3 16 27.5M16 4.5c-3.2 3.2-4.6 7-4.6 11.5s1.4 8.3 4.6 11.5"/></svg>
+            <h3>{{privacy.12}}</h3>
+            <p>{{privacy.14}}</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M8.5 3.5h10l6 6v17a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2Z"/><path d="M18.5 3.5v6h6"/><circle cx="16" cy="18" r="3.5"/><path d="M13.8 20.8 12.5 25l3.5-1.5 3.5 1.5-1.3-4.2"/></svg>
+            <h3>{{privacy.16}}</h3>
+            <p>{{privacy.18}}</p>
+          </li>
+          <li>
+            <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3.5 16S8 7.5 16 7.5 28.5 16 28.5 16 24 24.5 16 24.5 3.5 16 3.5 16Z"/><circle cx="16" cy="16" r="4"/><path d="M5.5 26.5l21-21"/></svg>
+            <h3>{{privacy.20}}</h3>
+            <p>{{privacy.22}}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{faq.02}}</p>
+          <h2 id="faq-title">{{faq.04}}</h2>
+        </header>
+
+        <div class="faq reveal">
+          <details>
+            <summary>{{faq.06}}</summary>
+            <div class="answer"><p>{{faq.08}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.10}}</summary>
+            <div class="answer"><p>{{faq.16}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.18}}</summary>
+            <div class="answer"><p>{{faq.20}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.22}}</summary>
+            <div class="answer"><p>{{faq.24}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.26}}</summary>
+            <div class="answer"><p>{{faq.33}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.35}}</summary>
+            <div class="answer"><p>{{faq.39}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.41}}</summary>
+            <div class="answer"><p>{{faq.43}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.45}}</summary>
+            <div class="answer"><p>{{faq.50}}</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing call to action -->
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap reveal">
+        <img src="{{base}}assets/icon-256.png" srcset="{{base}}assets/icon-256.png 1x, {{base}}assets/icon-512.png 2x" width="88" height="88" alt="" loading="lazy">
+        <h2 id="closing-title">{{closing.02}}</h2>
+        <p class="section-sub">{{closing.04}}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gorlev/Preen/releases/latest" data-download>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{closing.05}}
+          </a>
+          <button type="button" class="btn btn-secondary" data-whats-new>{{closing.06}}</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="{{base}}assets/icon-256.png" width="24" height="24" alt="" loading="lazy">
+        <span>{{footer.01}}</span>
+      </div>
+      <ul class="footer-links">
+        <li>{{footer.03}}</li>
+        <li>{{footer.05}}</li>
+        <li>{{footer.07}}</li>
+        <li>{{footer.09}}</li>
+      </ul>
+      <nav class="footer-langs" aria-label="{{lang.label}}">{{langlinks}}</nav>
+      <p class="legal">{{footer.11}}</p>
+      <p class="legal">{{footer.13}}</p>
+    </div>
+  </footer>
+
+  <dialog class="whats-new" id="whats-new" aria-labelledby="whats-new-title">
+    <div class="wn-card">
+      <header class="wn-head">
+        <img src="{{base}}assets/icon-256.png" width="52" height="52" alt="">
+        <div>
+          <p class="wn-eyebrow">{{whatsnew.02}}</p>
+          <h2 id="whats-new-title" data-wn-title>{{whatsnew.04}}</h2>
+          <p class="wn-date" data-wn-date></p>
+        </div>
+        <button type="button" class="wn-close" data-wn-close aria-label="{{whatsnew.05}}">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="wn-body" data-wn-body tabindex="0">
+        <p class="wn-status">{{whatsnew.07}}</p>
+      </div>
+      <footer class="wn-foot">
+        <a class="wn-link" href="https://github.com/gorlev/Preen/releases" data-wn-releases>{{whatsnew.08}}</a>
+        <a class="btn btn-primary btn-small" href="https://github.com/gorlev/Preen/releases/latest" data-download>{{whatsnew.09}}</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast" id="download-toast" role="status" aria-live="polite" hidden>
+    <img src="{{base}}assets/icon-256.png" width="40" height="40" alt="">
+    <div>
+      <p class="toast-title">{{toast.02}}</p>
+      <p class="toast-text">{{toast.06}}</p>
+    </div>
+    <button type="button" class="wn-close" data-toast-close aria-label="{{toast.07}}">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <script id="i18n" type="application/json">{{i18njson}}</script>
+  <script src="{{base}}script.js?v=7" defer></script>
+</body>
+</html>

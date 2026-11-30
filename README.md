@@ -169,9 +169,10 @@ Preen/
   Views/       SwiftUI views: one file per page, sheets, Settings, Signing Guide
   Services/    Sources, downloads, signing, auto-refresh, Apple ID, device access
   Models/      Plain data types
+  Resources/   App icon (Icon Composer), localizations, Info.plist
   Vendor/      zsign (code signing) and preen-idevice (Rust: devices and Apple ID)
 docs/          Design notes, development and release guides, screenshots
-scripts/       Disk image and icon scripts
+scripts/       Disk image script
 ```
 
 ## Contributing

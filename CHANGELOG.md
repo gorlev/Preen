@@ -32,6 +32,8 @@ version is 0, minor versions may include breaking changes.
 - A redesigned three-column window with menu commands and keyboard shortcuts, context
   menus, drag and drop of `.ipa` files, and a separate Signing Guide window.
 - File > Show Downloads Folder.
+- A new app icon made with Icon Composer: an app landing on a phone, with the system's
+  light, dark, clear and tinted looks on macOS 26 and later.
 
 ### Changed
 - Downloads are added to the Library as soon as they finish and are reused for later

@@ -1,0 +1,7 @@
+/* Local network privacy */
+"NSLocalNetworkUsageDescription" = "Preen utilise votre réseau local pour détecter et associer des appareils Apple TV.";
+
+/* Backup file type */
+"Preen Yedeği" = "Sauvegarde Preen";
+/* .ipa document type */
+"iOS Uygulama Arşivi" = "Archive d’app iOS";

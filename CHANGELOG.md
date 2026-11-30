@@ -56,6 +56,10 @@ version is 0, minor versions may include breaking changes.
   built app), both run in CI.
 
 ### Fixed
+- A paired Apple TV that is switched off or away from the network now shows as offline
+  instead of connected. Preen looks for paired Apple TVs on the network in the background.
+- App icons, source artwork and screenshots are kept in memory and on disk, so pages seen
+  before show their pictures at once instead of downloading them again.
 - Screenshot mode no longer overwrites the default signing certificate setting.
 - Release builds no longer contain a home folder path in the diagnostics code.
 

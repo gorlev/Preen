@@ -9,9 +9,9 @@ use std::ffi::{CStr, CString};
 use std::net::{IpAddr, SocketAddr, SocketAddrV6};
 use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, Once, OnceLock};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use idevice::{
     afc::{opcode::AfcFopenMode, AfcClient},
@@ -43,6 +43,12 @@ const PAIRING_TIMEOUT: Duration = Duration::from_secs(120);
 const LINK_TIMEOUT: Duration = Duration::from_secs(30);
 const INFO_TIMEOUT: Duration = Duration::from_secs(5);
 const LIST_APPS_TIMEOUT: Duration = Duration::from_secs(30);
+/// How often paired Apple TVs are looked for on the network.
+const PRESENCE_INTERVAL: Duration = Duration::from_secs(8);
+/// A paired Apple TV counts as connected while it answered a look-up this
+/// recently. Long enough that one missed Bonjour answer does not make it
+/// flicker offline, short enough that a switched-off TV shows as offline soon.
+const PRESENCE_GRACE: Duration = Duration::from_secs(25);
 
 #[derive(Clone)]
 struct RemoteDevice {
@@ -92,6 +98,89 @@ fn pairing_session() -> &'static Mutex<PairingSession> {
 
 fn remote_devices() -> &'static Mutex<HashMap<String, RemoteDevice>> {
     REMOTE_DEVICES.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// When each paired Apple TV (by UDID) last answered on the network.
+static PRESENCE: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+static PRESENCE_MONITOR: Once = Once::new();
+
+fn presence() -> &'static Mutex<HashMap<String, Instant>> {
+    PRESENCE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Paired Apple TVs are kept as pairing records, so they would always look
+/// connected. A background thread looks for them on the network instead, so
+/// listing devices stays fast and never waits on Bonjour.
+fn start_presence_monitor() {
+    PRESENCE_MONITOR.call_once(|| {
+        let _ = thread::Builder::new()
+            .name("preen-appletv-presence".into())
+            .spawn(|| loop {
+                let keys = remote_devices()
+                    .lock()
+                    .map(|devices| {
+                        devices
+                            .values()
+                            .filter_map(|d| d.pairing_file.alt_irk.clone().map(|k| (d.udid.clone(), k)))
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                if !keys.is_empty() {
+                    if let Ok(found) = scan_remote_presence(&keys) {
+                        let now = Instant::now();
+                        if let Ok(mut seen) = presence().lock() {
+                            for udid in found {
+                                seen.insert(udid, now);
+                            }
+                        }
+                    }
+                }
+                thread::sleep(PRESENCE_INTERVAL);
+            });
+    });
+}
+
+/// One Bonjour look-up: the UDIDs of the paired Apple TVs that answered.
+/// A fresh daemon each time, so only live answers count, not cached ones.
+fn scan_remote_presence(keys: &[(String, Vec<u8>)]) -> Result<Vec<String>, String> {
+    let daemon = ServiceDaemon::new().map_err(estr)?;
+    let receiver = daemon.browse(REMOTE_PAIRING_SERVICE).map_err(estr)?;
+    let deadline = Instant::now() + DISCOVERY_TIMEOUT;
+    let mut found: Vec<String> = Vec::new();
+    while found.len() < keys.len() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match receiver.recv_timeout(left) {
+            Ok(ServiceEvent::ServiceResolved(service)) => {
+                let identifier = service.get_property_val_str("identifier");
+                let auth_tag = service.get_property_val_str("authTag");
+                if let (Some(identifier), Some(auth_tag)) = (identifier, auth_tag) {
+                    for (udid, irk) in keys {
+                        if !found.contains(udid)
+                            && PeerDevice::validate_auth_tag(irk, identifier, auth_tag)
+                        {
+                            found.push(udid.clone());
+                        }
+                    }
+                }
+            }
+            Ok(_) => {}
+            Err(_) => break,
+        }
+    }
+    let _ = daemon.stop_browse(REMOTE_PAIRING_SERVICE);
+    let _ = daemon.shutdown();
+    Ok(found)
+}
+
+fn is_present(udid: &str) -> bool {
+    presence()
+        .lock()
+        .ok()
+        .and_then(|seen| seen.get(udid).map(|at| at.elapsed() < PRESENCE_GRACE))
+        .unwrap_or(false)
 }
 
 fn runtime() -> tokio::runtime::Runtime {
@@ -992,7 +1081,7 @@ async fn list_devices() -> Result<String, String> {
                 .await
                 .unwrap_or((None, None, None));
         items.push(format!(
-            "{{\"udid\":{},\"connection\":{},\"name\":{},\"productType\":{},\"productVersion\":{}}}",
+            "{{\"udid\":{},\"connection\":{},\"connected\":true,\"name\":{},\"productType\":{},\"productVersion\":{}}}",
             json_str(&dev.udid),
             json_str(connection),
             json_str(&name.unwrap_or_else(|| dev.udid.clone())),
@@ -1006,10 +1095,14 @@ async fn list_devices() -> Result<String, String> {
         .values()
         .cloned()
         .collect::<Vec<_>>();
+    if !remote.is_empty() {
+        start_presence_monitor();
+    }
     for device in remote {
         items.push(format!(
-            "{{\"udid\":{},\"connection\":\"network\",\"name\":{},\"productType\":{},\"productVersion\":{}}}",
+            "{{\"udid\":{},\"connection\":\"network\",\"connected\":{},\"name\":{},\"productType\":{},\"productVersion\":{}}}",
             json_str(&device.udid),
+            is_present(&device.udid),
             json_str(&device.name),
             json_str(&device.model),
             json_str(&device.product_version),

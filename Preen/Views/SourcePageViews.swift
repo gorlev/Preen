@@ -45,7 +45,7 @@ private struct ScreenshotImage: View {
     let height: CGFloat
 
     var body: some View {
-        AsyncImage(url: shot.url) { phase in
+        CachedAsyncImage(url: shot.url) { phase in
             switch phase {
             case .success(let image):
                 image.resizable().aspectRatio(contentMode: .fit)
@@ -92,7 +92,7 @@ private struct ScreenshotViewer: View {
     var body: some View {
         VStack(spacing: 12) {
             ZStack {
-                AsyncImage(url: screenshots[index].url) { phase in
+                CachedAsyncImage(url: screenshots[index].url) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().aspectRatio(contentMode: .fit)
@@ -280,7 +280,7 @@ private struct SourceHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let headerURL = source.headerURL {
-                AsyncImage(url: headerURL) { phase in
+                CachedAsyncImage(url: headerURL) { phase in
                     if case .success(let image) = phase {
                         image.resizable().aspectRatio(contentMode: .fill)
                             .frame(maxWidth: .infinity)

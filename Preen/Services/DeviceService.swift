@@ -51,6 +51,9 @@ enum DeviceService {
     private struct DeviceDTO: Decodable {
         var udid: String
         var connection: String
+        /// False for a paired Apple TV that did not answer on the network
+        /// lately. Missing in older payloads, which only listed live devices.
+        var connected: Bool?
         var name: String
         var productType: String
         var productVersion: String
@@ -267,7 +270,7 @@ enum DeviceService {
             udid: dto.udid,
             connection: dto.connection == "usb" ? .usb : .wireless,
             isPaired: true,
-            isConnected: true
+            isConnected: dto.connected ?? true
         )
     }
 

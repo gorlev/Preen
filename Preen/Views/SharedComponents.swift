@@ -33,7 +33,7 @@ struct RemoteIcon: View {
 
     var body: some View {
         if let url {
-            AsyncImage(url: url) { phase in
+            CachedAsyncImage(url: url) { phase in
                 if case .success(let image) = phase {
                     image.resizable().scaledToFill()
                         .frame(width: size, height: size)

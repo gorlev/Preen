@@ -54,20 +54,27 @@
   libraries are pointed at an injected copy automatically.
 
 **Apps and sources**
-- Browse AltStore-compatible sources, or drag any `.ipa` onto the window.
+- Browse AltStore-compatible sources with their news, featured apps, screenshots and the
+  permissions each app declares.
+- Open any `.ipa` from Finder (Open With, the Dock icon or Services > Install with Preen),
+  or drag it onto the window.
 - Preen reads each app's platform (iOS or tvOS) from the IPA before downloading it and
   only offers matching devices and certificates.
 - Downloads are kept in the Library, so reinstalling never downloads the same file twice.
+- **Update notifications** when a source publishes a newer version of a Library app.
 
 **Devices**
 - iPhone and iPad over USB or Wi-Fi; Apple TV over the network with native pairing
   (no Apple Configurator needed).
+- See and remove the apps installed on a device, with Preen's installs marked and the
+  free account's 3-app limit shown.
 - A live **device log** window with filtering and saving.
 
 **Staying signed**
 - **Automatic refresh** renews installs before their signature expires — fully automatic
   with an Apple ID, and with a newer certificate or profile otherwise.
 - A menu bar extra keeps Preen running in the background; it can open at login.
+- A desktop **widget** shows the next refreshes and available updates.
 - Jobs run one after another in a queue you can stop at any time.
 
 **A real Mac app**
@@ -75,6 +82,8 @@
   English and Turkish.
 - **Shortcuts** actions to install an IPA, check for updates, refresh expiring apps and
   list your Library.
+- Updates itself (Sparkle, with signed updates), **encrypted backup and restore** of your
+  sources, certificates and settings, and a privacy-safe diagnostics report for bug reports.
 
 ## Two ways to sign
 

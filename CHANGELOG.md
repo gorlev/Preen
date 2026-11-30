@@ -8,6 +8,8 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Added
 - **German, Spanish and French** translations, with a language picker in Settings > General
   that lists each language in its own name.
@@ -15,10 +17,11 @@ version is 0, minor versions may include breaking changes.
   Library app with the version in the source it came from, and sends one notification per
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
+  View > Check for App Updates (⇧⌘U) checks right away; checks and notifications can be
+  turned off in Settings.
 - Help > Export Diagnostics…: saves a privacy-safe text report (versions, settings, device
   and install summary, recent messages) for bug reports. It holds no Apple ID, names,
   team ids, full UDIDs or tokens.
-- View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
 - **Richer source pages:** a source shows its icon, subtitle, description and website,
   its featured apps and its latest news. App pages gain a scrolling screenshot strip with
   a larger viewer (arrow keys to browse, Escape to close), the app subtitle, the category
@@ -39,7 +42,6 @@ version is 0, minor versions may include breaking changes.
   `open -a Preen app.ipa` and Finder's Services > "Install with Preen" import the files
   into the Library and open the install sheet. Preen registers as an alternate app for
   .ipa files, so it never becomes their default app on its own.
-- View > Check for App Updates (⇧⌘U) and settings to turn checks and notifications off.
 - **Preen updates itself:** Preen > Check for Preen Updates… and a daily background check
   (Sparkle) that can be turned off in Settings > General. Updates are verified with an
   EdDSA signature before they are installed.
@@ -123,6 +125,7 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.2.0...HEAD
+[Unreleased]: ../../compare/v0.3.0...HEAD
+[0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0

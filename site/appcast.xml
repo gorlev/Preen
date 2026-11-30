@@ -6,5 +6,74 @@
     <description>Updates for Preen.</description>
     <language>en</language>
     <!-- Releases, newest first. Entries are added by scripts/release-appcast.sh; see docs/RELEASING.md. -->
+    <item>
+      <title>Preen 0.3.0</title>
+      <pubDate>Mon, 30 Nov 2026 15:12:18 +0000</pubDate>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:fullReleaseNotesLink>https://github.com/gorlev/Preen/releases/tag/v0.3.0</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[
+### Added
+- **German, Spanish and French** translations, with a language picker in Settings > General
+  that lists each language in its own name.
+- **Update notifications:** Preen reloads your sources every few hours, compares each
+  Library app with the version in the source it came from, and sends one notification per
+  new version. Updates show in the Library, the sidebar and the menu bar extra, and
+  **Update…** opens the install sheet with the last device and signing method selected.
+  View > Check for App Updates (⇧⌘U) checks right away; checks and notifications can be
+  turned off in Settings.
+- Help > Export Diagnostics…: saves a privacy-safe text report (versions, settings, device
+  and install summary, recent messages) for bug reports. It holds no Apple ID, names,
+  team ids, full UDIDs or tokens.
+- **Richer source pages:** a source shows its icon, subtitle, description and website,
+  its featured apps and its latest news. App pages gain a scrolling screenshot strip with
+  a larger viewer (arrow keys to browse, Escape to close), the app subtitle, the category
+  and the permissions the app declares. Missing or unusual fields in a source are ignored.
+- **Shortcuts actions:** Install IPA (with an optional device and signing method, and an
+  option to wait until the install finishes), Check for App Updates, Refresh Expiring Apps
+  and Library Apps, plus ready-made shortcuts with Siri phrases in Turkish and English.
+- **Backup and restore:** File > Back Up… saves sources, settings, imported certificates
+  (with their passwords), install records and the Library, optionally with the downloaded
+  IPA files, to one `.preenbackup` file encrypted with a password you choose (AES-GCM, key
+  from PBKDF2). File > Restore Backup… shows what the file holds and merges the parts you
+  pick without duplicating anything. Also in Settings > Backup.
+- **Apps on a device:** the device page lists the apps installed on a connected iPhone,
+  iPad or Apple TV, with Preen's installs marked and listed first, then apps sideloaded by
+  other tools (App Store apps on request). Apps can be removed from there, and with a free
+  Apple ID the page shows how many of the device's 3 free-account apps are in use.
+- **Open .ipa files from Finder:** "Open With > Preen", dropping files on the Dock icon,
+  `open -a Preen app.ipa` and Finder's Services > "Install with Preen" import the files
+  into the Library and open the install sheet. Preen registers as an alternate app for
+  .ipa files, so it never becomes their default app on its own.
+- **Preen updates itself:** Preen > Check for Preen Updates… and a daily background check
+  (Sparkle) that can be turned off in Settings > General. Updates are verified with an
+  EdDSA signature before they are installed.
+- **Widget** for the desktop and Notification Center (small and medium): the installs that
+  expire next and the number of available updates. Clicking it opens the Library.
+- **Accessibility:** VoiceOver reads each list row (apps, devices, device apps,
+  certificates, widget rows) as one item, sidebar counts say what they count, progress
+  indicators and icon-only buttons have names, and headings are marked. Escape closes
+  every sheet, Delete removes the selected source (with Undo), and Window > Show Activity
+  opens the downloads popover. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+- **Tests:** unit tests (source parsing, update matching, platform detection, diagnostics
+  redaction, the backup format and its merge rules, device apps, links, signing options)
+  and `scripts/check.sh` (localization files, format specifiers, build machine paths in a
+  built app), both run in CI.
+
+### Fixed
+- The app now includes the licenses of the software it is built with (Sparkle, OpenSSL,
+  zsign, zlib, MiniZip and the Rust crates), as their licenses require: Help >
+  Third-Party Licenses and Settings > About.
+- A paired Apple TV that is switched off or away from the network now shows as offline
+  instead of connected. Preen looks for paired Apple TVs on the network in the background.
+- App icons, source artwork and screenshots are kept in memory and on disk, so pages seen
+  before show their pictures at once instead of downloading them again.
+- Screenshot mode no longer overwrites the default signing certificate setting.
+- Release builds no longer contain a home folder path in the diagnostics code.
+]]></description>
+      <enclosure url="https://github.com/gorlev/Preen/releases/download/v0.3.0/Preen-0.3.0.dmg" type="application/octet-stream" sparkle:edSignature="dMJTSzZhVcBV/ZiiLwTU5d0tRL7x4CTDH5yvr1UuNPukC4tCVXrZuVfn4xjiEKlzeMxJDb3MARZXN+lK9oO2CQ==" length="9022303"/>
+    </item>
   </channel>
 </rss>

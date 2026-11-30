@@ -874,8 +874,10 @@ struct MembershipRecord {
 }
 
 /// Lists teams with their memberships (isideload's own team type drops
-/// them). A free team's membership is the "Xcode Free Provisioning Program";
-/// paid teams always carry a program membership, so none at all means free.
+/// them). A free team has no program membership or only the "Xcode Free
+/// Provisioning Program". Paid teams carry their program membership and can
+/// carry that free one as well, so "any membership mentions free" is not
+/// enough; company and in-house teams are always paid.
 async fn list_teams(developer: &mut DeveloperSession) -> Result<Vec<TeamInfo>, Report> {
     let records: Vec<TeamRecord> = developer
         .send_dev_request(
@@ -889,13 +891,7 @@ async fn list_teams(developer: &mut DeveloperSession) -> Result<Vec<TeamInfo>, R
 }
 
 fn team_info(record: TeamRecord) -> TeamInfo {
-    let is_free = record.memberships.is_empty()
-        || record.memberships.iter().any(|membership| {
-            membership
-                .name
-                .as_deref()
-                .is_some_and(|name| name.to_lowercase().contains("free"))
-        });
+    let is_free = is_free_team(record.r#type.as_deref(), &record.memberships);
     TeamInfo {
         name: record
             .name
@@ -905,6 +901,25 @@ fn team_info(record: TeamRecord) -> TeamInfo {
         is_free,
         team_type: record.r#type,
         status: record.status,
+    }
+}
+
+fn is_free_team(team_type: Option<&str>, memberships: &[MembershipRecord]) -> bool {
+    let organization = team_type.is_some_and(|kind| {
+        let kind = kind.to_lowercase();
+        kind.contains("company") || kind.contains("organization") || kind.contains("in-house")
+    });
+    if organization {
+        return false;
+    }
+    match memberships {
+        // No program membership at all is how a free account can look too.
+        [] => true,
+        [only] => only
+            .name
+            .as_deref()
+            .is_some_and(|name| name.to_lowercase().contains("free")),
+        _ => false,
     }
 }
 
@@ -1447,6 +1462,23 @@ fn take(ptr: *mut c_char) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn membership(name: &str) -> MembershipRecord {
+        MembershipRecord { name: Some(name.to_string()) }
+    }
+
+    #[test]
+    fn only_a_lone_free_membership_makes_a_free_team() {
+        let free = [membership("Xcode Free Provisioning Program")];
+        assert!(is_free_team(Some("Individual"), &free));
+        let paid = [membership("Apple Developer Program")];
+        assert!(!is_free_team(Some("Individual"), &paid));
+        // A paid account that also lists the free program is still paid.
+        let both = [membership("Apple Developer Program"), membership("Xcode Free Provisioning Program")];
+        assert!(!is_free_team(Some("Individual"), &both));
+        assert!(!is_free_team(Some("Company/Organization"), &free));
+        assert!(is_free_team(Some("Individual"), &[]));
+    }
     use std::ffi::CString;
 
     fn parse(ptr: *mut c_char) -> Value {

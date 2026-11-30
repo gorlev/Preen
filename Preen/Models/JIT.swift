@@ -11,7 +11,7 @@ enum JITStage: String, Decodable, Sendable {
         case .mounting: return String(localized: "Geliştirici disk görüntüsü bağlanıyor…")
         case .launching: return String(localized: "Uygulama açılıyor…")
         case .attaching: return String(localized: "Hata ayıklayıcı bağlanıyor…")
-        case .waiting: return String(localized: "Uygulamanın JIT isteği bekleniyor…")
+        case .waiting: return String(localized: "JIT bekleniyor: uygulamada oyunu ya da sanal makineyi başlatın")
         }
     }
 }

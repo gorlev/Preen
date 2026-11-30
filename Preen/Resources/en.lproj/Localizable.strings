@@ -714,7 +714,7 @@
 "Geliştirici disk görüntüsü bağlanıyor…" = "Mounting the Developer Disk Image…";
 "Uygulama açılıyor…" = "Opening the app…";
 "Hata ayıklayıcı bağlanıyor…" = "Attaching the debugger…";
-"Uygulamanın JIT isteği bekleniyor…" = "Waiting for the app to ask for JIT…";
+"JIT bekleniyor: uygulamada oyunu ya da sanal makineyi başlatın" = "Waiting for JIT: start the game or virtual machine in the app";
 "JIT etkin" = "JIT Enabled";
 "JIT etkinleştirilemedi" = "JIT Could Not Be Enabled";
 "“%@” JIT ile açıldı." = "“%@” was opened with JIT.";

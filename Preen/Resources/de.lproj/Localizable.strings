@@ -714,7 +714,7 @@
 "Geliştirici disk görüntüsü bağlanıyor…" = "Developer Disk Image wird aktiviert …";
 "Uygulama açılıyor…" = "App wird geöffnet …";
 "Hata ayıklayıcı bağlanıyor…" = "Debugger wird verbunden …";
-"Uygulamanın JIT isteği bekleniyor…" = "Warten auf die JIT-Anfrage der App …";
+"JIT bekleniyor: uygulamada oyunu ya da sanal makineyi başlatın" = "Warten auf JIT: Starten Sie das Spiel oder die virtuelle Maschine in der App";
 "JIT etkin" = "JIT aktiviert";
 "JIT etkinleştirilemedi" = "JIT konnte nicht aktiviert werden";
 "“%@” JIT ile açıldı." = "„%@“ wurde mit JIT geöffnet.";

@@ -714,7 +714,7 @@
 "Geliştirici disk görüntüsü bağlanıyor…" = "Montage de l’image disque développeur…";
 "Uygulama açılıyor…" = "Ouverture de l’app…";
 "Hata ayıklayıcı bağlanıyor…" = "Connexion du débogueur…";
-"Uygulamanın JIT isteği bekleniyor…" = "En attente de la demande JIT de l’app…";
+"JIT bekleniyor: uygulamada oyunu ya da sanal makineyi başlatın" = "En attente du JIT : lancez le jeu ou la machine virtuelle dans l’app";
 "JIT etkin" = "JIT activé";
 "JIT etkinleştirilemedi" = "Impossible d’activer JIT";
 "“%@” JIT ile açıldı." = "« %@ » a été ouverte avec JIT.";

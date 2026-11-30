@@ -30,6 +30,10 @@ extension AppModel {
                               options: .none, autoRefresh: false)
             ]
         }
+        // Apps on the first device, so the Devices page's app list can be
+        // reviewed without a device.
+        model.deviceApps[MockData.devices[0].udid] = DeviceAppList(apps: MockData.deviceApps,
+                                                                    loadedAt: Date())
         if ProcessInfo.processInfo.environment["PREEN_SNAPSHOT_APPLEID"] == "1" {
             model.appleEmail = "user@example.com"
             model.appleTeams = [AppleTeam(id: "A1B2C3D4E5", name: "Example User (Personal Team)", isFree: true)]
@@ -153,5 +157,25 @@ enum MockData {
                udid: "00008120-001122334455667", connection: .wireless),
         Device(name: "iPad Pro", kind: .ipad, osVersion: "18.5",
                udid: "00008103-00AABBCCDDEEFF0", connection: .usb, isConnected: false)
+    ]
+
+    /// Apps on the sample iPhone: two installed by Preen (one with a
+    /// certificate, one with the sample free Apple ID), two sideloaded by
+    /// other tools and a few from the App Store.
+    static let deviceApps: [DeviceApp] = [
+        DeviceApp(bundleIdentifier: "com.example.pixelarcade", name: "Pixel Arcade", version: "1.6.2",
+                  build: "1", isSideloaded: true, teamID: "F6G7H8I9J0"),
+        DeviceApp(bundleIdentifier: "com.example.workbench.A1B2C3D4E5", name: "Workbench", version: "4.5.3",
+                  build: "45", isSideloaded: true, teamID: "A1B2C3D4E5"),
+        DeviceApp(bundleIdentifier: "com.example.retroshell.A1B2C3D4E5", name: "Retro Shell", version: "2.0",
+                  build: "12", isSideloaded: true, teamID: "A1B2C3D4E5"),
+        DeviceApp(bundleIdentifier: "org.example.terminal", name: "Terminal Kit", version: "0.9.4",
+                  build: "94", isSideloaded: true, teamID: "K9L8M7N6P5"),
+        DeviceApp(bundleIdentifier: "com.example.notesplus", name: "Notes Plus", version: "5.2",
+                  build: "520", isSideloaded: false, teamID: "Q1W2E3R4T5"),
+        DeviceApp(bundleIdentifier: "com.example.weathernow", name: "Weather Now", version: "3.1.1",
+                  build: "311", isSideloaded: false, teamID: "Y6U7I8O9P0"),
+        DeviceApp(bundleIdentifier: "com.example.podcasts", name: "Podcast Player", version: "7.0",
+                  build: "700", isSideloaded: false, teamID: "Z1X2C3V4B5")
     ]
 }

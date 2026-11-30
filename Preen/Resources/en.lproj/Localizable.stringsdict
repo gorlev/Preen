@@ -162,5 +162,38 @@
 			<string>%lld days before expiry</string>
 		</dict>
 	</dict>
+	<!-- Apps on a device -->
+	<key>%lld / %lld uygulama kullanılıyor</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$lld of %2$#@apps@ in use</string>
+		<key>apps</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld app</string>
+			<key>other</key>
+			<string>%2$lld apps</string>
+		</dict>
+	</dict>
+	<key>Tüm Uygulamaları Göster (%lld)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Show All Apps (%lld)</string>
+			<key>other</key>
+			<string>Show All Apps (%lld)</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

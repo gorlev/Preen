@@ -137,6 +137,8 @@ struct DeviceDetail: View {
             }
 
             if device.isConnected {
+                DeviceAppsSection(device: device)
+
                 Section {
                     LabeledContent("Cihaz günlüğü") {
                         Button("Günlüğü Göster") {

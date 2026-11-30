@@ -43,6 +43,13 @@ char *preen_idevice_enable_wifi(const char *udid);
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.
 char *preen_idevice_uninstall(const char *udid, const char *bundle_id);
 
+// Lists the user-installed apps on the device with udid (USB and Wi-Fi devices
+// through usbmuxd, paired Apple TVs through the RemotePairing tunnel). Returns
+// a JSON array of {bundleId,name,version,build,sideloaded,teamId|null} sorted
+// by name, or {"error":"..."}. "sideloaded" is false for App Store and
+// TestFlight installs. Free with preen_string_free.
+char *preen_idevice_installed_apps_json(const char *udid);
+
 // Starts streaming the syslog of the device with udid (USB and Wi-Fi devices
 // through usbmuxd, paired Apple TVs through the RemotePairing tunnel). Stops
 // any previous session first; one session runs at a time. Blocks until the

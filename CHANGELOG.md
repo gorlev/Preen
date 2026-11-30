@@ -14,6 +14,10 @@ version is 0, minor versions may include breaking changes.
   new version. Updates show in the Library, the sidebar and the menu bar extra, and
   **Update…** opens the install sheet with the last device and signing method selected.
 - View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+- **Apps on a device:** the device page lists the apps installed on a connected iPhone,
+  iPad or Apple TV, with Preen's installs marked and listed first, then apps sideloaded by
+  other tools (App Store apps on request). Apps can be removed from there, and with a free
+  Apple ID the page shows how many of the device's 3 free-account apps are in use.
 
 ## [0.2.0] - 2026-11-30
 

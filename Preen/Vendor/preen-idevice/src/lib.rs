@@ -42,6 +42,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(120);
 const LINK_TIMEOUT: Duration = Duration::from_secs(30);
 const INFO_TIMEOUT: Duration = Duration::from_secs(5);
+const LIST_APPS_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Clone)]
 struct RemoteDevice {
@@ -805,6 +806,174 @@ async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Returns a JSON array of the user-installed apps on the device with `udid`
+/// (USB and Wi-Fi devices through usbmuxd, paired Apple TVs through the
+/// RemotePairing tunnel): `[{"bundleId","name","version","build",
+/// "sideloaded","teamId"}]`, sorted by name, or `{"error":"..."}`.
+#[no_mangle]
+pub extern "C" fn preen_idevice_installed_apps_json(udid: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    ffi_guard(|| match runtime().block_on(installed_apps(udid)) {
+        Ok(apps) => installed_apps_json(&apps),
+        Err(e) => err_json(&e),
+    })
+}
+
+/// Attributes asked of installation_proxy. Without a list it returns every
+/// Info.plist key of every app, which is slow on a device with many apps.
+const APP_ATTRIBUTES: &[&str] = &[
+    "CFBundleIdentifier",
+    "CFBundleDisplayName",
+    "CFBundleName",
+    "CFBundleShortVersionString",
+    "CFBundleVersion",
+    "SignerIdentity",
+    "ProfileValidated",
+    "ApplicationDSID",
+    "Entitlements",
+];
+
+#[derive(Debug, PartialEq)]
+struct InstalledApp {
+    bundle_id: String,
+    name: String,
+    version: String,
+    build: String,
+    /// Installed with a provisioning profile (development, ad hoc, enterprise
+    /// or free account) rather than from the App Store or TestFlight.
+    sideloaded: bool,
+    team_id: Option<String>,
+}
+
+async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
+    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    let values = if let Some(mut device) = remote {
+        let mut link = open_remote_link(&mut device.pairing_file).await?;
+        let mut inst = link.service::<InstallationProxyClient>().await?;
+        match tokio::time::timeout(LIST_APPS_TIMEOUT, inst.browse(Some(browse_options()))).await {
+            Ok(result) => result.map_err(estr)?,
+            Err(_) => return Err("listing the apps on the device timed out".to_string()),
+        }
+    } else {
+        match tokio::time::timeout(LIST_APPS_TIMEOUT, browse_usbmuxd(&udid)).await {
+            Ok(result) => result?,
+            Err(_) => return Err("listing the apps on the device timed out".to_string()),
+        }
+    };
+    let mut apps = values
+        .iter()
+        .filter_map(|value| value.as_dictionary())
+        .filter_map(installed_app)
+        .collect::<Vec<_>>();
+    apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    Ok(apps)
+}
+
+async fn browse_usbmuxd(udid: &str) -> Result<Vec<plist::Value>, String> {
+    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
+    let dev = usbmuxd.get_device(udid).await.map_err(estr)?;
+    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
+    let mut inst = InstallationProxyClient::connect(&provider)
+        .await
+        .map_err(estr)?;
+    inst.browse(Some(browse_options())).await.map_err(estr)
+}
+
+fn browse_options() -> plist::Value {
+    let mut options = plist::Dictionary::new();
+    options.insert("ApplicationType".into(), "User".into());
+    options.insert(
+        "ReturnAttributes".into(),
+        plist::Value::Array(APP_ATTRIBUTES.iter().map(|key| (*key).into()).collect()),
+    );
+    plist::Value::Dictionary(options)
+}
+
+/// Reads one Browse entry. Whether an app was sideloaded is not reported
+/// directly, so it is inferred: a validated provisioning profile, a
+/// development or distribution signer, or `get-task-allow` mean a profile
+/// install; an App Store or TestFlight install carries the buyer's DSID and
+/// Apple's own signer. Apps with neither (for example installed by tools that
+/// skip profiles) count as sideloaded, so they are never hidden.
+fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
+    let string = |key: &str| {
+        info.get(key)
+            .and_then(|value| value.as_string())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let bundle_id = string("CFBundleIdentifier")?;
+    let name = string("CFBundleDisplayName")
+        .or_else(|| string("CFBundleName"))
+        .unwrap_or_else(|| bundle_id.clone());
+    let entitlements = info.get("Entitlements").and_then(|value| value.as_dictionary());
+    let signer = string("SignerIdentity").unwrap_or_default();
+
+    let profile_validated = info
+        .get("ProfileValidated")
+        .and_then(|value| value.as_boolean())
+        .unwrap_or(false);
+    let developer_signer = [
+        "Apple Development",
+        "iPhone Developer",
+        "Apple Distribution",
+        "iPhone Distribution",
+    ]
+    .iter()
+    .any(|prefix| signer.starts_with(prefix));
+    let debuggable = entitlements
+        .and_then(|e| e.get("get-task-allow"))
+        .and_then(|value| value.as_boolean())
+        .unwrap_or(false);
+    let store_install = info.contains_key("ApplicationDSID")
+        || signer.starts_with("Apple iPhone OS Application Signing");
+    let sideloaded = profile_validated || developer_signer || debuggable || !store_install;
+
+    let team_id = entitlements.and_then(|e| {
+        e.get("com.apple.developer.team-identifier")
+            .and_then(|value| value.as_string())
+            .map(str::to_owned)
+            .or_else(|| {
+                e.get("application-identifier")
+                    .and_then(|value| value.as_string())
+                    .and_then(|id| id.split_once('.'))
+                    .map(|(team, _)| team.to_owned())
+            })
+            .filter(|team| !team.is_empty())
+    });
+
+    Some(InstalledApp {
+        bundle_id,
+        name,
+        version: string("CFBundleShortVersionString").unwrap_or_default(),
+        build: string("CFBundleVersion").unwrap_or_default(),
+        sideloaded,
+        team_id,
+    })
+}
+
+fn installed_apps_json(apps: &[InstalledApp]) -> String {
+    let items = apps
+        .iter()
+        .map(|app| {
+            format!(
+                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"teamId\":{}}}",
+                json_str(&app.bundle_id),
+                json_str(&app.name),
+                json_str(&app.version),
+                json_str(&app.build),
+                app.sideloaded,
+                app.team_id
+                    .as_deref()
+                    .map(json_str)
+                    .unwrap_or_else(|| "null".to_string()),
+            )
+        })
+        .collect::<Vec<_>>();
+    format!("[{}]", items.join(","))
+}
+
 async fn list_devices() -> Result<String, String> {
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     let devices = usbmuxd.get_devices().await.map_err(estr)?;
@@ -965,6 +1134,57 @@ mod tests {
             remote_record_path(directory, "../../tv:living-room"),
             directory.join("______tv_living-room.preenpairing")
         );
+    }
+
+    fn app_info(entries: &[(&str, plist::Value)]) -> plist::Dictionary {
+        let mut info = plist::Dictionary::new();
+        for (key, value) in entries {
+            info.insert((*key).into(), value.clone());
+        }
+        info
+    }
+
+    #[test]
+    fn store_apps_are_not_sideloaded() {
+        let info = app_info(&[
+            ("CFBundleIdentifier", "com.example.store".into()),
+            ("CFBundleDisplayName", "Store".into()),
+            ("ApplicationDSID", plist::Value::Integer(12345.into())),
+            ("SignerIdentity", "Apple iPhone OS Application Signing".into()),
+        ]);
+        let app = installed_app(&info).unwrap();
+        assert!(!app.sideloaded);
+        assert_eq!(app.name, "Store");
+    }
+
+    #[test]
+    fn profile_installs_are_sideloaded_with_their_team() {
+        let mut entitlements = plist::Dictionary::new();
+        entitlements.insert(
+            "application-identifier".into(),
+            "A1B2C3D4E5.com.example.app.A1B2C3D4E5".into(),
+        );
+        entitlements.insert("get-task-allow".into(), true.into());
+        let info = app_info(&[
+            ("CFBundleIdentifier", "com.example.app.A1B2C3D4E5".into()),
+            ("CFBundleName", "App".into()),
+            ("CFBundleShortVersionString", "1.2".into()),
+            ("ProfileValidated", true.into()),
+            ("Entitlements", plist::Value::Dictionary(entitlements)),
+        ]);
+        let app = installed_app(&info).unwrap();
+        assert!(app.sideloaded);
+        assert_eq!(app.team_id.as_deref(), Some("A1B2C3D4E5"));
+        assert_eq!(app.version, "1.2");
+        assert_eq!(
+            installed_apps_json(&[app]),
+            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"teamId\":\"A1B2C3D4E5\"}]"
+        );
+    }
+
+    #[test]
+    fn apps_without_a_bundle_id_are_skipped() {
+        assert_eq!(installed_app(&app_info(&[("CFBundleName", "X".into())])), None);
     }
 
     #[test]

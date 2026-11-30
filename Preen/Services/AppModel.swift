@@ -340,6 +340,10 @@ final class AppModel {
         try await Task.detached { try DeviceService.startAppleTVPairing(candidateID: id) }.value
     }
 
+    func startDevicePairing() async throws {
+        try await Task.detached { try DeviceService.startDevicePairing() }.value
+    }
+
     func appleTVPairingStatus() async throws -> AppleTVPairingStatus {
         try await Task.detached { try DeviceService.appleTVPairingStatus() }.value
     }

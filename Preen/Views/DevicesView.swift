@@ -104,6 +104,7 @@ struct DeviceDetailContainer: View {
 
 struct DeviceDetail: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
     @Environment(\.openWindow) private var openWindow
     let device: Device
     @State private var wifiMessage: String?
@@ -140,7 +141,17 @@ struct DeviceDetail: View {
                 }
             }
 
-            if device.isConnected {
+            if !device.isPaired && device.connection == .wireless {
+                Section {
+                    LabeledContent("Kablosuz eşleştirme") {
+                        Button("Eşleştir…") { router.present(.addDevice) }
+                    }
+                } footer: {
+                    Text("Bu cihaz Wi-Fi'de görünüyor, ama uygulama kurmak ve listelemek için önce Preen ile eşleştirilmesi gerekiyor.")
+                }
+            }
+
+            if device.isConnected && device.isPaired {
                 DeviceAppsSection(device: device)
 
                 Section {
@@ -211,6 +222,10 @@ struct AddDeviceSheet: View {
     @State private var appleTVMessage: String?
     @State private var appleTVPairingSucceeded = false
     @State private var pairingTask: Task<Void, Never>?
+    @State private var phonePairingState = "idle"
+    @State private var phonePairingCode: String?
+    @State private var phoneMessage: String?
+    @State private var phonePairingSucceeded = false
     @FocusState private var pinFocused: Bool
 
     private var selectedAppleTV: AppleTVPairingCandidate? {
@@ -274,10 +289,110 @@ struct AddDeviceSheet: View {
             Text("İlk kurulumdan önce")
         }
         Section {
-            StepRow(number: 5, text: "Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın.")
+            StepRow(number: 1, text: "Mac'i ve cihazı aynı ağa bağlayın; cihazda Geliştirici Modu açık olmalı.")
+            StepRow(number: 2, text: "“Kablosuz Eşleştir”e tıklayın. Mac, cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu › Aygıtlar bölümünde “Preen” adıyla görünür.")
+            StepRow(number: 3, text: "Cihazda Preen'i seçin ve burada görünen 6 haneli kodu cihaza girin.")
+            phonePairingControls
         } header: {
-            Text("Kablosuz (isteğe bağlı)")
+            Text("Kablosuz (iOS 27 ve sonrası)")
+        } footer: {
+            if let phoneMessage {
+                Label(phoneMessage,
+                      systemImage: phonePairingSucceeded ? "checkmark.circle.fill" : "info.circle")
+                    .foregroundStyle(phonePairingSucceeded ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Daha eski sistemlerde cihaz USB ile bağlıyken Cihazlar'da “Wi-Fi Bağlantısını Etkinleştir”e tıklayın.")
+            }
         }
+    }
+
+    @ViewBuilder private var phonePairingControls: some View {
+        if let code = phonePairingCode, phonePairingState == "showingCode" {
+            LabeledContent("Cihaza girilecek kod") {
+                Text(verbatim: code)
+                    .font(.title2.monospacedDigit().weight(.semibold))
+                    .textSelection(.enabled)
+                    .accessibilityLabel(Text(verbatim: code.map(String.init).joined(separator: " ")))
+            }
+        }
+        HStack {
+            if isPairingPhone {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(phonePairingState == "showingCode"
+                         ? "Kodun girilmesi bekleniyor…"
+                         : "Cihazda Preen'in seçilmesi bekleniyor…")
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Spacer()
+            if isPairingPhone {
+                Button("Vazgeç") { cancelPhonePairing() }
+            } else {
+                Button("Kablosuz Eşleştir") { startPhonePairing() }
+                    .disabled(isPairingAppleTV)
+            }
+        }
+    }
+
+    private var isPairingPhone: Bool {
+        phonePairingState == "advertising" || phonePairingState == "showingCode"
+    }
+
+    // MARK: iPhone / iPad wireless pairing
+
+    private func startPhonePairing() {
+        pairingTask?.cancel()
+        pairingTask = Task {
+            phonePairingState = "advertising"
+            phonePairingCode = nil
+            phoneMessage = nil
+            phonePairingSucceeded = false
+            do {
+                try await model.startDevicePairing()
+                while !Task.isCancelled {
+                    let status = try await model.appleTVPairingStatus()
+                    switch status.state {
+                    case "advertising":
+                        phonePairingState = "advertising"
+                    case "showingCode":
+                        phonePairingState = "showingCode"
+                        phonePairingCode = status.code
+                    case "paired":
+                        phonePairingState = "idle"
+                        phonePairingCode = nil
+                        phonePairingSucceeded = true
+                        phoneMessage = String(localized: "\(status.name ?? "Cihaz") eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz.")
+                        await model.refreshDevices(showIndicator: false)
+                        return
+                    case "error":
+                        throw DeviceServiceError.backend(status.message
+                            ?? String(localized: "Cihaz eşleştirilemedi."))
+                    case "idle":
+                        phonePairingState = "idle"
+                        return
+                    default:
+                        break
+                    }
+                    try await Task.sleep(for: .milliseconds(250))
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                phonePairingState = "idle"
+                phonePairingCode = nil
+                phoneMessage = describe(error)
+            }
+        }
+    }
+
+    private func cancelPhonePairing() {
+        pairingTask?.cancel()
+        phonePairingState = "idle"
+        phonePairingCode = nil
+        Task { await model.cancelAppleTVPairing() }
     }
 
     // MARK: Apple TV
@@ -346,7 +461,7 @@ struct AddDeviceSheet: View {
                         Button("Yeniden Ara") { discoverAppleTVs() }
                             .disabled(isDiscoveringAppleTVs || isPairingAppleTV)
                         Button("Eşleştir") { startSelectedAppleTVPairing() }
-                            .disabled(selectedAppleTV == nil || isPairingAppleTV || appleTVPairingSucceeded)
+                            .disabled(selectedAppleTV == nil || isPairingAppleTV || appleTVPairingSucceeded || isPairingPhone)
                     }
                 }
             }

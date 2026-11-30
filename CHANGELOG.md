@@ -8,6 +8,14 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Wireless iPhone and iPad (iOS 27):** Add Device > Pair Wirelessly makes the Mac show up
+  on the device under Settings > Privacy & Security > Developer Mode > Devices; after you
+  enter the code Preen shows, apps can be installed, listed and removed over Wi-Fi. From
+  iOS 26.4, Wi-Fi installs need this pairing, because the device only answers a paired
+  computer for those requests. iPhones that usbmuxd no longer lists over Wi-Fi are now
+  found on the network too, and marked as needing pairing where that applies.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

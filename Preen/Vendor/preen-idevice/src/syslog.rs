@@ -12,16 +12,12 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::Duration;
 
-use idevice::{
-    syslog_relay::SyslogRelayClient,
-    usbmuxd::{UsbmuxdAddr, UsbmuxdConnection},
-    IdeviceService,
-};
+use idevice::{syslog_relay::SyslogRelayClient, IdeviceService};
 use tokio::sync::oneshot;
 
 use crate::{
-    err_json, estr, ffi_guard, from_c, json_str, open_remote_link, panic_message, remote_devices,
-    RemoteLink,
+    err_json, estr, ffi_guard, from_c, json_str, lockdown_provider, open_remote_link,
+    panic_message, remote_device, RemoteLink,
 };
 
 /// Records kept while the reader is ahead of the UI; older ones are dropped.
@@ -225,7 +221,7 @@ async fn stream(
 }
 
 async fn connect(udid: &str) -> Result<(SyslogRelayClient, Option<RemoteLink>), String> {
-    let remote = remote_devices().lock().map_err(estr)?.get(udid).cloned();
+    let remote = remote_device(udid)?;
     if let Some(mut device) = remote {
         let mut link = open_remote_link(&mut device.pairing_file).await?;
         let client =
@@ -233,7 +229,7 @@ async fn connect(udid: &str) -> Result<(SyslogRelayClient, Option<RemoteLink>), 
                 .await
             {
                 Ok(result) => result?,
-                Err(_) => return Err("starting the Apple TV log service timed out".to_string()),
+                Err(_) => return Err("starting the device log service timed out".to_string()),
             };
         return Ok((client, Some(link)));
     }
@@ -245,10 +241,8 @@ async fn connect(udid: &str) -> Result<(SyslogRelayClient, Option<RemoteLink>), 
 }
 
 async fn connect_usbmuxd(udid: &str) -> Result<SyslogRelayClient, String> {
-    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
-    let device = usbmuxd.get_device(udid).await.map_err(estr)?;
-    let provider = device.to_provider(UsbmuxdAddr::default(), "preen");
-    SyslogRelayClient::connect(&provider).await.map_err(estr)
+    let provider = lockdown_provider(udid).await?;
+    SyslogRelayClient::connect(&*provider).await.map_err(estr)
 }
 
 fn read(max_lines: usize) -> String {

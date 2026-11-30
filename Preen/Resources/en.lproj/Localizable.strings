@@ -164,8 +164,6 @@
 "iPhone veya iPad'i USB kablosuyla Mac'e bağlayın ve kilidini açın." = "Connect the iPhone or iPad to your Mac with a USB cable and unlock it.";
 "Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin." = "When the device asks “Trust This Computer?”, tap Trust and enter the device passcode.";
 "Cihaz birkaç saniye içinde Cihazlar listesinde görünür." = "The device appears in the Devices list within a few seconds.";
-"Kablosuz (isteğe bağlı)" = "Wireless (optional)";
-"Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "To use it wirelessly, select the device in Devices while it’s connected over USB and click “Enable Wi-Fi Connection”.";
 "İlk kurulumdan önce" = "Before the first install";
 "Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "To open apps signed with a development certificate, turn on Settings › Privacy & Security › Developer Mode on the device and restart it. This option appears after the device has been connected to a Mac.";
 "Hazırlık" = "Preparation";
@@ -689,3 +687,19 @@
 "Üçüncü Taraf Lisansları" = "Third-Party Licenses";
 "Diğer yazılımlar" = "Other software";
 "Lisans metni bulunamadı." = "The license text could not be found.";
+
+/* Wireless pairing for iPhone and iPad */
+"Cihaz eşleştirilemedi." = "The device could not be paired.";
+"Kablosuz eşleştirme" = "Wireless pairing";
+"Eşleştir…" = "Pair…";
+"Bu cihaz Wi-Fi'de görünüyor, ama uygulama kurmak ve listelemek için önce Preen ile eşleştirilmesi gerekiyor." = "This device shows up on Wi-Fi, but it has to be paired with Preen before apps can be installed or listed.";
+"Mac'i ve cihazı aynı ağa bağlayın; cihazda Geliştirici Modu açık olmalı." = "Connect the Mac and the device to the same network; Developer Mode must be on on the device.";
+"“Kablosuz Eşleştir”e tıklayın. Mac, cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu › Aygıtlar bölümünde “Preen” adıyla görünür." = "Click “Pair Wirelessly”. The Mac then appears as “Preen” on the device under Settings › Privacy & Security › Developer Mode › Devices.";
+"Cihazda Preen'i seçin ve burada görünen 6 haneli kodu cihaza girin." = "Choose Preen on the device and enter the 6-digit code shown here.";
+"Kablosuz (iOS 27 ve sonrası)" = "Wireless (iOS 27 and later)";
+"Daha eski sistemlerde cihaz USB ile bağlıyken Cihazlar'da “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "On earlier systems, connect the device with USB, select it in Devices and click “Enable Wi-Fi Connection”.";
+"Cihaza girilecek kod" = "Code to enter on the device";
+"Kodun girilmesi bekleniyor…" = "Waiting for the code to be entered…";
+"Cihazda Preen'in seçilmesi bekleniyor…" = "Waiting for Preen to be chosen on the device…";
+"Kablosuz Eşleştir" = "Pair Wirelessly";
+"%@ eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz." = "%@ is paired; you can install apps over Wi-Fi.";

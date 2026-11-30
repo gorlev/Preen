@@ -7,7 +7,9 @@ extern "C" {
 #endif
 
 // Returns a malloc'd JSON array of connected devices, or {"error":"..."}.
-// Free the result with preen_string_free.
+// A device found over Wi-Fi by its lockdown record carries "needsPairing":
+// true when its system only installs and lists apps for a paired computer
+// (iOS 26.4 and later); pair it with preen_idevice_start_device_pairing. Free the result with preen_string_free.
 char *preen_idevice_list_json(void);
 
 // Loads persisted RemotePairing records from the supplied app-owned directory.
@@ -23,6 +25,9 @@ char *preen_idevice_discover_apple_tvs_json(void);
 char *preen_idevice_start_apple_tv_pairing(const char *candidate_id);
 
 // Returns {"state":"idle|connecting|awaitingPin|pairing|paired|error",...}.
+// A session started with preen_idevice_start_device_pairing reports
+// {"state":"advertising","name":...} and {"state":"showingCode","code":...}
+// before "paired" or "error".
 char *preen_idevice_apple_tv_pairing_status_json(void);
 
 // Supplies the six-digit code after status becomes "awaitingPin".
@@ -30,6 +35,15 @@ char *preen_idevice_submit_apple_tv_pairing_pin(const char *pin);
 
 // Cancels an in-progress pairing session. Safe to call repeatedly.
 char *preen_idevice_cancel_apple_tv_pairing(void);
+
+// Pairs an iPhone or iPad for wireless use without a cable (iOS 27 and later).
+// Makes this Mac show up on the device under Settings > Privacy & Security >
+// Developer Mode > Devices as host_name (empty: "Preen") for up to five
+// minutes. Once the user picks it there, the status becomes "showingCode"
+// with the six-digit code to type on the device, then "paired" with the
+// device's name and udid. One pairing session (this or Apple TV) runs at a
+// time; the Apple TV status and cancel calls serve both.
+char *preen_idevice_start_device_pairing(const char *host_name);
 
 // Installs the signed .ipa at ipa_path onto the device with the given udid.
 // Returns a malloc'd {"ok":true} or {"error":"..."}. Free with preen_string_free.

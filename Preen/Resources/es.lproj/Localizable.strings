@@ -164,8 +164,6 @@
 "iPhone veya iPad'i USB kablosuyla Mac'e bağlayın ve kilidini açın." = "Conecta el iPhone o el iPad al Mac con un cable USB y desbloquéalo.";
 "Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin." = "Cuando el dispositivo pregunte “¿Confiar en este ordenador?”, toca Confiar e introduce el código del dispositivo.";
 "Cihaz birkaç saniye içinde Cihazlar listesinde görünür." = "El dispositivo aparecerá en la lista de Dispositivos en unos segundos.";
-"Kablosuz (isteğe bağlı)" = "Inalámbrico (opcional)";
-"Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "Para usarlo de forma inalámbrica, selecciona el dispositivo en Dispositivos mientras está conectado por USB y haz clic en “Activar conexión Wi-Fi”.";
 "İlk kurulumdan önce" = "Antes de la primera instalación";
 "Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "Para abrir apps firmadas con un certificado de desarrollo, activa Ajustes › Privacidad y seguridad › Modo desarrollador en el dispositivo y reinícialo. Esta opción aparece después de conectar el dispositivo a un Mac.";
 "Hazırlık" = "Preparación";
@@ -689,3 +687,19 @@
 "Üçüncü Taraf Lisansları" = "Licencias de terceros";
 "Diğer yazılımlar" = "Otro software";
 "Lisans metni bulunamadı." = "No se ha encontrado el texto de la licencia.";
+
+/* Wireless pairing for iPhone and iPad */
+"Cihaz eşleştirilemedi." = "No se ha podido enlazar el dispositivo.";
+"Kablosuz eşleştirme" = "Enlace inalámbrico";
+"Eşleştir…" = "Enlazar…";
+"Bu cihaz Wi-Fi'de görünüyor, ama uygulama kurmak ve listelemek için önce Preen ile eşleştirilmesi gerekiyor." = "Este dispositivo aparece en la red Wi-Fi, pero tienes que enlazarlo con Preen antes de poder instalar o ver sus apps.";
+"Mac'i ve cihazı aynı ağa bağlayın; cihazda Geliştirici Modu açık olmalı." = "Conecta el Mac y el dispositivo a la misma red; el modo de desarrollador debe estar activado en el dispositivo.";
+"“Kablosuz Eşleştir”e tıklayın. Mac, cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu › Aygıtlar bölümünde “Preen” adıyla görünür." = "Haz clic en “Enlazar sin cables”. El Mac aparecerá como “Preen” en el dispositivo, en Ajustes › Privacidad y seguridad › Modo de desarrollador › Dispositivos.";
+"Cihazda Preen'i seçin ve burada görünen 6 haneli kodu cihaza girin." = "Elige Preen en el dispositivo e introduce el código de 6 dígitos que aparece aquí.";
+"Kablosuz (iOS 27 ve sonrası)" = "Inalámbrico (iOS 27 y posterior)";
+"Daha eski sistemlerde cihaz USB ile bağlıyken Cihazlar'da “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "En sistemas anteriores, conecta el dispositivo por USB, selecciónalo en Dispositivos y haz clic en “Activar conexión Wi-Fi”.";
+"Cihaza girilecek kod" = "Código para el dispositivo";
+"Kodun girilmesi bekleniyor…" = "Esperando a que se introduzca el código…";
+"Cihazda Preen'in seçilmesi bekleniyor…" = "Esperando a que se elija Preen en el dispositivo…";
+"Kablosuz Eşleştir" = "Enlazar sin cables";
+"%@ eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz." = "%@ está enlazado; ya puedes instalar apps por Wi-Fi.";

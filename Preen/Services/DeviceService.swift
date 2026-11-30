@@ -21,6 +21,8 @@ struct AppleTVPairingStatus: Decodable {
     let name: String?
     let udid: String?
     let message: String?
+    /// The six-digit code to type on an iPhone or iPad during wireless pairing.
+    let code: String?
 }
 
 /// One poll of the live device log. `dropped` counts records the backend
@@ -54,6 +56,9 @@ enum DeviceService {
         /// False for a paired Apple TV that did not answer on the network
         /// lately. Missing in older payloads, which only listed live devices.
         var connected: Bool?
+        /// True for an iPhone or iPad found over Wi-Fi that only installs and
+        /// lists apps once it is paired with Preen (iOS 26.4 and later).
+        var needsPairing: Bool?
         var name: String
         var productType: String
         var productVersion: String
@@ -130,6 +135,19 @@ enum DeviceService {
         if response.contains("\"ok\":true") { return }
         throw DeviceServiceError.backend(errorMessage(from: response)
             ?? String(localized: "Apple TV eşleştirilemedi."))
+    }
+
+    /// Makes this Mac show up on iPhones and iPads (iOS 27 and later) under
+    /// Settings › Privacy & Security › Developer Mode › Devices. Progress comes
+    /// from `appleTVPairingStatus()`, which serves both kinds of pairing.
+    static func startDevicePairing() throws {
+        configureRemotePairingStorage()
+        guard let response = callBackend({ preen_idevice_start_device_pairing("Preen") }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? String(localized: "Cihaz eşleştirilemedi."))
     }
 
     static func appleTVPairingStatus() throws -> AppleTVPairingStatus {
@@ -269,7 +287,7 @@ enum DeviceService {
             osVersion: dto.productVersion,
             udid: dto.udid,
             connection: dto.connection == "usb" ? .usb : .wireless,
-            isPaired: true,
+            isPaired: !(dto.needsPairing ?? false),
             isConnected: dto.connected ?? true
         )
     }

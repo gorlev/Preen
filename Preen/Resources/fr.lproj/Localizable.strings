@@ -164,8 +164,6 @@
 "iPhone veya iPad'i USB kablosuyla Mac'e bağlayın ve kilidini açın." = "Branchez l’iPhone ou l’iPad à votre Mac avec un câble USB et déverrouillez-le.";
 "Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin." = "Lorsque l’appareil demande « Faire confiance à cet ordinateur ? », touchez Faire confiance et saisissez le code de l’appareil.";
 "Cihaz birkaç saniye içinde Cihazlar listesinde görünür." = "L’appareil apparaît dans la liste Appareils en quelques secondes.";
-"Kablosuz (isteğe bağlı)" = "Sans fil (facultatif)";
-"Kablosuz kullanmak için cihaz USB ile bağlıyken Cihazlar'da cihazı seçip “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "Pour l’utiliser sans fil, sélectionnez l’appareil dans Appareils pendant qu’il est branché en USB, puis cliquez sur « Activer la connexion Wi-Fi ».";
 "İlk kurulumdan önce" = "Avant la première installation";
 "Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "Pour ouvrir des apps signées avec un certificat de développement, activez Réglages › Confidentialité et sécurité › Mode développeur sur l’appareil, puis redémarrez-le. Cette option apparaît une fois l’appareil connecté à un Mac.";
 "Hazırlık" = "Préparation";
@@ -689,3 +687,19 @@
 "Üçüncü Taraf Lisansları" = "Licences tierces";
 "Diğer yazılımlar" = "Autres logiciels";
 "Lisans metni bulunamadı." = "Le texte de la licence est introuvable.";
+
+/* Wireless pairing for iPhone and iPad */
+"Cihaz eşleştirilemedi." = "Impossible de jumeler l’appareil.";
+"Kablosuz eşleştirme" = "Jumelage sans fil";
+"Eşleştir…" = "Jumeler…";
+"Bu cihaz Wi-Fi'de görünüyor, ama uygulama kurmak ve listelemek için önce Preen ile eşleştirilmesi gerekiyor." = "Cet appareil apparaît sur le réseau Wi-Fi, mais il doit être jumelé avec Preen avant de pouvoir installer ou afficher ses apps.";
+"Mac'i ve cihazı aynı ağa bağlayın; cihazda Geliştirici Modu açık olmalı." = "Connectez le Mac et l’appareil au même réseau ; le mode développeur doit être activé sur l’appareil.";
+"“Kablosuz Eşleştir”e tıklayın. Mac, cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu › Aygıtlar bölümünde “Preen” adıyla görünür." = "Cliquez sur « Jumeler sans fil ». Le Mac apparaît alors sous le nom « Preen » sur l’appareil, dans Réglages › Confidentialité et sécurité › Mode développeur › Appareils.";
+"Cihazda Preen'i seçin ve burada görünen 6 haneli kodu cihaza girin." = "Choisissez Preen sur l’appareil et saisissez le code à 6 chiffres affiché ici.";
+"Kablosuz (iOS 27 ve sonrası)" = "Sans fil (iOS 27 et ultérieur)";
+"Daha eski sistemlerde cihaz USB ile bağlıyken Cihazlar'da “Wi-Fi Bağlantısını Etkinleştir”e tıklayın." = "Sur les systèmes plus anciens, connectez l’appareil en USB, sélectionnez-le dans Appareils et cliquez sur « Activer la connexion Wi-Fi ».";
+"Cihaza girilecek kod" = "Code à saisir sur l’appareil";
+"Kodun girilmesi bekleniyor…" = "En attente de la saisie du code…";
+"Cihazda Preen'in seçilmesi bekleniyor…" = "En attente du choix de Preen sur l’appareil…";
+"Kablosuz Eşleştir" = "Jumeler sans fil";
+"%@ eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz." = "%@ est jumelé ; vous pouvez installer des apps en Wi-Fi.";

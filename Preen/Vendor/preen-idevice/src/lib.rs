@@ -32,7 +32,9 @@ use tokio::net::TcpStream;
 use tokio::sync::oneshot;
 
 mod appleid;
+mod pairing;
 mod syslog;
+mod wifi;
 
 const HOST_LABEL: &str = "Preen";
 const MANUAL_PAIRING_SERVICE: &str = "_remotepairing-manual-pairing._tcp.local.";
@@ -73,11 +75,39 @@ static PAIRING_SESSION: OnceLock<Mutex<PairingSession>> = OnceLock::new();
 #[derive(Clone)]
 enum PairingPhase {
     Idle,
-    Connecting { name: String },
-    AwaitingPin { name: String },
-    Pairing { name: String },
-    Paired { name: String, udid: String },
-    Error { message: String },
+    Connecting {
+        name: String,
+    },
+    /// Waiting for a device to pick this Mac (device-started pairing).
+    Advertising {
+        name: String,
+    },
+    /// The device waits for this code to be typed on it.
+    ShowingCode {
+        code: String,
+    },
+    AwaitingPin {
+        name: String,
+    },
+    Pairing {
+        name: String,
+    },
+    Paired {
+        name: String,
+        udid: String,
+    },
+    Error {
+        message: String,
+    },
+}
+
+impl PairingPhase {
+    fn is_active(&self) -> bool {
+        !matches!(
+            self,
+            PairingPhase::Idle | PairingPhase::Paired { .. } | PairingPhase::Error { .. }
+        )
+    }
 }
 
 struct PairingSession {
@@ -121,7 +151,9 @@ fn start_presence_monitor() {
                     .map(|devices| {
                         devices
                             .values()
-                            .filter_map(|d| d.pairing_file.alt_irk.clone().map(|k| (d.udid.clone(), k)))
+                            .filter_map(|d| {
+                                d.pairing_file.alt_irk.clone().map(|k| (d.udid.clone(), k))
+                            })
                             .collect::<Vec<_>>()
                     })
                     .unwrap_or_default();
@@ -276,6 +308,7 @@ pub extern "C" fn preen_idevice_configure_remote_storage(directory: *const c_cha
     }
     ffi_guard(|| {
         let configured = REMOTE_STORAGE.get_or_init(|| path);
+        wifi::configure(configured.clone());
         match load_remote_devices(configured) {
             Ok(()) => "{\"ok\":true}".to_string(),
             Err(e) => err_json(&e),
@@ -320,13 +353,8 @@ pub extern "C" fn preen_idevice_start_apple_tv_pairing(candidate_id: *const c_ch
             Ok(session) => session,
             Err(error) => return into_c(err_json(&error.to_string())),
         };
-        if matches!(
-            session.phase,
-            PairingPhase::Connecting { .. }
-                | PairingPhase::AwaitingPin { .. }
-                | PairingPhase::Pairing { .. }
-        ) {
-            return into_c(err_json("an Apple TV pairing session is already active"));
+        if session.phase.is_active() {
+            return into_c(err_json("a pairing session is already active"));
         }
         session.generation = session.generation.wrapping_add(1);
         session.phase = PairingPhase::Connecting {
@@ -383,6 +411,12 @@ pub extern "C" fn preen_idevice_apple_tv_pairing_status_json() -> *mut c_char {
         PairingPhase::Idle => "{\"state\":\"idle\"}".to_string(),
         PairingPhase::Connecting { name } => {
             format!("{{\"state\":\"connecting\",\"name\":{}}}", json_str(&name))
+        }
+        PairingPhase::Advertising { name } => {
+            format!("{{\"state\":\"advertising\",\"name\":{}}}", json_str(&name))
+        }
+        PairingPhase::ShowingCode { code } => {
+            format!("{{\"state\":\"showingCode\",\"code\":{}}}", json_str(&code))
         }
         PairingPhase::AwaitingPin { name } => {
             format!("{{\"state\":\"awaitingPin\",\"name\":{}}}", json_str(&name))
@@ -531,16 +565,21 @@ async fn pair_apple_tv_interactive(
         .map_err(estr)?;
 
     let peer = client.paired_peer_device().map_err(estr)?.clone();
-    let mut device = RemoteDevice {
+    register_remote_device(RemoteDevice {
         udid: peer.remotepairing_udid,
         name: peer.name,
         model: peer.model,
         product_version: String::new(),
         pairing_file,
-    };
+    })
+    .await
+}
 
-    // Store the record as soon as the PIN exchange succeeds, so a slow or
-    // failing follow-up query cannot lose a pairing tvOS already accepted.
+/// Keeps a freshly paired device: in memory, on disk, and with its system
+/// version once the device answers through the tunnel.
+async fn register_remote_device(mut device: RemoteDevice) -> Result<RemoteDevice, String> {
+    // Store the record as soon as the exchange succeeds, so a slow or failing
+    // follow-up query cannot lose a pairing the device already accepted.
     remote_devices()
         .lock()
         .map_err(estr)?
@@ -548,10 +587,13 @@ async fn pair_apple_tv_interactive(
     if let Some(directory) = REMOTE_STORAGE.get() {
         persist_remote_device(&device, directory)?;
     }
+    if !device.product_version.is_empty() {
+        return Ok(device);
+    }
 
-    // The PIN exchange transitions the device from the manual pairing service
-    // to its authenticated RemotePairing service. Query tvOS best-effort; the
-    // pairing itself remains valid if the follow-up service takes longer to show.
+    // After pairing, the device moves to its authenticated RemotePairing
+    // service. Ask it best-effort; the pairing itself remains valid if that
+    // service takes longer to show.
     if let Ok(mut link) = open_remote_link(&mut device.pairing_file).await {
         if let Ok(Ok(mut lockdown)) =
             tokio::time::timeout(INFO_TIMEOUT, link.service::<LockdownClient>()).await
@@ -598,14 +640,14 @@ fn service_address(service: &ResolvedService) -> Option<SocketAddr> {
         .find(|ip| matches!(ip, ScopedIp::V4(_)))
         .or_else(|| service.addresses.iter().next())
         .map(|ip| match ip {
-        ScopedIp::V6(v6) => SocketAddr::V6(SocketAddrV6::new(
-            *v6.addr(),
-            service.port,
-            0,
-            v6.scope_id().index,
-        )),
-        ip => SocketAddr::new(ip.to_ip_addr(), service.port),
-    })
+            ScopedIp::V6(v6) => SocketAddr::V6(SocketAddrV6::new(
+                *v6.addr(),
+                service.port,
+                0,
+                v6.scope_id().index,
+            )),
+            ip => SocketAddr::new(ip.to_ip_addr(), service.port),
+        })
 }
 
 async fn connect(address: SocketAddr) -> Result<TcpStream, String> {
@@ -645,7 +687,7 @@ async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
 
     let _ = daemon.stop_browse(REMOTE_PAIRING_SERVICE);
     let _ = daemon.shutdown();
-    found.ok_or_else(|| "paired Apple TV was not found on the local network".to_string())
+    found.ok_or_else(|| "the paired device was not found on the local network".to_string())
 }
 
 struct RemoteLink {
@@ -661,11 +703,11 @@ impl RemoteLink {
 }
 
 async fn open_remote_link(pairing_file: &mut RpPairingFile) -> Result<RemoteLink, String> {
-    // Every step after the TCP connect waits on the Apple TV; bound the whole
+    // Every step after the TCP connect waits on the device; bound the whole
     // handshake so a stalled device cannot hang the caller forever.
     match tokio::time::timeout(LINK_TIMEOUT, open_remote_link_inner(pairing_file)).await {
         Ok(result) => result,
-        Err(_) => Err("connection to the Apple TV timed out".to_string()),
+        Err(_) => Err("connection to the paired device timed out".to_string()),
     }
 }
 
@@ -878,20 +920,20 @@ pub extern "C" fn preen_idevice_uninstall(
 }
 
 async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
-    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    let remote = remote_device(&udid)?;
     if let Some(mut device) = remote {
         let mut link = open_remote_link(&mut device.pairing_file).await?;
         let mut inst = link.service::<InstallationProxyClient>().await?;
         return inst.uninstall(bundle_id, None).await.map_err(estr);
     }
 
-    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
-    let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
-    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
-    let mut inst = InstallationProxyClient::connect(&provider)
+    let provider = lockdown_provider(&udid).await?;
+    let mut inst = InstallationProxyClient::connect(&*provider)
         .await
         .map_err(estr)?;
-    inst.uninstall(bundle_id, None).await.map_err(estr)?;
+    inst.uninstall(bundle_id, None)
+        .await
+        .map_err(|error| wifi_error(&udid, error))?;
     Ok(())
 }
 
@@ -935,7 +977,7 @@ struct InstalledApp {
 }
 
 async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
-    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    let remote = remote_device(&udid)?;
     let values = if let Some(mut device) = remote {
         let mut link = open_remote_link(&mut device.pairing_file).await?;
         let mut inst = link.service::<InstallationProxyClient>().await?;
@@ -959,13 +1001,13 @@ async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
 }
 
 async fn browse_usbmuxd(udid: &str) -> Result<Vec<plist::Value>, String> {
-    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
-    let dev = usbmuxd.get_device(udid).await.map_err(estr)?;
-    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
-    let mut inst = InstallationProxyClient::connect(&provider)
+    let provider = lockdown_provider(udid).await?;
+    let mut inst = InstallationProxyClient::connect(&*provider)
         .await
         .map_err(estr)?;
-    inst.browse(Some(browse_options())).await.map_err(estr)
+    inst.browse(Some(browse_options()))
+        .await
+        .map_err(|error| wifi_error(udid, error))
 }
 
 fn browse_options() -> plist::Value {
@@ -996,7 +1038,9 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
     let name = string("CFBundleDisplayName")
         .or_else(|| string("CFBundleName"))
         .unwrap_or_else(|| bundle_id.clone());
-    let entitlements = info.get("Entitlements").and_then(|value| value.as_dictionary());
+    let entitlements = info
+        .get("Entitlements")
+        .and_then(|value| value.as_dictionary());
     let signer = string("SignerIdentity").unwrap_or_default();
 
     let profile_validated = info
@@ -1068,6 +1112,27 @@ async fn list_devices() -> Result<String, String> {
     let devices = usbmuxd.get_devices().await.map_err(estr)?;
 
     let mut items: Vec<String> = Vec::new();
+    wifi::note_usbmuxd_devices(&devices.iter().map(|d| d.udid.clone()).collect::<Vec<_>>());
+    let remote = remote_devices()
+        .lock()
+        .map_err(estr)?
+        .values()
+        .cloned()
+        .collect::<Vec<_>>();
+    // A device with a RemotePairing record is listed once, from that record.
+    for device in wifi::devices()
+        .into_iter()
+        .filter(|device| !remote.iter().any(|paired| paired.udid == device.udid))
+    {
+        items.push(format!(
+            "{{\"udid\":{},\"connection\":\"network\",\"connected\":true,\"needsPairing\":{},\"name\":{},\"productType\":{},\"productVersion\":{}}}",
+            json_str(&device.udid),
+            pairing::wifi_needs_pairing(&device.product_version),
+            json_str(&device.name),
+            json_str(&device.product_type),
+            json_str(&device.product_version),
+        ));
+    }
     for dev in devices {
         let connection = match &dev.connection_type {
             Connection::Usb => "usb",
@@ -1089,16 +1154,13 @@ async fn list_devices() -> Result<String, String> {
             json_str(&product_version.unwrap_or_default()),
         ));
     }
-    let remote = remote_devices()
-        .lock()
-        .map_err(estr)?
-        .values()
-        .cloned()
-        .collect::<Vec<_>>();
     if !remote.is_empty() {
         start_presence_monitor();
     }
-    for device in remote {
+    for device in remote
+        .into_iter()
+        .filter(|device| !wifi::listed_by_usbmuxd(&device.udid))
+    {
         items.push(format!(
             "{{\"udid\":{},\"connection\":\"network\",\"connected\":{},\"name\":{},\"productType\":{},\"productVersion\":{}}}",
             json_str(&device.udid),
@@ -1140,14 +1202,12 @@ async fn device_info<P: IdeviceProvider>(
 }
 
 async fn install(udid: String, ipa_path: String) -> Result<(), String> {
-    let remote = remote_devices().lock().map_err(estr)?.get(&udid).cloned();
+    let remote = remote_device(&udid)?;
     if let Some(mut device) = remote {
         return install_remote(&mut device.pairing_file, &ipa_path).await;
     }
 
-    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
-    let dev = usbmuxd.get_device(&udid).await.map_err(estr)?;
-    let provider = dev.to_provider(UsbmuxdAddr::default(), "preen");
+    let provider = lockdown_provider(&udid).await?;
 
     let bytes = std::fs::read(&ipa_path).map_err(estr)?;
     let file_name = std::path::Path::new(&ipa_path)
@@ -1160,17 +1220,17 @@ async fn install(udid: String, ipa_path: String) -> Result<(), String> {
     // Upload the IPA into the device's public staging area over AFC. The file
     // descriptor must be closed explicitly so AFC commits the upload — dropping
     // it leaves the staged file incomplete and installd rejects it.
-    let mut afc = AfcClient::connect(&provider).await.map_err(estr)?;
+    let mut afc = AfcClient::connect(&*provider).await.map_err(estr)?;
     let _ = afc.mk_dir("PublicStaging").await; // ignore "already exists"
     let mut fd = afc
         .open(&remote, AfcFopenMode::WrOnly)
         .await
-        .map_err(estr)?;
+        .map_err(|error| wifi_error(&udid, error))?;
     fd.write_entire(&bytes).await.map_err(estr)?;
     fd.close().await.map_err(estr)?;
 
     // Ask installd to install the staged package.
-    let mut inst = InstallationProxyClient::connect(&provider)
+    let mut inst = InstallationProxyClient::connect(&*provider)
         .await
         .map_err(estr)?;
     inst.install_with_callback(remote, None, |(_progress, _state): (u64, ())| async {}, ())
@@ -1201,6 +1261,44 @@ async fn install_remote(pairing_file: &mut RpPairingFile, ipa_path: &str) -> Res
     inst.install_with_callback(remote, None, |(_progress, _state): (u64, ())| async {}, ())
         .await
         .map_err(estr)
+}
+
+/// The RemotePairing record to reach `udid` with, if that is how to reach it:
+/// a device usbmuxd lists right now (a cable, mostly) is used through usbmuxd
+/// even when it also has a record.
+fn remote_device(udid: &str) -> Result<Option<RemoteDevice>, String> {
+    if wifi::listed_by_usbmuxd(udid) {
+        return Ok(None);
+    }
+    Ok(remote_devices().lock().map_err(estr)?.get(udid).cloned())
+}
+
+/// How to reach an iPhone or iPad: through usbmuxd (USB, or Wi-Fi where
+/// usbmuxd still lists it), or else directly over Wi-Fi (see `wifi`).
+async fn lockdown_provider(udid: &str) -> Result<Box<dyn IdeviceProvider>, String> {
+    let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
+    match usbmuxd.get_device(udid).await {
+        Ok(dev) => Ok(Box::new(dev.to_provider(UsbmuxdAddr::default(), "preen"))),
+        Err(error) => match wifi::device(udid) {
+            Some(device) => Ok(Box::new(device.provider())),
+            None => Err(estr(error)),
+        },
+    }
+}
+
+/// The message for a failed request to a device: one that is only reached
+/// over Wi-Fi with its lockdown record refuses these requests on newer
+/// systems, and the way out is to pair it.
+fn wifi_error<E: std::fmt::Display>(udid: &str, error: E) -> String {
+    let unpaired = !wifi::listed_by_usbmuxd(udid)
+        && wifi::device(udid).is_some_and(|d| pairing::wifi_needs_pairing(&d.product_version));
+    if unpaired {
+        format!(
+            "this device has to be paired with Preen before it can be used over Wi-Fi: pair it in Preen's Devices page ({error})"
+        )
+    } else {
+        estr(error)
+    }
 }
 
 fn estr<E: std::fmt::Display>(e: E) -> String {
@@ -1243,7 +1341,10 @@ mod tests {
             ("CFBundleIdentifier", "com.example.store".into()),
             ("CFBundleDisplayName", "Store".into()),
             ("ApplicationDSID", plist::Value::Integer(12345.into())),
-            ("SignerIdentity", "Apple iPhone OS Application Signing".into()),
+            (
+                "SignerIdentity",
+                "Apple iPhone OS Application Signing".into(),
+            ),
         ]);
         let app = installed_app(&info).unwrap();
         assert!(!app.sideloaded);
@@ -1277,7 +1378,10 @@ mod tests {
 
     #[test]
     fn apps_without_a_bundle_id_are_skipped() {
-        assert_eq!(installed_app(&app_info(&[("CFBundleName", "X".into())])), None);
+        assert_eq!(
+            installed_app(&app_info(&[("CFBundleName", "X".into())])),
+            None
+        );
     }
 
     #[test]

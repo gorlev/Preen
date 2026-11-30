@@ -7,9 +7,24 @@ import AppKit
 /// renewed before they expire.
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        let updates = model.library.compactMap { app in model.update(for: app).map { (app, $0) } }
+        if !updates.isEmpty {
+            Section("Güncellemeler") {
+                ForEach(updates, id: \.0.id) { app, update in
+                    Button(String(localized: "\(app.name): \(app.version) → \(update.version.version)")) {
+                        router.sidebar = .library
+                        router.librarySelection = app.id
+                        openWindow(id: "main")
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                }
+            }
+            Divider()
+        }
         let upcoming = Array(model.upcomingRefreshes.prefix(6))
         if upcoming.isEmpty {
             Text("Yenilenecek kurulum yok")
@@ -24,8 +39,12 @@ struct MenuBarContent: View {
             Text("\(model.activeJobCount) iş sürüyor")
         }
         Divider()
-        Button("Şimdi Denetle") { Task { await model.refreshDueInstalls() } }
-            .disabled(!AutoRefreshSettings.isEnabled)
+        Button("Şimdi Denetle") {
+            Task {
+                await model.refreshDueInstalls()
+                await model.checkForUpdatesNow()
+            }
+        }
         Divider()
         Button("Preen'i Aç") {
             openWindow(id: "main")

@@ -34,7 +34,7 @@ struct LibraryList: View {
                 ContentUnavailableView.search(text: router.searchText)
             } else {
                 List(filtered, selection: $router.librarySelection) { app in
-                    LibraryRow(app: app)
+                    LibraryRow(app: app, update: model.update(for: app))
                         .tag(app.id)
                         .contextMenu { menu(for: app) }
                 }
@@ -63,6 +63,11 @@ struct LibraryList: View {
     }
 
     @ViewBuilder private func menu(for app: LibraryApp) -> some View {
+        if let update = model.update(for: app) {
+            Button("\(update.version.version) Sürümüne Güncelle…") {
+                router.presentUpdate(update, for: app, model: model)
+            }
+        }
         Button("Cihaza Kur…") { router.present(.install(.local(app))) }
         if let url = app.localIPAURL {
             Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
@@ -75,6 +80,7 @@ struct LibraryList: View {
 
 struct LibraryRow: View {
     let app: LibraryApp
+    var update: AvailableUpdate?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -87,10 +93,17 @@ struct LibraryRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Image(systemName: app.state.symbol)
-                .foregroundStyle(app.state == .installed ? Color.green : Color.secondary)
-                .help(app.state.label)
-                .accessibilityLabel(app.state.label)
+            if let update {
+                Label("\(update.version.version) hazır", systemImage: "arrow.up.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Color.accentColor)
+                    .help(String(localized: "Güncelleme var: \(update.version.version)"))
+            } else {
+                Image(systemName: app.state.symbol)
+                    .foregroundStyle(app.state == .installed ? Color.green : Color.secondary)
+                    .help(app.state.label)
+                    .accessibilityLabel(app.state.label)
+            }
         }
         .padding(.vertical, 3)
     }
@@ -145,12 +158,37 @@ struct LibraryDetail: View {
                 DetailHeader(title: app.name, subtitle: app.developerName) {
                     RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
                 } actions: {
-                    Button("Cihaza Kur…") { router.present(.install(.local(app))) }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(app.localIPAURL == nil)
+                    if let update = model.update(for: app) {
+                        Button("Güncelle…") { router.presentUpdate(update, for: app, model: model) }
+                            .buttonStyle(.borderedProminent)
+                        Button("Cihaza Kur…") { router.present(.install(.local(app))) }
+                            .disabled(app.localIPAURL == nil)
+                    } else {
+                        Button("Cihaza Kur…") { router.present(.install(.local(app))) }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(app.localIPAURL == nil)
+                    }
                     if let url = app.localIPAURL {
                         Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     }
+                }
+            }
+
+            if let update = model.update(for: app) {
+                Section {
+                    LabeledContent("Yeni sürüm") {
+                        Text(verbatim: "\(update.version.version) · \(update.version.date.formatted(date: .abbreviated, time: .omitted))")
+                    }
+                    if !update.version.localizedDescription.isEmpty {
+                        Text(update.version.localizedDescription)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } header: {
+                    Label("Güncelleme var", systemImage: "arrow.up.circle.fill")
+                } footer: {
+                    Text("Güncelle, yeni sürümü en son kurduğunuz cihaz ve imzalama yöntemi seçili halde açar.")
                 }
             }
 

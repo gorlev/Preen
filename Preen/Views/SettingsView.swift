@@ -85,6 +85,8 @@ private struct RefreshSettingsTab: View {
     @AppStorage(AutoRefreshSettings.enabledKey) private var isEnabled = true
     @AppStorage(AutoRefreshSettings.daysBeforeKey) private var daysBefore = 2
     @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
+    @AppStorage(UpdateSettings.enabledKey) private var checksUpdates = true
+    @AppStorage(UpdateSettings.notifyKey) private var notifiesUpdates = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginItemError: String?
 
@@ -104,6 +106,21 @@ private struct RefreshSettingsTab: View {
                 .disabled(!isEnabled)
             } footer: {
                 Text("Preen, süresi dolmak üzere olan uygulamaları cihaz bağlıyken daha uzun süreli bir sertifikayla yeniden imzalayıp kurar. Ücretsiz hesapta Xcode'un her hafta yenilediği profili Preen'e içe aktarmanız yeterlidir.")
+            }
+
+            Section {
+                Toggle("Kaynaklardaki güncellemeleri denetle", isOn: $checksUpdates)
+                    .onChange(of: checksUpdates) { _, _ in Task { await model.findUpdates() } }
+                Toggle("Güncelleme çıkınca bildirim gönder", isOn: $notifiesUpdates)
+                    .disabled(!checksUpdates)
+                LabeledContent("Kaynaklar") {
+                    Button("Şimdi Denetle") { Task { await model.checkForUpdatesNow() } }
+                        .disabled(!checksUpdates || model.isRefreshing)
+                }
+            } header: {
+                Text("Güncellemeler")
+            } footer: {
+                Text("Preen kaynakları birkaç saatte bir yeniler ve kütüphanenizdeki uygulamaların yeni sürümlerini bildirir. Güncellemeler siz onaylamadan kurulmaz.")
             }
 
             Section {

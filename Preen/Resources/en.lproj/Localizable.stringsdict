@@ -114,6 +114,22 @@
 			<string>%lld results</string>
 		</dict>
 	</dict>
+	<key>%lld uygulama için güncelleme var</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>An update is available for %lld app</string>
+			<key>other</key>
+			<string>Updates are available for %lld apps</string>
+		</dict>
+	</dict>
 	<key>Sertifika %lld gün içinde dolacak.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

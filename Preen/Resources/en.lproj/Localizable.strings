@@ -525,3 +525,20 @@
 "Apple ID yanıtı okunamadı." = "The Apple ID response could not be read.";
 "En kolay yol: Apple ID" = "The Easiest Way: Apple ID";
 "Developer hesabınız yoksa dosya hazırlamanız gerekmez. İmzalama sayfasında **Apple ID ile Giriş Yap**'ı seçin; Preen cihazı kaydeder, sertifikayı ve profili oluşturur ve ücretsiz hesabın 7 günlük imzasını süresi dolmadan yeniler. Aşağıdaki adımlar yalnızca kendi .p12 ve .mobileprovision dosyalarınızı kullanmak istiyorsanız gerekir." = "Without a developer account you don't need to prepare any files. On the Signing page, choose **Sign In with Apple ID**; Preen registers the device, creates the certificate and profile, and renews a free account's 7-day signature before it expires. The steps below are only needed if you want to use your own .p12 and .mobileprovision files.";
+
+/* Updates */
+"%@ %@ çıktı" = "%@ %@ is available";
+"Preen'in Kütüphane bölümünden güncelleyebilirsiniz." = "You can update it from Preen's Library.";
+"Güncellemeleri Denetle" = "Check for Updates";
+"%@ Sürümüne Güncelle…" = "Update to %@…";
+"%@ hazır" = "%@ available";
+"Güncelleme var: %@" = "Update available: %@";
+"Güncelle…" = "Update…";
+"Yeni sürüm" = "New version";
+"Güncelleme var" = "Update Available";
+"Güncelle, yeni sürümü en son kurduğunuz cihaz ve imzalama yöntemi seçili halde açar." = "Update opens the new version with the device and signing method of your last install already selected.";
+"Güncellemeler" = "Updates";
+"%@: %@ → %@" = "%@: %@ → %@";
+"Kaynaklardaki güncellemeleri denetle" = "Check sources for updates";
+"Güncelleme çıkınca bildirim gönder" = "Notify me when an update is available";
+"Preen kaynakları birkaç saatte bir yeniler ve kütüphanenizdeki uygulamaların yeni sürümlerini bildirir. Güncellemeler siz onaylamadan kurulmaz." = "Preen reloads your sources every few hours and tells you about new versions of the apps in your Library. Updates are never installed without your approval.";

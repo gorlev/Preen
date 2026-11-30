@@ -91,8 +91,16 @@ struct InstallRequest {
 final class AppModel {
     var sources: [Source]
     var library: [LibraryApp] {
-        didSet { libraryStore.save(library) }
+        didSet {
+            libraryStore.save(library)
+            // An install or removal can settle or reveal an update.
+            if !availableUpdates.isEmpty || library.count != oldValue.count {
+                Task { await findUpdates() }
+            }
+        }
     }
+    /// Newer versions of Library apps found in their sources (UpdateChecker.swift).
+    var availableUpdates: [LibraryApp.ID: AvailableUpdate] = [:]
     var certificates: [SigningCertificate]
     var devices: [Device]
     var defaultCertificateID: UUID? {
@@ -266,6 +274,7 @@ final class AppModel {
         var seen = Set<String>()
         sources = merged.filter { seen.insert($0.identifier).inserted }
         lastSourceError = firstError
+        await findUpdates()
     }
 
     func removeSource(_ source: Source) {

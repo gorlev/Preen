@@ -124,7 +124,7 @@ enum MockData {
                    developerName: "Example Studio", iconSymbol: "gamecontroller.fill",
                    tintHex: "8B5CF6", sizeBytes: 61_800_000, state: .installed,
                    signedWithCertificate: "Apple Development", sourceName: "Example Source"),
-        LibraryApp(name: "Workbench", bundleIdentifier: "com.example.workbench", version: "4.5.4",
+        LibraryApp(name: "Workbench", bundleIdentifier: "com.example.workbench", version: "4.5.3",
                    developerName: "Northwind Labs", iconSymbol: "desktopcomputer",
                    tintHex: "EC4899", sizeBytes: 98_400_000, state: .signed,
                    signedWithCertificate: "Apple Development", sourceName: "Example Source"),

@@ -111,6 +111,7 @@ extension AppModel {
         autoRefreshTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refreshDueInstalls()
+                await self?.checkForUpdatesIfDue()
                 try? await Task.sleep(for: AutoRefreshSettings.checkInterval)
             }
         }

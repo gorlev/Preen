@@ -87,6 +87,9 @@ final class AppRouter {
     var sheet: MainSheet?
     var isImportingIPA = false
     var searchText = ""
+    /// Signing mode the next install sheet starts with (set by "Update…" so
+    /// the update uses the same method as the installed copy).
+    var preferredSigningMode: SigningMode?
 
     func show(_ item: SidebarItem) {
         sidebar = item
@@ -94,6 +97,16 @@ final class AppRouter {
 
     func present(_ sheet: MainSheet) {
         self.sheet = sheet
+    }
+
+    /// Opens the install sheet for a newer version of a Library app, with the
+    /// device and signing method of its last install already chosen.
+    func presentUpdate(_ update: AvailableUpdate, for app: LibraryApp, model: AppModel) {
+        if let record = model.records(for: app).first {
+            UserDefaults.standard.set(record.deviceUDID, forKey: "preen.lastDeviceUDID")
+            preferredSigningMode = record.mode == .keepSignature ? nil : record.mode
+        }
+        present(.install(.store(update.app, sourceName: update.sourceName)))
     }
 
     func importIPA() {
@@ -149,6 +162,8 @@ struct PreenCommands: Commands {
             Button("Yenile") { Task { await router.refresh(model) } }
                 .keyboardShortcut("r")
                 .disabled(!(router.sidebar?.isStorePage ?? false) && router.sidebar != .devices)
+            Button("Güncellemeleri Denetle") { Task { await model.checkForUpdatesNow() } }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
         }
 
         CommandGroup(after: .windowList) {

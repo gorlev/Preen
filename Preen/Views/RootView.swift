@@ -176,6 +176,7 @@ struct SidebarView: View {
 
         List(selection: $router.sidebar) {
             Label("Kütüphane", systemImage: "square.stack.3d.up")
+                .badge(model.updateCount)
                 .tag(SidebarItem.library)
 
             Section("Kaynaklar") {

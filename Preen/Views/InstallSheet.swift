@@ -225,7 +225,12 @@ struct InstallSheet: View {
                 // (the sheet then offers to sign in).
                 guard !didChooseDefaultMode else { return }
                 didChooseDefaultMode = true
-                if model.isSignedInWithAppleID || model.certificates.isEmpty { mode = .appleID }
+                if let preferred = router.preferredSigningMode {
+                    mode = preferred
+                    router.preferredSigningMode = nil
+                } else if model.isSignedInWithAppleID || model.certificates.isEmpty {
+                    mode = .appleID
+                }
             }
 
             HStack {

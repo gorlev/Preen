@@ -8,6 +8,13 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Update notifications:** Preen reloads your sources every few hours, compares each
+  Library app with the version in the source it came from, and sends one notification per
+  new version. Updates show in the Library, the sidebar and the menu bar extra, and
+  **Update…** opens the install sheet with the last device and signing method selected.
+- View > Check for Updates (⇧⌘U) and settings to turn checks and notifications off.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

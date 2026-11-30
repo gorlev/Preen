@@ -38,6 +38,14 @@ enum SnapshotMode {
                           openSettings: () -> Void) {
         applyAppearance()
         guard let page else { return }
+        Task {
+            await model.findUpdates()
+            // Show an app with an update when asked to (review of the update UI).
+            if ProcessInfo.processInfo.environment["PREEN_SELECT_UPDATE"] == "1",
+               let id = model.availableUpdates.keys.first {
+                router.librarySelection = id
+            }
+        }
         router.librarySelection = model.library.first?.id
         router.signingSelection = model.isSignedInWithAppleID
             ? .appleAccount : model.certificates.first.map { .certificate($0.id) }

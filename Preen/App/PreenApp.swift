@@ -51,6 +51,7 @@ struct PreenApp: App {
             set: { if $0 != showsMenuBarExtra && !SnapshotMode.isActive { showsMenuBarExtra = $0 } })) {
             MenuBarContent()
                 .environment(model)
+                .environment(router)
         } label: {
             Label("Preen", systemImage: "arrow.triangle.2.circlepath")
         }

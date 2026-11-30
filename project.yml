@@ -21,6 +21,8 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     ENABLE_HARDENED_RUNTIME: YES
+    # Apple Silicon only: the Rust library is built for aarch64 alone.
+    ARCHS: arm64
 targets:
   Preen:
     type: application
@@ -32,6 +34,10 @@ targets:
         # its sources and build artifacts out of the Xcode target.
         excludes:
           - "Vendor/preen-idevice/**"
+    # `xcodebuild test -scheme Preen` runs the unit tests (PreenTests).
+    scheme:
+      testTargets:
+        - PreenTests
     dependencies:
       # Embedded in Contents/Frameworks together with its helper app and XPC
       # services. Preen is ad-hoc signed, so loading it relies on the
@@ -174,6 +180,32 @@ targets:
         SUPublicEDKey: "XnYwjNuZfcz5hbmNdPBuVtlM28ViWSH3vRJMcRPody8="
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
+
+  # Unit tests (Swift Testing). Preen.app is the test host; while tests run it
+  # starts as a bare app that never loads or writes the user's data
+  # (Support/TestEnvironment.swift).
+  PreenTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: PreenTests
+    dependencies:
+      - target: Preen
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.preen.PreenTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Preen.app/Contents/MacOS/Preen"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        # The app's Objective-C bridge headers, seen through @testable import.
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/Preen/Vendor/zsign/**"
+          - "$(SRCROOT)/Preen/Vendor/preen-idevice/include"
+          - "/opt/homebrew/opt/openssl@3/include"
+        OTHER_SWIFT_FLAGS:
+          - "$(inherited)"
+          - "-file-prefix-map"
+          - "$(SRCROOT)=."
 
   # Desktop and Notification Center widget. Sandboxed, as WidgetKit requires;
   # it reads the status snapshot the app writes (Models/WidgetSnapshot.swift).

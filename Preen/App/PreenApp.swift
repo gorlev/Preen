@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+/// Starts the app, or a bare host while unit tests run (TestEnvironment.swift).
 @main
+enum PreenMain {
+    static func main() {
+        if TestEnvironment.isActive {
+            TestHostApp.main()
+        } else {
+            PreenApp.main()
+        }
+    }
+}
+
 struct PreenApp: App {
     @NSApplicationDelegateAdaptor(PreenAppDelegate.self) private var appDelegate
     @AppStorage(AutoRefreshSettings.menuBarKey) private var showsMenuBarExtra = true
     @State private var model = AppModel.shared
     @State private var router = AppRouter()
     @State private var updater = AppUpdater()
-
-    init() {
-        #if DEBUG
-        if BackupSelfCheck.isRequested { BackupSelfCheck.runAndExit() }
-        #endif
-    }
 
     var body: some Scene {
         // One main window: Preen manages a single library, so a second copy

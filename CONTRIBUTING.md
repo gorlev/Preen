@@ -45,8 +45,10 @@ open Preen.xcodeproj
    `Localizable.stringsdict`.
 5. Build the app and, for UI changes, check the affected screens in light and dark
    appearance (the screenshot mode in docs/DEVELOPMENT.md helps).
-6. Add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
-7. Write commit messages in English, in the imperative mood ("Add …", "Fix …").
+6. Run the unit tests and `scripts/check.sh` before opening the pull request, and add
+   tests for logic you change (see [Tests](docs/DEVELOPMENT.md#tests)).
+7. Add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
+8. Write commit messages in English, in the imperative mood ("Add …", "Fix …").
 
 By contributing, you agree that your contributions are licensed under the
 [GNU General Public License v3.0](LICENSE).

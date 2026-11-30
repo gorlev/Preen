@@ -48,6 +48,14 @@ version is 0, minor versions may include breaking changes.
   indicators and icon-only buttons have names, and headings are marked. Escape closes
   every sheet, Delete removes the selected source (with Undo), and Window > Show Activity
   opens the downloads popover. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+- **Tests:** unit tests (source parsing, update matching, platform detection, diagnostics
+  redaction, the backup format and its merge rules, device apps, links, signing options)
+  and `scripts/check.sh` (localization files, format specifiers, build machine paths in a
+  built app), both run in CI.
+
+### Fixed
+- Screenshot mode no longer overwrites the default signing certificate setting.
+- Release builds no longer contain a home folder path in the diagnostics code.
 
 ## [0.2.0] - 2026-11-30
 

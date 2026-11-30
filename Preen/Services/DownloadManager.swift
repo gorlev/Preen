@@ -66,6 +66,8 @@ final class DownloadManager: NSObject, URLSessionDownloadDelegate {
         // downloads folder, e.g. when an .ipa is opened for testing.
         if SnapshotMode.isActive { base = FileManager.default.temporaryDirectory }
         #endif
+        // Unit tests likewise.
+        if TestEnvironment.isActive { base = FileManager.default.temporaryDirectory }
         let dir = base.appendingPathComponent("Preen/Downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir

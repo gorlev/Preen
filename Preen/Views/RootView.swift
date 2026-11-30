@@ -183,15 +183,18 @@ struct RootView: View {
             IncomingFiles.shared.receive([url])
             return
         }
-        if url.scheme?.lowercased() == "preen", url.host?.lowercased() == "library" {
+        switch IncomingLink(url) {
+        case .library:
             router.sidebar = .library
             NSApp.activate(ignoringOtherApps: true)
-            return
+        case .addSource(let sourceURL):
+            addIncomingSource(sourceURL)
+        case nil:
+            break
         }
-        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              comps.host?.lowercased() == "source",
-              let sourceURL = comps.queryItems?.first(where: { $0.name == "url" })?.value,
-              !sourceURL.isEmpty else { return }
+    }
+
+    private func addIncomingSource(_ sourceURL: String) {
         router.sidebar = .allApps
         Task {
             do {

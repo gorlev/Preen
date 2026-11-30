@@ -106,7 +106,9 @@ final class AppModel {
     var certificates: [SigningCertificate]
     var devices: [Device]
     var defaultCertificateID: UUID? {
-        didSet { UserDefaults.standard.set(defaultCertificateID?.uuidString, forKey: Self.defaultCertificateKey) }
+        didSet {
+            if persistsRecords { UserDefaults.standard.set(defaultCertificateID?.uuidString, forKey: Self.defaultCertificateKey) }
+        }
     }
     var jobs: [InstallJob] = []
 
@@ -140,11 +142,11 @@ final class AppModel {
     // Apple ID signing (see AppleAccount.swift).
     var appleLoginState: AppleIDLoginState = .idle
     /// The signed-in Apple ID; its password is in the Keychain.
-    var appleEmail: String? = UserDefaults.standard.string(forKey: AppleIDSettings.emailKey) {
+    var appleEmail: String? = AppModel.storedString(forKey: AppleIDSettings.emailKey) {
         didSet { if persistsRecords { UserDefaults.standard.set(appleEmail, forKey: AppleIDSettings.emailKey) } }
     }
     var appleTeams: [AppleTeam] = []
-    var appleTeamID: String? = UserDefaults.standard.string(forKey: AppleIDSettings.teamKey) {
+    var appleTeamID: String? = AppModel.storedString(forKey: AppleIDSettings.teamKey) {
         didSet { if persistsRecords { UserDefaults.standard.set(appleTeamID, forKey: AppleIDSettings.teamKey) } }
     }
     var appleUsage: AppleAccountUsage?
@@ -162,11 +164,17 @@ final class AppModel {
         self.certificates = certificates
         self.devices = devices
         // Restore the user's chosen default if that certificate still exists.
-        let storedID = UserDefaults.standard.string(forKey: Self.defaultCertificateKey).flatMap(UUID.init(uuidString:))
+        let storedID = Self.storedString(forKey: Self.defaultCertificateKey).flatMap(UUID.init(uuidString:))
         self.defaultCertificateID = certificates.first { $0.id == storedID }?.id ?? certificates.first?.id
     }
 
     private static let defaultCertificateKey = "preen.defaultCertificateID"
+
+    /// A stored setting. Unit tests run inside the app and share its
+    /// preferences, so they never see the user's values.
+    private static func storedString(forKey key: String) -> String? {
+        TestEnvironment.isActive ? nil : UserDefaults.standard.string(forKey: key)
+    }
 
     var defaultCertificate: SigningCertificate? {
         certificates.first { $0.id == defaultCertificateID } ?? certificates.first
@@ -1012,7 +1020,8 @@ extension AppModel {
     /// The one model of the running app. The windows and the menu bar extra
     /// get it from PreenApp; Shortcuts actions run in the same process but
     /// outside any view, so they reach the same instance through here.
-    static let shared: AppModel = SnapshotMode.isActive ? .preview : .live()
+    /// Unit tests get sample data too, so nothing real is loaded.
+    static let shared: AppModel = SnapshotMode.isActive || TestEnvironment.isActive ? .preview : .live()
 
     /// The running app: real sources (seeded on first launch), real persisted
     /// certificates, and real devices discovered via the idevice backend.

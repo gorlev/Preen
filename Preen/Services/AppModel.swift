@@ -190,7 +190,8 @@ final class AppModel {
         "https://apps.altstore.io"
     ]
 
-    private var persistedURLStrings: [String] {
+    /// Internal (not private) so a backup can save and restore the list.
+    var persistedURLStrings: [String] {
         get { UserDefaults.standard.stringArray(forKey: Self.sourceURLsKey) ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: Self.sourceURLsKey) }
     }
@@ -355,7 +356,13 @@ final class AppModel {
             defer { if access { provisionURL.stopAccessingSecurityScopedResource() } }
             provisionData = try Data(contentsOf: provisionURL)
         }
+        try await importCertificate(p12Data: p12Data, password: password, provisionData: provisionData)
+    }
 
+    /// Imports signing material that is already in memory (from the files
+    /// above, or from a backup being restored).
+    @discardableResult
+    func importCertificate(p12Data: Data, password: String, provisionData: Data?) async throws -> SigningCertificate {
         let p12 = p12Data
         let profileData = provisionData
         let parsed = try await Task.detached { try CertificateImporter.parseP12(data: p12, password: password) }.value
@@ -392,6 +399,7 @@ final class AppModel {
         certStore.persist(certificates)
         // A newer certificate or profile is what lets expiring installs renew.
         Task { await refreshDueInstalls() }
+        return cert
     }
 
     func removeCertificate(_ certificate: SigningCertificate) {

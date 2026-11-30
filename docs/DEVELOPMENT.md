@@ -35,5 +35,17 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 ```
 
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
-`addSource`, `importCertificate`, `addDevice`, `guide`, `settings`. Capture the
+`addSource`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
+`restore`, `restoreSummary`. Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
+
+## Backup format check
+
+Debug builds can check the `.preenbackup` format (encryption round trip, refused wrong
+passwords and damaged files, merge rules) on sample data only:
+
+```sh
+PREEN_BACKUP_SELFCHECK=1 path/to/Debug/Preen.app/Contents/MacOS/Preen
+```
+
+It prints one line per check and exits with status 0 when all pass.

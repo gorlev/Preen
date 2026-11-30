@@ -7,7 +7,8 @@ import AppKit
 /// and dark without touching the user's real library, sources or devices.
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
-///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog
+///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|
+///                    backup|restore|restoreSummary
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -72,6 +73,9 @@ enum SnapshotMode {
         case "importCertificate": router.sheet = .importCertificate
         case "addDevice": router.sheet = .addDevice
         case "appleSignIn": router.sheet = .appleSignIn
+        case "backup": router.sheet = .backup
+        case "restore": router.sheet = .restore(nil)
+        case "restoreSummary": router.sheet = .restore(MockData.backupManifest)
         case "guide": openWindow(id: GuideWindow.id)
         case "settings": openSettings()
         case "deviceLog": openWindow(id: DeviceLogWindow.id)

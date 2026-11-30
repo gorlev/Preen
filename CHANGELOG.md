@@ -24,6 +24,11 @@ version is 0, minor versions may include breaking changes.
 - **Shortcuts actions:** Install IPA (with an optional device and signing method, and an
   option to wait until the install finishes), Check for App Updates, Refresh Expiring Apps
   and Library Apps, plus ready-made shortcuts with Siri phrases in Turkish and English.
+- **Backup and restore:** File > Back Up… saves sources, settings, imported certificates
+  (with their passwords), install records and the Library, optionally with the downloaded
+  IPA files, to one `.preenbackup` file encrypted with a password you choose (AES-GCM, key
+  from PBKDF2). File > Restore Backup… shows what the file holds and merges the parts you
+  pick without duplicating anything. Also in Settings > Backup.
 
 ## [0.2.0] - 2026-11-30
 

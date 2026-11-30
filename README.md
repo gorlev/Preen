@@ -73,6 +73,11 @@
   (no Apple Configurator needed).
 - See and remove the apps installed on a device, with Preen's installs marked and the
   free account's 3-app limit shown.
+- **Open with JIT** — start a development-signed app with just-in-time compilation
+  allowed (emulators and similar apps need it). Requires iOS, iPadOS or tvOS 17.4 or later,
+  Developer Mode and Xcode on the Mac, whose Developer Disk Image Preen mounts when
+  needed. On A15, M2 and later chips with iOS 26 or later, the app itself has to support
+  JIT there; Preen serves the requests of apps that do.
 - A live **device log** window with filtering and saving.
 
 **Staying signed**
@@ -151,6 +156,7 @@ certificate with Xcode or the developer portal.
 | "Maximum number of installed apps" | Free accounts can run 3 sideloaded apps per device at a time. Remove one first. |
 | "App ID limit reached" | Free accounts can create 10 App IDs per 7 days. Wait, or reinstall an app you signed before. |
 | An Apple TV is not found | Keep **Settings → Remotes and Devices → Remote App and Devices** open on the Apple TV, use the same network, and turn off VPN or iCloud Private Relay. |
+| "JIT could not be enabled" | The app must be signed with an Apple ID or a development certificate, the device unlocked with Developer Mode on, and Xcode installed and opened once on the Mac. On an iPhone 13 or later with iOS 26 or later, only apps built for JIT on those systems can use it. |
 | Sign-in fails with an anisette error | Try again later or pick another anisette server in Settings. |
 
 For anything else, open **Window → Device Log** while installing — the reason is usually there.

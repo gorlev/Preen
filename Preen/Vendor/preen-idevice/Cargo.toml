@@ -3,7 +3,7 @@ name = "preen-idevice"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "C FFI wrapper around the idevice and isideload crates for Preen (device listing, IPA install, syslog, Apple ID signing)."
+description = "C FFI wrapper around the idevice and isideload crates for Preen (device listing, IPA install, syslog, JIT, Apple ID signing)."
 
 [lib]
 name = "preen_idevice"
@@ -11,7 +11,7 @@ crate-type = ["staticlib"]
 
 [dependencies]
 # Pinned: the idevice crate makes breaking changes on point releases before 0.2.
-idevice = { version = "=0.1.68", default-features = false, features = ["ring", "usbmuxd", "pair", "afc", "installation_proxy", "mdns", "remote_pairing", "rsd", "tcp", "tunnel_tcp_stack", "syslog_relay"] }
+idevice = { version = "=0.1.68", default-features = false, features = ["ring", "usbmuxd", "pair", "afc", "installation_proxy", "mdns", "remote_pairing", "rsd", "tcp", "tunnel_tcp_stack", "syslog_relay", "core_device_proxy", "debug_proxy", "dvt", "mobile_image_mounter", "cryptexd", "tss"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }
 mdns-sd = "=0.22.0"
 plist = "1"

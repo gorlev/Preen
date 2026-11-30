@@ -223,6 +223,46 @@ enum DeviceService {
             ?? String(localized: "Kurulum başarısız oldu."))
     }
 
+    // MARK: - JIT
+    //
+    // Like the log calls, these skip ffiLock: opening an app with JIT can stay
+    // attached for minutes, and it opens its own tunnel to the device.
+
+    private struct JITProgressDTO: Decodable {
+        var stage: JITStage
+    }
+
+    /// Launches the app on the device and lets it use JIT. Blocks until the
+    /// app runs on its own, which can take minutes on devices where the app
+    /// has to ask for its executable memory; call off the main actor.
+    static func enableJIT(udid: String, bundleId: String) throws -> JITResult {
+        // An empty folder means the one Xcode installs the disk images in.
+        guard let response = callUnlocked({ preen_idevice_enable_jit(udid, bundleId, "") }) else {
+            throw JITFailure(kind: .other, detail: String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let failure = JITFailure(response: response) { throw failure }
+        guard let data = response.data(using: .utf8),
+              let result = try? JSONDecoder().decode(JITResult.self, from: data) else {
+            throw JITFailure(kind: .other, detail: String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        return result
+    }
+
+    /// How far the running `enableJIT` call is. Non-blocking.
+    static func jitStage() -> JITStage {
+        guard let response = callUnlocked({ preen_idevice_jit_status_json() }),
+              let data = response.data(using: .utf8),
+              let progress = try? JSONDecoder().decode(JITProgressDTO.self, from: data) else {
+            return .idle
+        }
+        return progress.stage
+    }
+
+    /// Ends the running `enableJIT` call; the app keeps running. Non-blocking.
+    static func cancelJIT() {
+        _ = callUnlocked { preen_idevice_cancel_jit() }
+    }
+
     // MARK: - Live syslog
     //
     // None of these take ffiLock. usbmuxd serves each client socket

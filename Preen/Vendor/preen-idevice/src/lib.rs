@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! C FFI over the `idevice` crate: list USB/network devices, install a
-//! signed .ipa, stream the device syslog and sign in with an Apple ID for
-//! free-account provisioning. Consumed by Preen's Swift layer through
+//! signed .ipa, stream the device syslog, enable JIT for an installed app and
+//! sign in with an Apple ID for free-account provisioning. Consumed by Preen's Swift layer through
 //! `preen_idevice.h`.
 
 use std::collections::HashMap;
@@ -32,6 +32,7 @@ use tokio::net::TcpStream;
 use tokio::sync::oneshot;
 
 mod appleid;
+mod jit;
 mod pairing;
 mod syslog;
 mod wifi;
@@ -693,6 +694,9 @@ async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
 struct RemoteLink {
     handle: AdapterHandle,
     rsd: RsdHandshake,
+    /// Where the service list is served inside the tunnel; it is read again
+    /// after a change on the device adds services.
+    rsd_port: u16,
     _control: RemotePairingClient<RpPairingSocket<TcpStream>>,
 }
 
@@ -743,6 +747,7 @@ async fn open_remote_link_inner(pairing_file: &mut RpPairingFile) -> Result<Remo
     Ok(RemoteLink {
         handle,
         rsd,
+        rsd_port,
         _control: control,
     })
 }

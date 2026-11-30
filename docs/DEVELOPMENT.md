@@ -61,8 +61,10 @@ Unit tests live in `PreenTests/` (Swift Testing) and cover the logic that is eas
 break: version comparison and update matching, source parsing, platform detection
 from Info.plist, certificate and device filtering, diagnostics redaction, the
 `.preenbackup` format (round trip, wrong passwords, edited, reordered and cut-off
-files) and its merge rules, device app classification, `preen://` links and signing
-options. Run them with:
+files) and its merge rules, device app classification, the results of opening an app
+with JIT, `preen://` links and signing options. The Rust crate has its own tests
+(`cargo test --release` in `Preen/Vendor/preen-idevice`), including the debugger's side
+of the JIT requests against a scripted debug server. Run them with:
 
 ```sh
 xcodegen generate

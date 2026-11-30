@@ -71,3 +71,52 @@ struct DeviceAppTests {
         #expect(model.freeAccountApps(on: device) == nil)
     }
 }
+
+@Suite("Opening with JIT")
+struct JITTests {
+    private func result(_ json: String) throws -> JITResult {
+        try JSONDecoder().decode(JITResult.self, from: Data(json.utf8))
+    }
+
+    @Test("Decodes the device backend's result and failures")
+    func decoding() throws {
+        let done = try result(#"{"ok":true,"pid":412,"needsAppSupport":true,"requests":3,"outcome":"detached"}"#)
+        #expect(done == JITResult(pid: 412, needsAppSupport: true, requests: 3, outcome: .detached))
+
+        let failure = JITFailure(response: #"{"error":"Developer Mode is turned off on the device","kind":"developerModeOff"}"#)
+        #expect(failure?.kind == .developerModeOff)
+        // A kind this version does not know is still an error, with the backend's text.
+        let unknown = JITFailure(response: #"{"error":"something new","kind":"fromTheFuture"}"#)
+        #expect(unknown?.kind == .other && unknown?.message == "something new")
+        #expect(JITFailure(response: #"{"ok":true,"pid":1}"#) == nil)
+    }
+
+    @Test("Stages decode from the backend's names")
+    func stages() throws {
+        struct Progress: Decodable { var stage: JITStage }
+        let progress = try JSONDecoder().decode(Progress.self, from: Data(#"{"stage":"waiting","requests":0}"#.utf8))
+        #expect(progress.stage == .waiting)
+        #expect(JITStage.mounting.label != JITStage.waiting.label)
+    }
+
+    @Test("An app that never asks is reported as not enabled, a stopped wait is not reported")
+    func reports() throws {
+        let enabled = JITReport.make(appName: "Alpha", result: .success(
+            JITResult(pid: 1, needsAppSupport: false, requests: 0, outcome: .detached)))
+        let unanswered = JITReport.make(appName: "Alpha", result: .success(
+            JITResult(pid: 1, needsAppSupport: true, requests: 0, outcome: .unanswered)))
+        #expect(enabled != nil && unanswered != nil)
+        #expect(enabled?.title != unanswered?.title)
+        #expect(unanswered?.message.contains("Alpha") == true)
+
+        #expect(JITReport.make(appName: "Alpha", result: .success(
+            JITResult(pid: 1, needsAppSupport: true, requests: 0, outcome: .cancelled))) == nil)
+        #expect(JITReport.make(appName: "Alpha", result: .failure(
+            JITFailure(kind: .cancelled, detail: "cancelled"))) == nil)
+
+        let locked = JITReport.make(appName: "Alpha", result: .failure(
+            JITFailure(kind: .deviceLocked, detail: "DeviceLocked")))
+        #expect(locked?.title == unanswered?.title)
+        #expect(locked?.message != "DeviceLocked")
+    }
+}

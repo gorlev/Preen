@@ -81,6 +81,42 @@ char *preen_idevice_syslog_read(unsigned int max_lines);
 // next start. Safe to call repeatedly. Returns {"ok":true}.
 char *preen_idevice_syslog_stop(void);
 
+// Launches the app with bundle_id on the device with udid and lets it use JIT
+// (just-in-time compilation): the app is started suspended (a running copy is
+// replaced), the device's debug server attaches to it and detaches again.
+// Works for development-signed apps (get-task-allow) on iOS, iPadOS and tvOS
+// 17.4 and later with Developer Mode on; paired devices are reached over the
+// network, others through usbmuxd. If the Developer Disk Image is not mounted
+// yet, it is mounted from image_root, the folder Xcode keeps the images in
+// (NULL or empty: /Library/Developer/DeveloperDiskImages); Apple's signing
+// server personalizes it, so mounting needs the internet.
+//
+// Blocking. Returns {"ok":true,"pid":N,"needsAppSupport":bool,"requests":N,
+// "outcome":"detached|unanswered|cancelled|exited"}. "needsAppSupport" is true
+// on chips with a Trusted Execution Monitor (A15, M2 and later) from iOS 26:
+// there the debugger stays attached and prepares each executable region the
+// app asks for (brk #0xf00d, request number in x16: 0 detach, 1 prepare the
+// region x0/x1) until the app detaches ("detached", with "requests" regions
+// prepared), nothing was asked for ten minutes ("unanswered"),
+// preen_idevice_cancel_jit was called ("cancelled") or the app quit
+// ("exited"). An app that never asks cannot use JIT on those devices.
+// Elsewhere the outcome is always "detached" and JIT is available at once.
+//
+// Errors are {"error":"...","kind":"imageMissing|developerModeOff|
+// deviceLocked|notDebuggable|appMissing|unsupportedSystem|network|busy|
+// cancelled|other"}. One call runs at a time ("busy").
+char *preen_idevice_enable_jit(const char *udid, const char *bundle_id,
+                               const char *image_root);
+
+// Progress of the running preen_idevice_enable_jit call:
+// {"stage":"idle|connecting|mounting|launching|attaching|waiting",
+// "requests":N}. Cheap; safe to poll from any thread.
+char *preen_idevice_jit_status_json(void);
+
+// Ends the running preen_idevice_enable_jit call: the debugger detaches and
+// the app keeps running. Safe to call repeatedly. Returns {"ok":true}.
+char *preen_idevice_cancel_jit(void);
+
 // --- Apple ID (free account signing) ---------------------------------------
 // Errors from these calls are {"error":"...","kind":"wrongPassword|wrongCode|
 // anisette|locked|appIDLimit|certificateLimit|network|other","code":N|null}.

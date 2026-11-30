@@ -703,3 +703,29 @@
 "Cihazda Preen'in seçilmesi bekleniyor…" = "Warten, bis Preen auf dem Gerät ausgewählt wird …";
 "Kablosuz Eşleştir" = "Drahtlos koppeln";
 "%@ eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz." = "%@ ist gekoppelt; Sie können jetzt Apps über WLAN installieren.";
+
+/* Open with JIT */
+"JIT ile Aç" = "Mit JIT öffnen";
+"Uygulamayı cihazda JIT etkin olarak aç" = "App auf dem Gerät mit aktiviertem JIT öffnen";
+"“%@” uygulamasını JIT ile aç" = "„%@“ mit JIT öffnen";
+"Beklemeyi durdur; uygulama açık kalır" = "Nicht länger warten; die App bleibt geöffnet";
+"“%@” için JIT beklemesini durdur" = "Nicht länger auf JIT für „%@“ warten";
+"Cihaza bağlanılıyor…" = "Verbindung zum Gerät wird hergestellt …";
+"Geliştirici disk görüntüsü bağlanıyor…" = "Developer Disk Image wird aktiviert …";
+"Uygulama açılıyor…" = "App wird geöffnet …";
+"Hata ayıklayıcı bağlanıyor…" = "Debugger wird verbunden …";
+"Uygulamanın JIT isteği bekleniyor…" = "Warten auf die JIT-Anfrage der App …";
+"JIT etkin" = "JIT aktiviert";
+"JIT etkinleştirilemedi" = "JIT konnte nicht aktiviert werden";
+"“%@” JIT ile açıldı." = "„%@“ wurde mit JIT geöffnet.";
+"“%@” açıldı, ancak JIT için istekte bulunmadı. Bu cihazda (A15, M2 veya daha yeni bir çip; iOS 26 ve sonrası) JIT yalnızca bunu destekleyen uygulamalarda çalışır." = "„%@“ wurde geöffnet, hat aber kein JIT angefordert. Auf diesem Gerät (A15, M2 oder neuerer Chip; iOS 26 und neuer) funktioniert JIT nur in Apps, die es unterstützen.";
+"“%@” JIT hazırlanırken kapandı." = "„%@“ wurde beendet, während JIT eingerichtet wurde.";
+"Geliştirici disk görüntüsü bulunamadı. Xcode'u kurup bir kez açın; Preen görüntüyü Xcode'un kurduğu yerden alır." = "Das Developer Disk Image wurde nicht gefunden. Installieren Sie Xcode und öffnen Sie es einmal; Preen verwendet das Image von dort, wo Xcode es installiert.";
+"Cihazda Geliştirici Modu kapalı. Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın." = "Der Entwicklermodus ist auf dem Gerät deaktiviert. Aktivieren Sie ihn unter „Einstellungen“ › „Datenschutz & Sicherheit“ › „Entwicklermodus“.";
+"Cihaz kilitli. Kilidini açıp yeniden deneyin." = "Das Gerät ist gesperrt. Entsperren Sie es und versuchen Sie es erneut.";
+"Uygulama zamanında açılmadı. Cihazın kilidini açıp yeniden deneyin." = "Die App wurde nicht rechtzeitig geöffnet. Entsperren Sie das Gerät und versuchen Sie es erneut.";
+"Bu uygulama geliştirme için imzalanmamış (get-task-allow yetkisi yok). JIT yalnızca Apple ID ile veya bir geliştirme sertifikasıyla imzalanan uygulamalarda kullanılabilir." = "Diese App ist nicht für die Entwicklung signiert (die Berechtigung get-task-allow fehlt). JIT ist nur für Apps verfügbar, die mit einer Apple-ID oder einem Entwicklungszertifikat signiert wurden.";
+"Uygulama cihazda bulunamadı. Uygulamaları yeniden listeleyin." = "Die App wurde auf dem Gerät nicht gefunden. Listen Sie die Apps erneut auf.";
+"JIT ile açmak için iOS, iPadOS veya tvOS 17.4 ya da sonrası gerekir." = "Zum Öffnen mit JIT ist iOS, iPadOS oder tvOS 17.4 oder neuer erforderlich.";
+"Geliştirici disk görüntüsü Apple'ın sunucusunda imzalanamadı. İnternet bağlantınızı denetleyin." = "Der Apple-Server konnte das Developer Disk Image nicht signieren. Prüfen Sie Ihre Internetverbindung.";
+"Başka bir uygulama JIT ile açılıyor. Bitmesini bekleyin veya durdurun." = "Eine andere App wird gerade mit JIT geöffnet. Warten Sie, bis der Vorgang abgeschlossen ist, oder stoppen Sie ihn.";

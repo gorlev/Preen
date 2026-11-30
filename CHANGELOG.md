@@ -15,6 +15,13 @@ version is 0, minor versions may include breaking changes.
   iOS 26.4, Wi-Fi installs need this pairing, because the device only answers a paired
   computer for those requests. iPhones that usbmuxd no longer lists over Wi-Fi are now
   found on the network too, and marked as needing pairing where that applies.
+- **Open with JIT:** the app list on a device's page can start a development-signed app
+  with JIT allowed: Preen mounts Xcode's Developer Disk Image if needed, launches the app
+  suspended, and attaches and detaches the device's debug server. Works over USB (iOS
+  17.4 and later) and for devices paired over the network. On A15, M2 and later chips
+  with iOS 26 or later the debugger stays attached and prepares the executable memory
+  the app asks for (the `brk #0xf00d` requests StikDebug's universal script defined);
+  apps without that support cannot use JIT on those devices, and Preen says so.
 
 ## [0.3.0] - 2026-11-30
 

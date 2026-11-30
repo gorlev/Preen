@@ -2,8 +2,8 @@
 import Foundation
 
 /// The apps installed on a device: listing them, telling which ones Preen
-/// installed, removing them, and how much of a free account's per-device
-/// limit they use.
+/// installed, removing them, opening them with JIT, and how much of a free
+/// account's per-device limit they use.
 extension AppModel {
 
     /// How many apps signed with a free Apple ID can be on one device at once.
@@ -88,5 +88,45 @@ extension AppModel {
         }
         installRecords.removeAll { $0.deviceUDID == udid && $0.bundleIdentifier == bundleID }
         deviceApps[udid]?.apps.removeAll { $0.bundleIdentifier == bundleID }
+    }
+
+    /// Launches the app on the device with JIT allowed (see JIT.swift) and
+    /// returns what to tell the user, or nil when there is nothing to say.
+    /// One app at a time; `jitSession` shows which one and how far it is.
+    func openWithJIT(_ app: DeviceApp, on device: Device) async -> JITReport? {
+        guard !SnapshotMode.isActive else { return nil }
+        guard jitSession == nil else {
+            return JITReport.make(appName: app.name,
+                                  result: .failure(JITFailure(kind: .busy, detail: "")))
+        }
+        let udid = device.udid
+        let bundleID = app.bundleIdentifier
+        jitSession = JITSession(udid: udid, bundleIdentifier: bundleID)
+        // The backend call blocks until the app runs on its own; its stage
+        // is read on the side.
+        let stages = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(400))
+                let stage = DeviceService.jitStage()
+                if stage != .idle { self?.jitSession?.stage = stage }
+            }
+        }
+        let result: Result<JITResult, JITFailure> = await Task.detached(priority: .userInitiated) {
+            do {
+                return .success(try DeviceService.enableJIT(udid: udid, bundleId: bundleID))
+            } catch let failure as JITFailure {
+                return .failure(failure)
+            } catch {
+                return .failure(JITFailure(kind: .other, detail: describe(error)))
+            }
+        }.value
+        stages.cancel()
+        jitSession = nil
+        return JITReport.make(appName: app.name, result: result)
+    }
+
+    /// Stops waiting for the app being opened with JIT; the app keeps running.
+    func stopJIT() {
+        DeviceService.cancelJIT()
     }
 }

@@ -120,6 +120,8 @@ final class AppModel {
     var isScanningDevices = false
     /// Apps installed on each device, by UDID, listed on demand (DeviceApps.swift).
     var deviceApps: [String: DeviceAppList] = [:]
+    /// The app being opened with JIT, if any (DeviceApps.swift).
+    var jitSession: JITSession?
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared

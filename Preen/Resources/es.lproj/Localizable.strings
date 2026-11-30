@@ -703,3 +703,29 @@
 "Cihazda Preen'in seçilmesi bekleniyor…" = "Esperando a que se elija Preen en el dispositivo…";
 "Kablosuz Eşleştir" = "Enlazar sin cables";
 "%@ eşleştirildi; Wi-Fi'de uygulama kurabilirsiniz." = "%@ está enlazado; ya puedes instalar apps por Wi-Fi.";
+
+/* Open with JIT */
+"JIT ile Aç" = "Abrir con JIT";
+"Uygulamayı cihazda JIT etkin olarak aç" = "Abrir la app en el dispositivo con JIT activado";
+"“%@” uygulamasını JIT ile aç" = "Abrir «%@» con JIT";
+"Beklemeyi durdur; uygulama açık kalır" = "Dejar de esperar; la app sigue abierta";
+"“%@” için JIT beklemesini durdur" = "Dejar de esperar el JIT de «%@»";
+"Cihaza bağlanılıyor…" = "Conectando con el dispositivo…";
+"Geliştirici disk görüntüsü bağlanıyor…" = "Montando la imagen de disco de desarrollador…";
+"Uygulama açılıyor…" = "Abriendo la app…";
+"Hata ayıklayıcı bağlanıyor…" = "Conectando el depurador…";
+"Uygulamanın JIT isteği bekleniyor…" = "Esperando a que la app solicite JIT…";
+"JIT etkin" = "JIT activado";
+"JIT etkinleştirilemedi" = "No se ha podido activar JIT";
+"“%@” JIT ile açıldı." = "«%@» se ha abierto con JIT.";
+"“%@” açıldı, ancak JIT için istekte bulunmadı. Bu cihazda (A15, M2 veya daha yeni bir çip; iOS 26 ve sonrası) JIT yalnızca bunu destekleyen uygulamalarda çalışır." = "«%@» se ha abierto, pero no ha solicitado JIT. En este dispositivo (chip A15, M2 o posterior; iOS 26 y posterior), JIT solo funciona en las apps compatibles.";
+"“%@” JIT hazırlanırken kapandı." = "«%@» se ha cerrado mientras se preparaba JIT.";
+"Geliştirici disk görüntüsü bulunamadı. Xcode'u kurup bir kez açın; Preen görüntüyü Xcode'un kurduğu yerden alır." = "No se ha encontrado la imagen de disco de desarrollador. Instala Xcode y ábrelo una vez; Preen toma la imagen del lugar donde Xcode la instala.";
+"Cihazda Geliştirici Modu kapalı. Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın." = "El modo de desarrollador está desactivado en el dispositivo. Actívalo en Ajustes › Privacidad y seguridad › Modo desarrollador.";
+"Cihaz kilitli. Kilidini açıp yeniden deneyin." = "El dispositivo está bloqueado. Desbloquéalo e inténtalo de nuevo.";
+"Uygulama zamanında açılmadı. Cihazın kilidini açıp yeniden deneyin." = "La app no se ha abierto a tiempo. Desbloquea el dispositivo e inténtalo de nuevo.";
+"Bu uygulama geliştirme için imzalanmamış (get-task-allow yetkisi yok). JIT yalnızca Apple ID ile veya bir geliştirme sertifikasıyla imzalanan uygulamalarda kullanılabilir." = "Esta app no está firmada para desarrollo (le falta la autorización get-task-allow). JIT solo está disponible para apps firmadas con un Apple ID o con un certificado de desarrollo.";
+"Uygulama cihazda bulunamadı. Uygulamaları yeniden listeleyin." = "No se ha encontrado la app en el dispositivo. Vuelve a listar las apps.";
+"JIT ile açmak için iOS, iPadOS veya tvOS 17.4 ya da sonrası gerekir." = "Para abrir con JIT se necesita iOS, iPadOS o tvOS 17.4 o posterior.";
+"Geliştirici disk görüntüsü Apple'ın sunucusunda imzalanamadı. İnternet bağlantınızı denetleyin." = "El servidor de Apple no ha podido firmar la imagen de disco de desarrollador. Comprueba tu conexión a internet.";
+"Başka bir uygulama JIT ile açılıyor. Bitmesini bekleyin veya durdurun." = "Se está abriendo otra app con JIT. Espera a que termine o detenla.";

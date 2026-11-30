@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The apps on a connected device, for the device page: Preen's installs
 /// first, then apps sideloaded by other tools; App Store apps only on request.
-/// Each can be removed after a confirmation.
+/// Each can be removed after a confirmation; sideloaded apps can be opened
+/// with JIT.
 struct DeviceAppsSection: View {
     @Environment(AppModel.self) private var model
     let device: Device
@@ -11,6 +12,7 @@ struct DeviceAppsSection: View {
     @State private var pendingRemoval: DeviceApp?
     @State private var removalError: String?
     @State private var removing: Set<String> = []
+    @State private var jitReport: JITReport?
 
     private var list: DeviceAppList? { model.appList(for: device) }
 
@@ -68,6 +70,10 @@ struct DeviceAppsSection: View {
             get: { removalError != nil }, set: { if !$0 { removalError = nil } })) {
             Button("Tamam", role: .cancel) {}
         } message: { Text(removalError ?? "") }
+        .alert(jitReport?.title ?? "", isPresented: Binding(
+            get: { jitReport != nil }, set: { if !$0 { jitReport = nil } })) {
+            Button("Tamam", role: .cancel) {}
+        } message: { Text(jitReport?.message ?? "") }
     }
 
     @ViewBuilder private var content: some View {
@@ -109,7 +115,11 @@ struct DeviceAppsSection: View {
                 DeviceAppRow(app: app,
                              isPreen: model.isInstalledByPreen(app, on: device),
                              library: model.libraryApp(for: app),
-                             isRemoving: removing.contains(app.bundleIdentifier)) {
+                             isRemoving: removing.contains(app.bundleIdentifier),
+                             jitStage: jitStage(for: app),
+                             canOpenWithJIT: app.isSideloaded && model.jitSession == nil,
+                             onOpenWithJIT: { openWithJIT(app) },
+                             onStopJIT: { model.stopJIT() }) {
                     pendingRemoval = app
                 }
             }
@@ -125,6 +135,17 @@ struct DeviceAppsSection: View {
 
     private func load() {
         Task { await model.loadInstalledApps(for: device) }
+    }
+
+    /// The stage of opening this app with JIT, when it is the one being opened.
+    private func jitStage(for app: DeviceApp) -> JITStage? {
+        guard let session = model.jitSession, session.udid == device.udid,
+              session.bundleIdentifier == app.bundleIdentifier else { return nil }
+        return session.stage
+    }
+
+    private func openWithJIT(_ app: DeviceApp) {
+        Task { jitReport = await model.openWithJIT(app, on: device) }
     }
 
     private func remove(_ app: DeviceApp) {
@@ -145,6 +166,11 @@ private struct DeviceAppRow: View {
     let isPreen: Bool
     let library: LibraryApp?
     let isRemoving: Bool
+    /// Set while this app is being opened with JIT.
+    let jitStage: JITStage?
+    let canOpenWithJIT: Bool
+    let onOpenWithJIT: () -> Void
+    let onStopJIT: () -> Void
     let onRemove: () -> Void
 
     var body: some View {
@@ -161,21 +187,38 @@ private struct DeviceAppRow: View {
                     Text(app.name).lineLimit(1)
                     if isPreen { PreenBadge() }
                 }
-                Text(verbatim: subtitle)
+                Text(verbatim: jitStage?.label ?? subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help(subtitle)
+                    .help(jitStage?.label ?? subtitle)
             }
             // Name, "Installed with Preen" and version read as one stop; the
             // remove button stays its own element so it is not the row's action.
             .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
-            if isRemoving {
+            if let jitStage {
+                ProgressView().controlSize(.small)
+                    .accessibilityLabel(Text(jitStage.label))
+                // The debugger may wait minutes for an app that never asks.
+                Button("Durdur", systemImage: "stop.circle", action: onStopJIT)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Beklemeyi durdur; uygulama açık kalır")
+                    .accessibilityLabel(Text("“\(app.name)” için JIT beklemesini durdur"))
+            } else if isRemoving {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel(Text("Kaldırılıyor…"))
             } else {
+                if app.isSideloaded {
+                    Button("JIT ile Aç", systemImage: "bolt", action: onOpenWithJIT)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .disabled(!canOpenWithJIT)
+                        .help("Uygulamayı cihazda JIT etkin olarak aç")
+                        .accessibilityLabel(Text("“\(app.name)” uygulamasını JIT ile aç"))
+                }
                 Button("Kaldır…", systemImage: "trash", action: onRemove)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -184,10 +227,14 @@ private struct DeviceAppRow: View {
             }
         }
         .contextMenu {
+            if app.isSideloaded {
+                Button("JIT ile Aç", action: onOpenWithJIT)
+                    .disabled(!canOpenWithJIT || isRemoving)
+            }
             Button("Bundle ID'yi Kopyala") { copyToPasteboard(app.bundleIdentifier) }
             Divider()
             Button("Kaldır…", role: .destructive, action: onRemove)
-                .disabled(isRemoving)
+                .disabled(isRemoving || jitStage != nil)
         }
     }
 

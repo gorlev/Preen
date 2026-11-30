@@ -43,9 +43,12 @@ struct PreenApp: App {
                 .environment(model)
         }
 
+        // MenuBarExtra writes its binding back on every scene update; writing
+        // the same value to UserDefaults again would re-render the app and
+        // loop, so only real changes are stored.
         MenuBarExtra(isInserted: Binding(
             get: { showsMenuBarExtra && !SnapshotMode.isActive },
-            set: { showsMenuBarExtra = $0 })) {
+            set: { if $0 != showsMenuBarExtra && !SnapshotMode.isActive { showsMenuBarExtra = $0 } })) {
             MenuBarContent()
                 .environment(model)
         } label: {

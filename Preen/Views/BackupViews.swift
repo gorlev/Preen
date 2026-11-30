@@ -84,8 +84,11 @@ struct BackupSheet: View {
 
             HStack {
                 if isWorking {
-                    ProgressView(value: progress).frame(width: 120)
-                    Text("Yedekleniyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView(value: progress).frame(width: 120)
+                        Text("Yedekleniyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") {
@@ -124,6 +127,7 @@ struct BackupSheet: View {
             }
             .padding(20)
         }
+        .dismissesOnEscape { dismiss() }
     }
 
     private func chooseDestination() {
@@ -204,6 +208,7 @@ struct RestoreSheet: View {
                                 Label(fileURL.lastPathComponent, systemImage: "doc")
                                     .lineLimit(1)
                                     .truncationMode(.middle)
+                                    .help(fileURL.lastPathComponent)
                             } else {
                                 Text("Seçilmedi").foregroundStyle(.secondary)
                             }
@@ -235,8 +240,11 @@ struct RestoreSheet: View {
 
             HStack {
                 if isWorking {
-                    ProgressView().controlSize(.small)
-                    Text("Açılıyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Açılıyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") { dismiss() }
@@ -305,8 +313,11 @@ struct RestoreSheet: View {
 
             HStack {
                 if isWorking {
-                    ProgressView(value: progress).frame(width: 120)
-                    Text("Geri yükleniyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView(value: progress).frame(width: 120)
+                        Text("Geri yükleniyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") { dismiss() }
@@ -396,6 +407,7 @@ struct RestoreSheet: View {
             }
             .padding(20)
         }
+        .dismissesOnEscape { dismiss() }
     }
 }
 

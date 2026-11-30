@@ -103,6 +103,9 @@ private struct ScreenshotViewer: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Ekran görüntüsü \(index + 1)"))
+                .accessibilityAddTraits(.isImage)
                 .padding(.horizontal, 44)
 
                 HStack {
@@ -295,6 +298,7 @@ private struct SourceHeader: View {
                         .font(.title3)
                         .fontWeight(.semibold)
                         .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
                     if let subtitle = source.subtitle {
                         Text(subtitle)
                             .foregroundStyle(.secondary)
@@ -374,5 +378,8 @@ private struct NewsRow: View {
         .buttonStyle(.plain)
         .padding(.vertical, 2)
         .help(item.url?.host ?? "")
+        // A news item with a web address opens the browser; VoiceOver says
+        // "link" for it, and the help above names the site.
+        .accessibilityAddTraits(item.url != nil ? .isLink : [])
     }
 }

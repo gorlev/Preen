@@ -372,5 +372,38 @@
 			<string>Show All Apps (%lld)</string>
 		</dict>
 	</dict>
+	<!-- Accessibility -->
+	<key>%lld sertifika uyarısı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld certificate warning</string>
+			<key>other</key>
+			<string>%lld certificate warnings</string>
+		</dict>
+	</dict>
+	<key>%lld cihaz bağlı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld device connected</string>
+			<key>other</key>
+			<string>%lld devices connected</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

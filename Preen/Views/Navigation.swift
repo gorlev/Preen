@@ -91,6 +91,8 @@ final class AppRouter {
     var deviceSelection: String?
     var sheet: MainSheet?
     var isImportingIPA = false
+    /// The Activity popover; also opened from the Window menu.
+    var isShowingActivity = false
     var searchText = ""
     /// Signing mode the next install sheet starts with (set by "Update…" so
     /// the update uses the same method as the installed copy).
@@ -190,6 +192,9 @@ struct PreenCommands: Commands {
         CommandGroup(after: .windowList) {
             Button("Cihaz Günlüğü") { openWindow(id: DeviceLogWindow.id) }
                 .keyboardShortcut("l", modifiers: [.command, .option])
+            // The toolbar button only exists while there are jobs.
+            Button("Etkinliği Göster") { router.isShowingActivity = true }
+                .disabled(model.jobs.isEmpty)
         }
 
         CommandGroup(replacing: .help) {

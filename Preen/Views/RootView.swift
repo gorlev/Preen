@@ -223,6 +223,9 @@ struct SidebarView: View {
         List(selection: $router.sidebar) {
             Label("Kütüphane", systemImage: "square.stack.3d.up")
                 .badge(model.updateCount)
+                .accessibilityValue(badgeValue(model.updateCount) {
+                    Text("\($0) uygulama için güncelleme var")
+                })
                 .tag(SidebarItem.library)
 
             Section("Kaynaklar") {
@@ -236,6 +239,8 @@ struct SidebarView: View {
                                    tintHex: source.tintHex, size: 18)
                     }
                     .badge(source.apps.count)
+                    .accessibilityValue(badgeValue(source.apps.count) { Text("\($0) uygulama") })
+                    .help(source.name)
                     .tag(SidebarItem.source(source.sourceURL))
                     .contextMenu { sourceMenu(source) }
                 }
@@ -245,13 +250,27 @@ struct SidebarView: View {
             Section {
                 Label("İmzalama", systemImage: "checkmark.seal")
                     .badge(certificateAlerts)
+                    .accessibilityValue(badgeValue(certificateAlerts) { Text("\($0) sertifika uyarısı") })
                     .tag(SidebarItem.certificates)
                 Label("Cihazlar", systemImage: "iphone.gen3")
                     .badge(connectedDevices)
+                    .accessibilityValue(badgeValue(connectedDevices) { Text("\($0) cihaz bağlı") })
                     .tag(SidebarItem.devices)
             }
         }
         .listStyle(.sidebar)
+        .onDeleteCommand {
+            if case .source(let url) = router.sidebar,
+               let source = model.sources.first(where: { $0.sourceURL == url }) {
+                remove(source)
+            }
+        }
+    }
+
+    /// VoiceOver reads a bare badge as a number ("Devices, 2"); this says
+    /// what the number counts. No value when the badge is hidden at zero.
+    private func badgeValue(_ count: Int, _ text: (Int) -> Text) -> Text {
+        count > 0 ? text(count) : Text(verbatim: "")
     }
 
     @ViewBuilder private func sourceMenu(_ source: Source) -> some View {

@@ -142,6 +142,7 @@ struct StoreAppRow: View {
             }
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
     }
 }
 

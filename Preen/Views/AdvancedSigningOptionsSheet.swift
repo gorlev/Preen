@@ -41,6 +41,7 @@ struct AdvancedSigningOptionsSheet: View {
         }
         .frame(width: 560, height: 640)
         .noInitialFocus()
+        .dismissesOnEscape { dismiss() }
         .fileImporter(isPresented: $pickingIcon, allowedContentTypes: [.png, .jpeg, .heic]) { result in
             if case .success(let url) = result { options.iconURL = url }
         }
@@ -71,6 +72,7 @@ struct AdvancedSigningOptionsSheet: View {
                             .resizable()
                             .frame(width: 28, height: 28)
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .accessibilityLabel(Text(verbatim: url.lastPathComponent))
                         Button("Kaldır") { options.iconURL = nil }
                     }
                     Button("Seç…") { pickingIcon = true }
@@ -116,6 +118,7 @@ struct AdvancedSigningOptionsSheet: View {
                         Label(url.lastPathComponent, systemImage: "doc")
                             .lineLimit(1)
                             .truncationMode(.middle)
+                            .help(url.lastPathComponent)
                         Button("Kaldır") { options.entitlementsURL = nil }
                     } else {
                         Text("Profilden").foregroundStyle(.secondary)
@@ -137,6 +140,7 @@ struct AdvancedSigningOptionsSheet: View {
                     Label(url.lastPathComponent, systemImage: symbol(for: url))
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .help(url.lastPathComponent)
                     Spacer()
                     Button {
                         options.injections.removeAll { $0 == url }
@@ -146,6 +150,7 @@ struct AdvancedSigningOptionsSheet: View {
                     }
                     .buttonStyle(.borderless)
                     .help("Listeden çıkar")
+                    .accessibilityLabel(Text("“\(url.lastPathComponent)” öğesini listeden çıkar"))
                 }
             }
             Button("Ekle…") { pickingInjections = true }
@@ -179,6 +184,14 @@ struct AdvancedSigningOptionsSheet: View {
                         TextField("Değer", text: $item.value,
                                   prompt: Text(item.kind == .boolean ? "evet / hayır" : item.kind == .number ? "0" : ""))
                             .labelsHidden()
+                    }
+                    // Shown only by color otherwise: a key whose value does not
+                    // fit its type is skipped while signing.
+                    if !item.key.isEmpty && !item.isValid {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .help("Değer bu türe uymuyor; bu anahtar uygulanmaz.")
+                            .accessibilityLabel(Text("Değer bu türe uymuyor; bu anahtar uygulanmaz."))
                     }
                     Button {
                         options.plistOverrides.removeAll { $0.id == item.id }

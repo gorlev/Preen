@@ -106,6 +106,8 @@ struct LibraryRow: View {
             }
         }
         .padding(.vertical, 3)
+        // One VoiceOver stop per row: name, version and size, then status.
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -212,6 +214,7 @@ struct LibraryDetail: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .textSelection(.enabled)
+                            .help(url.lastPathComponent)
                     }
                 }
             }
@@ -293,6 +296,7 @@ private struct InstallRecordRow: View {
                 Text(statusText)
                     .foregroundStyle(record.isExpired ? Color.red : Color.secondary)
             }
+            .accessibilityElement(children: .combine)
             if record.canRefresh {
                 HStack {
                     Toggle("Otomatik yenile", isOn: Binding(
@@ -302,6 +306,7 @@ private struct InstallRecordRow: View {
                     Spacer()
                     if model.isRefreshQueued(record) {
                         ProgressView().controlSize(.small)
+                            .accessibilityLabel(Text("Yenileme sırada"))
                     }
                     Button("Şimdi Yenile") {
                         manualProblem = model.refresh(record, manual: true)

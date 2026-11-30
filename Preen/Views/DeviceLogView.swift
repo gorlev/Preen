@@ -230,6 +230,7 @@ struct DeviceLogView: View {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .lineLimit(1)
+                    .help(error)
             }
             Spacer()
             Text(filter.isEmpty

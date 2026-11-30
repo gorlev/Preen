@@ -65,8 +65,11 @@ struct AddSourceSheet: View {
 
             HStack {
                 if isLoading {
-                    ProgressView().controlSize(.small)
-                    Text("Kaynak yükleniyor…").foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Kaynak yükleniyor…").foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer()
                 Button("Vazgeç") { dismiss() }

@@ -1,20 +1,101 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// Optional overrides applied while signing (the "Advanced" options). Empty
-/// string fields mean "keep the app's original value".
+/// How an app is signed before it is installed or saved.
+enum SigningMode: String, CaseIterable, Hashable, Sendable {
+    /// Re-sign with an imported certificate and its provisioning profile.
+    case certificate
+    /// Ad-hoc signature without a certificate. Runs only on devices that skip
+    /// signature checks (jailbroken devices, TrollStore).
+    case adhoc
+    /// Keep the .ipa exactly as it is (it is already signed for the device).
+    case keepSignature
+}
+
+/// Where the result goes.
+enum SigningDestination: String, CaseIterable, Hashable, Sendable {
+    case device
+    /// Save the signed .ipa with a save panel instead of installing it.
+    case file
+}
+
+/// One Info.plist change made before signing.
+struct InfoPlistOverride: Identifiable, Hashable, Sendable {
+    enum Kind: String, CaseIterable, Hashable, Sendable {
+        case string, boolean, number, remove
+    }
+
+    var id = UUID()
+    var key: String = ""
+    var kind: Kind = .string
+    var value: String = ""
+
+    /// The value to write, or nil to delete the key. Nil also for a value
+    /// that does not parse as the chosen kind.
+    var plistValue: Any? {
+        switch kind {
+        case .string: return value
+        case .boolean:
+            switch value.lowercased() {
+            case "1", "true", "yes", "evet", "doğru": return true
+            case "0", "false", "no", "hayır", "yanlış": return false
+            default: return nil
+            }
+        case .number:
+            if let int = Int(value) { return int }
+            return Double(value.replacingOccurrences(of: ",", with: "."))
+        case .remove: return nil
+        }
+    }
+
+    var isValid: Bool {
+        !key.trimmingCharacters(in: .whitespaces).isEmpty && (kind == .remove || plistValue != nil)
+    }
+}
+
+/// Optional changes applied while signing (the "Advanced" options). Empty
+/// strings and false flags mean "keep the app as it is".
 struct SigningOptions: Equatable, Sendable {
     var displayName: String = ""
     var bundleIdentifier: String = ""
     var bundleVersion: String = ""
-    var injectDylibs: [URL] = []
+
+    /// Files to inject: .dylib, .framework, .bundle, or a .deb whose dylibs,
+    /// bundles and frameworks are unpacked and injected.
+    var injections: [URL] = []
+    /// Inject dylibs as weak load commands: the app still launches if one is
+    /// missing on the device.
     var weakInject: Bool = false
+
+    /// Lower MinimumOSVersion so the app can be tried on older systems.
+    var supportOlderOS: Bool = false
+    /// Remove UISupportedDevices and allow both iPhone and iPad.
+    var removeDeviceLimits: Bool = false
+    /// Show the app's Documents folder in Finder and the Files app.
+    var enableFileSharing: Bool = false
+    /// Remove app extensions (PlugIns, Extensions) and the Watch app. Free
+    /// accounts then need fewer App IDs, and extension signing errors go away.
+    var removeExtensions: Bool = false
+    /// Sign with these entitlements instead of the profile's.
+    var entitlementsURL: URL?
+    /// A square PNG or JPEG that replaces the app icon (iOS apps only).
+    var iconURL: URL?
+    /// Extra Info.plist keys to set or remove.
+    var plistOverrides: [InfoPlistOverride] = []
 
     static let none = SigningOptions()
 
-    /// True when nothing has been customized (fast path / UI badge).
-    var isEmpty: Bool {
-        displayName.isEmpty && bundleIdentifier.isEmpty && bundleVersion.isEmpty
-            && injectDylibs.isEmpty && !weakInject
+    /// The value MinimumOSVersion is lowered to.
+    static let olderOSVersion = "7.0"
+
+    /// True when nothing has been customized.
+    var isEmpty: Bool { self == .none }
+
+    /// Number of changes, for the summary next to "Advanced Options".
+    var changeCount: Int {
+        [!displayName.isEmpty, !bundleIdentifier.isEmpty, !bundleVersion.isEmpty,
+         supportOlderOS, removeDeviceLimits, enableFileSharing, removeExtensions,
+         entitlementsURL != nil, iconURL != nil].filter { $0 }.count
+            + injections.count + plistOverrides.filter(\.isValid).count
     }
 }

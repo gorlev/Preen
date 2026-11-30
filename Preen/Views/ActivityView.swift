@@ -76,7 +76,8 @@ private struct ActivityPopover: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(model.jobs) { job in
-                        JobRow(job: job) { model.removeJob(job) }
+                        JobRow(job: job, onRemove: { model.removeJob(job) },
+                               onCancel: { model.cancelJob(job) })
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                         if job.id != model.jobs.last?.id { Divider().padding(.leading, 12) }
@@ -95,11 +96,14 @@ private struct ActivityPopover: View {
 struct JobRow: View {
     var job: InstallJob
     var onRemove: () -> Void = {}
+    var onCancel: () -> Void = {}
 
     private var symbol: String {
         switch job.stage {
         case .failed: return "exclamationmark.triangle.fill"
         case .done: return "checkmark.circle.fill"
+        case .cancelled: return "xmark.circle"
+        case .queued: return "clock"
         default: return "arrow.down.circle"
         }
     }
@@ -131,6 +135,12 @@ struct JobRow: View {
                     ProgressView(value: job.progress)
                         .controlSize(.small)
                 }
+                ForEach(job.notes, id: \.self) { note in
+                    Label(note, systemImage: "info.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(job.message)
                     .font(.subheadline)
                     .foregroundStyle(job.stage == .failed ? Color.red : Color.secondary)
@@ -147,12 +157,23 @@ struct JobRow: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Bu kaydı listeden kaldır")
+            } else {
+                Button {
+                    onCancel()
+                } label: {
+                    Label("Durdur", systemImage: "stop.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .help(job.stage == .queued ? "Sıradan çıkar" : "Durdur")
             }
         }
         .contextMenu {
             Button("Mesajı Kopyala") { copyToPasteboard("\(job.appName) · \(job.deviceName): \(job.message)") }
             if job.isFinished {
                 Button("Listeden Kaldır", action: onRemove)
+            } else {
+                Button("Durdur", action: onCancel)
             }
         }
     }

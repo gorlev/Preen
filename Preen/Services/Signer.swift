@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 
 enum SignerError: LocalizedError {
     case missingMaterial
@@ -11,25 +12,69 @@ enum SignerError: LocalizedError {
     }
 }
 
-/// Swift-facing wrapper over `ZsignBridge`: re-signs an .ipa with a stored
-/// signing certificate (its p12 + provisioning profile, password from Keychain).
-enum Signer {
-    static func sign(ipaURL: URL, outputURL: URL, certificate: SigningCertificate,
-                     store: CertificateStore, options: SigningOptions = .none) throws {
-        guard let p12Name = certificate.p12FileName else { throw SignerError.missingMaterial }
-        let p12Path = store.fileURL(p12Name).path
-        let provisionPath = certificate.provisionFileName.map { store.fileURL($0).path }
-        let password = Keychain.password(for: certificate.id) ?? ""
+/// What an app is signed with.
+enum SigningIdentity {
+    /// An imported certificate (.p12 + profile, password from Keychain).
+    case certificate(SigningCertificate, store: CertificateStore)
+    /// An ad-hoc signature without a certificate.
+    case adhoc
+}
 
-        try ZsignBridge.signIPA(atPath: ipaURL.path,
-                                outputPath: outputURL.path,
-                                p12Path: p12Path,
-                                provisionPath: provisionPath,
-                                password: password,
-                                bundleId: options.bundleIdentifier.isEmpty ? nil : options.bundleIdentifier,
-                                bundleName: options.displayName.isEmpty ? nil : options.displayName,
-                                bundleVersion: options.bundleVersion.isEmpty ? nil : options.bundleVersion,
-                                dylibs: options.injectDylibs.map(\.path),
-                                weakInject: options.weakInject)
+/// Swift-facing wrapper over `ZsignBridge`: re-signs an .ipa, applying the
+/// advanced options first.
+enum Signer {
+    private static let log = Logger(subsystem: "com.preen.Preen", category: "Signer")
+
+    /// Returns remarks about options that were skipped (for example the icon
+    /// of a tvOS app), to show next to the finished job.
+    @discardableResult
+    static func sign(ipaURL: URL, outputURL: URL, identity: SigningIdentity,
+                     options: SigningOptions = .none) throws -> [String] {
+        let bridgeOptions = ZsignSignOptions()
+        switch identity {
+        case .certificate(let certificate, let store):
+            guard let p12Name = certificate.p12FileName else { throw SignerError.missingMaterial }
+            bridgeOptions.p12Path = store.fileURL(p12Name).path
+            bridgeOptions.provisionPath = certificate.provisionFileName.map { store.fileURL($0).path }
+            bridgeOptions.password = Keychain.password(for: certificate.id) ?? ""
+        case .adhoc:
+            bridgeOptions.adhoc = true
+        }
+        apply(options, to: bridgeOptions)
+
+        var notes: NSArray?
+        try ZsignBridge.signIPA(atPath: ipaURL.path, outputPath: outputURL.path,
+                                options: bridgeOptions, notes: &notes)
+        let remarks = (notes as? [String]) ?? []
+        for note in remarks {
+            log.notice("\(note, privacy: .public)")
+        }
+        return remarks
+    }
+
+    /// Maps `SigningOptions` onto the bridge's option object.
+    static func apply(_ options: SigningOptions, to target: ZsignSignOptions) {
+        target.bundleIdentifier = options.bundleIdentifier.nilIfEmpty
+        target.displayName = options.displayName.nilIfEmpty
+        target.bundleVersion = options.bundleVersion.nilIfEmpty
+        target.entitlementsPath = options.entitlementsURL?.path
+        target.minimumOSVersion = options.supportOlderOS ? SigningOptions.olderOSVersion : nil
+        target.removeDeviceLimits = options.removeDeviceLimits
+        target.enableFileSharing = options.enableFileSharing
+        target.removeExtensions = options.removeExtensions
+        target.iconPath = options.iconURL?.path
+        target.injectionPaths = options.injections.map(\.path)
+        target.weakInject = options.weakInject
+        target.plistEdits = options.plistOverrides.filter(\.isValid).map { override in
+            let key = override.key.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ZsignPlistEdit(key: key, value: override.kind == .remove ? nil : override.plistValue)
+        }
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

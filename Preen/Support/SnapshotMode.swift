@@ -7,7 +7,7 @@ import AppKit
 /// and dark without touching the user's real library, sources or devices.
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
-///                    install|addSource|importCertificate|addDevice|guide|settings
+///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -50,7 +50,7 @@ enum SnapshotMode {
         case "source": router.sidebar = model.sources.first.map { .source($0.sourceURL) }
         case "certificates": router.sidebar = .certificates
         case "devices": router.sidebar = .devices
-        case "install":
+        case "install", "installAdvanced":
             router.sidebar = .allApps
             if let source = model.sources.first, var app = source.apps.first {
                 if let raw = ProcessInfo.processInfo.environment["PREEN_SNAPSHOT_IPA"],

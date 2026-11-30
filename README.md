@@ -14,6 +14,14 @@ over USB (iPhone/iPad) or wirelessly (Apple TV).
 - **Bring your own certificate** — Preen never asks for your Apple ID. You import your own
   `.p12` + `.mobileprovision` (free or paid Apple account).
 - **Sign & install** — pick a version, a certificate and a target device in one sheet.
+- **Signing modes** — sign with a certificate, sign ad hoc (for jailbroken or TrollStore
+  devices) or install an already-signed IPA as is; install on a device or save the
+  signed IPA to a file.
+- **Advanced options** — change the app name, bundle ID, version and icon; allow older
+  system versions, remove iPhone/iPad restrictions, turn on file sharing, remove
+  extensions; use a custom entitlements file; inject .dylib, .framework, .bundle or .deb
+  tweaks; set or remove any Info.plist key.
+- **Queue** — jobs run one after another and can be stopped from the Activity popover.
 - **Three-column window** — a sidebar with Library, per-source pages, Certificates and
   Devices; drag an `.ipa` onto the window to import it.
 - **Menu commands with shortcuts** — ⌘N add source, ⌘O import IPA, ⇧⌘O import

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 
 /// What an install sheet is operating on: an app from a source (needs a version
@@ -58,8 +59,8 @@ enum InstallTarget: Identifiable {
     }
 }
 
-/// Configure and kick off a sign-and-install: pick version (source apps only),
-/// certificate and target device.
+/// Configure and start a job: version (source apps), how to sign, where the
+/// result goes (a device or a file), and the target device and certificate.
 struct InstallSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
@@ -70,23 +71,21 @@ struct InstallSheet: View {
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
+    @State private var mode: SigningMode = .certificate
+    @State private var destination: SigningDestination = .device
     @State private var removeExisting = false
-    @State private var showAdvanced = false
     @State private var options = SigningOptions()
-    @State private var importingDylib = false
+    @State private var showAdvanced = false
 
-    private var versions: [AppVersion] { target.versions ?? [] }
-    private var versionPlaceholder: String {
-        if case .local(let app) = target { return app.version }
-        return selectedVersion?.version ?? "1.0"
-    }
-    private var selectedVersion: AppVersion? {
-        versions.first { $0.id == selectedVersionID } ?? versions.first
-    }
     /// iOS or tvOS, read from the .ipa (remotely for source apps). Nil while
     /// detecting or when it cannot be told.
     @State private var appPlatform: AppPlatform?
     @State private var isDetectingPlatform = true
+
+    private var versions: [AppVersion] { target.versions ?? [] }
+    private var selectedVersion: AppVersion? {
+        versions.first { $0.id == selectedVersionID } ?? versions.first
+    }
 
     private var connectedDevices: [Device] { model.devices.filter(\.isConnected) }
 
@@ -97,11 +96,12 @@ struct InstallSheet: View {
     }
 
     private var selectedDevice: Device? {
-        compatibleDevices.first { $0.id == selectedDeviceID } ?? compatibleDevices.first
+        guard destination == .device else { return nil }
+        return compatibleDevices.first { $0.id == selectedDeviceID } ?? compatibleDevices.first
     }
 
     /// The device kind the certificate's profile has to target: the chosen
-    /// device's, or the app platform's when no device is connected.
+    /// device's, or the app platform's otherwise.
     private var profileKind: Device.Kind? {
         selectedDevice?.kind ?? appPlatform?.profilePlatformKind
     }
@@ -114,20 +114,31 @@ struct InstallSheet: View {
     }
 
     private var selectedCert: SigningCertificate? {
+        guard mode == .certificate else { return nil }
         let certs = compatibleCertificates
         return certs.first { $0.id == selectedCertID }
             ?? certs.first { $0.id == model.defaultCertificate?.id }
             ?? certs.first
     }
 
-    private var canInstall: Bool {
-        !isDetectingPlatform && selectedCert != nil && selectedDevice != nil
-            && (target.versions == nil || selectedVersion != nil)
+    private var canStart: Bool {
+        guard !isDetectingPlatform, target.versions == nil || selectedVersion != nil else { return false }
+        if mode == .certificate && selectedCert == nil { return false }
+        if destination == .device && selectedDevice == nil { return false }
+        return true
+    }
+
+    private var startTitle: LocalizedStringKey {
+        switch (mode, destination) {
+        case (.keepSignature, _): return "Kur"
+        case (_, .file): return "İmzala ve Kaydet…"
+        case (_, .device): return "İmzala ve Kur"
+        }
     }
 
     /// Restores the last-used device when it can run this app.
     private func restoreSelection() {
-        if selectedDevice?.id != selectedDeviceID || selectedDeviceID == nil {
+        if selectedDeviceID == nil || !compatibleDevices.contains(where: { $0.id == selectedDeviceID }) {
             selectedDeviceID = compatibleDevices.first(where: { $0.udid == lastDeviceUDID })?.id
                 ?? compatibleDevices.first?.id
         }
@@ -155,9 +166,7 @@ struct InstallSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section {
-                    header
-                }
+                Section { header }
 
                 if target.versions != nil {
                     Section {
@@ -174,107 +183,173 @@ struct InstallSheet: View {
                     }
                 }
 
-                Section {
-                    LabeledContent("Platform") {
-                        if isDetectingPlatform {
-                            HStack(spacing: 6) {
-                                ProgressView().controlSize(.small)
-                                Text("Belirleniyor…").foregroundStyle(.secondary)
-                            }
-                        } else if let appPlatform {
-                            Text(verbatim: appPlatform.label)
-                        } else {
-                            Text("Bilinmiyor").foregroundStyle(.secondary)
-                        }
-                    }
+                signingSection
+                targetSection
 
-                    if connectedDevices.isEmpty {
-                        LabeledContent("Cihaz") {
-                            Text("Bağlı cihaz yok").foregroundStyle(.secondary)
-                        }
-                    } else if compatibleDevices.isEmpty {
-                        LabeledContent("Cihaz") {
-                            Text(appPlatform == .tvos ? "Bağlı Apple TV yok" : "Bağlı iPhone veya iPad yok")
-                                .foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Picker("Cihaz", selection: Binding(
-                            get: { selectedDevice?.id },
-                            set: { selectedDeviceID = $0 })) {
-                            ForEach(compatibleDevices) { device in
-                                Text(verbatim: device.osVersion.isEmpty
-                                     ? device.name
-                                     : "\(device.name) · \(device.kind.osName) \(device.osVersion)")
-                                    .tag(Optional(device.id))
-                            }
-                        }
+                if destination == .device && mode != .keepSignature {
+                    Section {
+                        Toggle("Önce cihazdaki mevcut sürümü kaldır", isOn: $removeExisting)
+                    } footer: {
+                        Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
                     }
+                }
 
-                    if model.certificates.isEmpty || compatibleCertificates.isEmpty {
-                        LabeledContent("Sertifika") {
+                if mode != .keepSignature {
+                    Section {
+                        LabeledContent("Gelişmiş Seçenekler") {
                             HStack {
-                                if !model.certificates.isEmpty {
-                                    Text("Uygun sertifika yok").foregroundStyle(.secondary)
+                                if options.changeCount > 0 {
+                                    Text("\(options.changeCount) değişiklik").foregroundStyle(.secondary)
                                 }
-                                Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
-                            }
-                        }
-                    } else {
-                        Picker("Sertifika", selection: Binding(
-                            get: { selectedCert?.id },
-                            set: { selectedCertID = $0 })) {
-                            ForEach(compatibleCertificates) { cert in
-                                Text(cert.name).tag(Optional(cert.id))
+                                Button("Düzenle…") { showAdvanced = true }
                             }
                         }
                     }
-                } header: {
-                    Text("İmzalama ve Hedef")
-                } footer: {
-                    if let problem = selectionProblem {
-                        Label(problem.text, systemImage: problem.symbol)
-                            .foregroundStyle(problem.color)
-                    }
                 }
-
-                Section {
-                    Toggle("Önce cihazdaki mevcut sürümü kaldır", isOn: $removeExisting)
-                } footer: {
-                    Text("Aynı uygulama cihazda farklı bir imzayla kuruluysa kurulum başarısız olur. Bu seçenek önce onu kaldırır; uygulamanın verileri silinir.")
-                }
-
-                advancedSection
             }
             .formStyle(.grouped)
-            .fitsContent()
+            // Grows with its content up to a height that fits a small window,
+            // then scrolls.
+            .frame(minHeight: 380, idealHeight: 600, maxHeight: 600)
             .task(id: selectedVersion?.id) { await detectPlatform() }
+            .onAppear { if SnapshotMode.page == "installAdvanced" { showAdvanced = true } }
             .onChange(of: model.devices) { restoreSelection() }
+            .onChange(of: mode) { _, new in
+                if new == .keepSignature { destination = .device }
+            }
 
             HStack {
                 Spacer()
                 Button("Vazgeç") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("İmzala ve Kur") { startInstall() }
+                Button(startTitle) { start() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!canInstall)
+                    .disabled(!canStart)
             }
             .padding(20)
         }
-        .frame(width: 520)
+        .frame(width: 540)
         .noInitialFocus()
+        .sheet(isPresented: $showAdvanced) {
+            AdvancedSigningOptionsSheet(options: $options, target: target,
+                                        versionPlaceholder: versionPlaceholder,
+                                        appPlatform: appPlatform)
+        }
     }
 
-    /// The most important thing to know about the chosen device and
-    /// certificate, shown once under the pickers.
-    private var selectionProblem: (text: String, symbol: String, color: Color)? {
-        if isDetectingPlatform { return nil }
-        if !connectedDevices.isEmpty && compatibleDevices.isEmpty, let appPlatform {
-            return appPlatform == .tvos
-                ? (String(localized: "Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin."),
-                   "appletv", .orange)
-                : (String(localized: "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın."),
-                   "iphone", .orange)
+    private var versionPlaceholder: String {
+        if case .local(let app) = target { return app.version }
+        return selectedVersion?.version ?? "1.0"
+    }
+
+    // MARK: Sections
+
+    @ViewBuilder private var signingSection: some View {
+        Section {
+            Picker("İmza", selection: $mode) {
+                Text("Sertifikayla imzala").tag(SigningMode.certificate)
+                Text("Ad-hoc imzala").tag(SigningMode.adhoc)
+                Text("Mevcut imzayı koru").tag(SigningMode.keepSignature)
+            }
+
+            if mode == .certificate {
+                if model.certificates.isEmpty || compatibleCertificates.isEmpty {
+                    LabeledContent("Sertifika") {
+                        HStack {
+                            if !model.certificates.isEmpty {
+                                Text("Uygun sertifika yok").foregroundStyle(.secondary)
+                            }
+                            Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
+                        }
+                    }
+                } else {
+                    Picker("Sertifika", selection: Binding(
+                        get: { selectedCert?.id },
+                        set: { selectedCertID = $0 })) {
+                        ForEach(compatibleCertificates) { cert in
+                            Text(cert.name).tag(Optional(cert.id))
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("İmzalama")
+        } footer: {
+            if let note = signingNote {
+                Label(note.text, systemImage: note.symbol)
+                    .foregroundStyle(note.color)
+            }
         }
+    }
+
+    @ViewBuilder private var targetSection: some View {
+        Section {
+            Picker("Hedef", selection: $destination) {
+                Text("Cihaza kur").tag(SigningDestination.device)
+                Text("IPA olarak kaydet").tag(SigningDestination.file)
+            }
+            .pickerStyle(.segmented)
+            .disabled(mode == .keepSignature)
+
+            LabeledContent("Platform") {
+                if isDetectingPlatform {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Belirleniyor…").foregroundStyle(.secondary)
+                    }
+                } else if let appPlatform {
+                    Text(verbatim: appPlatform.label)
+                } else {
+                    Text("Bilinmiyor").foregroundStyle(.secondary)
+                }
+            }
+
+            if destination == .device {
+                if connectedDevices.isEmpty {
+                    LabeledContent("Cihaz") {
+                        Text("Bağlı cihaz yok").foregroundStyle(.secondary)
+                    }
+                } else if compatibleDevices.isEmpty {
+                    LabeledContent("Cihaz") {
+                        Text(appPlatform == .tvos ? "Bağlı Apple TV yok" : "Bağlı iPhone veya iPad yok")
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Picker("Cihaz", selection: Binding(
+                        get: { selectedDevice?.id },
+                        set: { selectedDeviceID = $0 })) {
+                        ForEach(compatibleDevices) { device in
+                            Text(verbatim: device.osVersion.isEmpty
+                                 ? device.name
+                                 : "\(device.name) · \(device.kind.osName) \(device.osVersion)")
+                                .tag(Optional(device.id))
+                        }
+                    }
+                }
+            }
+        } footer: {
+            if let note = targetNote {
+                Label(note.text, systemImage: note.symbol)
+                    .foregroundStyle(note.color)
+            }
+        }
+    }
+
+    private typealias Note = (text: String, symbol: String, color: Color)
+
+    /// The most important thing to know about the chosen signing.
+    private var signingNote: Note? {
+        switch mode {
+        case .adhoc:
+            return (String(localized: "Ad-hoc imzalı uygulamalar yalnızca imza denetimini atlayan cihazlarda (jailbreak, TrollStore) çalışır."),
+                    "info.circle", .secondary)
+        case .keepSignature:
+            return (String(localized: "Uygulama olduğu gibi kurulur; bu cihaz için zaten imzalanmış olmalıdır."),
+                    "info.circle", .secondary)
+        case .certificate:
+            break
+        }
+        if isDetectingPlatform { return nil }
         if !model.certificates.isEmpty && compatibleCertificates.isEmpty {
             return (String(localized: "Bu cihaz için \(profileOSName) profili içeren bir sertifika gerekir."),
                     "exclamationmark.triangle.fill", .orange)
@@ -293,10 +368,6 @@ struct InstallSheet: View {
                         "clock.badge.exclamationmark", .orange)
             }
         }
-        if appPlatform == nil, case .store = target {
-            return (String(localized: "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir."),
-                    "info.circle", .secondary)
-        }
         if compatibleCertificates.count < model.certificates.count {
             return (String(localized: "Yalnızca \(profileOSName) profili olan sertifikalar listeleniyor."),
                     "line.3.horizontal.decrease.circle", .secondary)
@@ -304,44 +375,21 @@ struct InstallSheet: View {
         return nil
     }
 
-    @ViewBuilder private var advancedSection: some View {
-        Section {
-            DisclosureGroup("Gelişmiş Seçenekler", isExpanded: $showAdvanced) {
-                TextField("Uygulama adı", text: $options.displayName, prompt: Text(target.name))
-                TextField("Bundle identifier", text: $options.bundleIdentifier,
-                          prompt: Text(target.bundleIdentifier))
-                TextField("Sürüm", text: $options.bundleVersion, prompt: Text(verbatim: versionPlaceholder))
-
-                ForEach(options.injectDylibs, id: \.self) { url in
-                    HStack {
-                        Image(systemName: "puzzlepiece.extension.fill").foregroundStyle(.secondary)
-                        Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Button {
-                            options.injectDylibs.removeAll { $0 == url }
-                        } label: {
-                            Label("Kaldır", systemImage: "minus.circle")
-                                .labelStyle(.iconOnly)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Bu dylib'i listeden çıkar")
-                    }
-                }
-                Button("Dylib Ekle…", systemImage: "plus") { importingDylib = true }
-                    .help("Uygulamaya yüklenecek .dylib dosyaları ekler (tweak/eklenti). Dosyalar uygulama paketine kopyalanır ve yürütülebilir dosyaya bağlanır.")
-                Toggle("Zayıf bağla (weak inject)", isOn: $options.weakInject)
-                    .help("Dylib'i LC_LOAD_WEAK_DYLIB olarak bağlar: dosya cihazda bulunamazsa uygulama çökmez, yüklemeyi atlar. Emin değilseniz kapalı bırakın.")
-            }
-        } footer: {
-            // Only while open, so the closed sheet stays short.
-            if showAdvanced {
-                Text("Boş alanlar uygulamanın özgün değerini korur. Profilin App ID'si wildcard değilse (ör. com.adiniz.uygulama), bundle identifier'ı bu ID ile aynı yapın; aksi halde kurulum reddedilir.")
-            }
+    /// The most important thing to know about the target.
+    private var targetNote: Note? {
+        if isDetectingPlatform || destination == .file { return nil }
+        if !connectedDevices.isEmpty && compatibleDevices.isEmpty, let appPlatform {
+            return appPlatform == .tvos
+                ? (String(localized: "Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin."),
+                   "appletv", .orange)
+                : (String(localized: "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın."),
+                   "iphone", .orange)
         }
-        .fileImporter(isPresented: $importingDylib,
-                      allowedContentTypes: [.dylibType], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { options.injectDylibs.append(contentsOf: urls) }
+        if appPlatform == nil, case .store = target {
+            return (String(localized: "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir."),
+                    "info.circle", .secondary)
         }
+        return nil
     }
 
     private var header: some View {
@@ -356,19 +404,29 @@ struct InstallSheet: View {
         }
     }
 
-    private func startInstall() {
-        guard let cert = selectedCert, let device = selectedDevice else { return }
-        lastDeviceUDID = device.udid  // remember for next time
+    // MARK: Start
+
+    private func start() {
+        var request = InstallRequest(mode: mode, destination: destination,
+                                     certificate: selectedCert, device: selectedDevice,
+                                     removeExisting: removeExisting,
+                                     options: mode == .keepSignature ? .none : options)
+        if destination == .file {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.ipaType]
+            panel.canCreateDirectories = true
+            let base = options.displayName.isEmpty ? target.name : options.displayName
+            panel.nameFieldStringValue = "\(base)\(mode == .adhoc ? "-adhoc" : "")-signed.ipa"
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            request.exportURL = url
+        }
+        if let device = request.device { lastDeviceUDID = device.udid }
         switch target {
         case .store(let app, let sourceName):
-            if let v = selectedVersion {
-                model.signAndInstall(app, version: v, certificate: cert, device: device,
-                                     sourceName: sourceName, removeExisting: removeExisting,
-                                     options: options)
-            }
+            guard let version = selectedVersion else { return }
+            model.signAndInstall(app, version: version, request: request, sourceName: sourceName)
         case .local(let app):
-            model.installLibraryApp(app, certificate: cert, device: device,
-                                    removeExisting: removeExisting, options: options)
+            model.installLibraryApp(app, request: request)
         }
         dismiss()
     }

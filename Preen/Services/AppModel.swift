@@ -10,12 +10,23 @@ final class InstallJob: Identifiable {
     let id = UUID()
     let appName: String
     let deviceName: String
-    var stage: Stage = .queued
+    /// Once cancelled, a job stays cancelled: steps that were already under
+    /// way when the user cancelled cannot move it to another stage.
+    var stage: Stage = .queued {
+        didSet { if oldValue == .cancelled && stage != .cancelled { stage = .cancelled } }
+    }
     var progress: Double = 0
-    var message: String = String(localized: "Sırada")
+    /// Remarks from signing, such as options that did not apply to this app.
+    var notes: [String] = []
+    var message: String = String(localized: "Sırada") {
+        didSet {
+            let cancelledLabel = Stage.cancelled.label
+            if stage == .cancelled && message != cancelledLabel { message = cancelledLabel }
+        }
+    }
 
     enum Stage: String {
-        case queued, downloading, signing, installing, done, failed
+        case queued, downloading, signing, installing, done, failed, cancelled
 
         var label: String {
             switch self {
@@ -25,11 +36,12 @@ final class InstallJob: Identifiable {
             case .installing: return String(localized: "Kuruluyor")
             case .done: return String(localized: "Tamamlandı")
             case .failed: return String(localized: "Başarısız")
+            case .cancelled: return String(localized: "İptal edildi")
             }
         }
     }
 
-    var isFinished: Bool { stage == .done || stage == .failed }
+    var isFinished: Bool { stage == .done || stage == .failed || stage == .cancelled }
 
     init(appName: String, deviceName: String) {
         self.appName = appName
@@ -38,8 +50,32 @@ final class InstallJob: Identifiable {
 
     @MainActor
     func fail(_ reason: String) {
+        // A cancelled job keeps saying so, even if its last step then fails.
+        guard stage != .cancelled else { return }
         stage = .failed
         message = reason
+    }
+}
+
+/// Everything the install sheet decided for one job.
+struct InstallRequest {
+    var mode: SigningMode = .certificate
+    var destination: SigningDestination = .device
+    /// Required for `.certificate` mode.
+    var certificate: SigningCertificate?
+    /// Required when the destination is a device.
+    var device: Device?
+    /// Where to save the .ipa when the destination is a file.
+    var exportURL: URL?
+    var removeExisting = false
+    var options = SigningOptions()
+
+    /// Shown as the job's target in the Activity list.
+    var targetName: String {
+        switch destination {
+        case .device: return device?.name ?? ""
+        case .file: return exportURL?.lastPathComponent ?? String(localized: "Dosya")
+        }
     }
 }
 
@@ -354,6 +390,50 @@ final class AppModel {
 
     // MARK: - Activity / jobs
 
+    /// Jobs waiting to run, oldest first. Jobs run one at a time: device and
+    /// signing work cannot run in parallel anyway, and a queue makes the
+    /// order and the "waiting" state visible.
+    private var pendingWork: [(job: InstallJob, work: @MainActor () async -> Void)] = []
+    private var runningJob: InstallJob?
+    private var runningTask: Task<Void, Never>?
+
+    /// Adds a job to the Activity list and runs it once the jobs before it
+    /// have finished.
+    private func enqueue(_ job: InstallJob, work: @escaping @MainActor () async -> Void) {
+        jobs.insert(job, at: 0)
+        pendingWork.append((job, work))
+        runNextJob()
+    }
+
+    private func runNextJob() {
+        guard runningTask == nil else { return }
+        while let next = pendingWork.first, next.job.stage == .cancelled {
+            pendingWork.removeFirst()
+        }
+        guard !pendingWork.isEmpty else { return }
+        let next = pendingWork.removeFirst()
+        runningJob = next.job
+        runningTask = Task { [weak self] in
+            await next.work()
+            guard let self else { return }
+            self.runningJob = nil
+            self.runningTask = nil
+            self.runNextJob()
+        }
+    }
+
+    /// Stops a waiting job, or the running one at its next step (a download
+    /// stops at once; signing and installing finish their current step).
+    func cancelJob(_ job: InstallJob) {
+        guard !job.isFinished else { return }
+        job.stage = .cancelled
+        job.message = InstallJob.Stage.cancelled.label
+        if runningJob === job { runningTask?.cancel() }
+    }
+
+    /// Number of jobs not yet finished (running or waiting).
+    var activeJobCount: Int { jobs.filter { !$0.isFinished }.count }
+
     func removeJob(_ job: InstallJob) {
         jobs.removeAll { $0.id == job.id }
     }
@@ -409,8 +489,9 @@ final class AppModel {
     @discardableResult
     func downloadOnly(_ app: StoreApp, version: AppVersion, sourceName: String?) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: String(localized: "Kütüphane"))
-        jobs.insert(job, at: 0)
-        Task { await runDownload(job, app: app, version: version, sourceName: sourceName) }
+        enqueue(job) { [weak self] in
+            await self?.runDownload(job, app: app, version: version, sourceName: sourceName)
+        }
         return job
     }
 
@@ -457,24 +538,20 @@ final class AppModel {
     // MARK: - Sign & Install (from a source)
 
     @discardableResult
-    func signAndInstall(_ app: StoreApp, version: AppVersion,
-                        certificate: SigningCertificate, device: Device,
-                        sourceName: String? = nil, removeExisting: Bool = false,
-                        options: SigningOptions = .none) -> InstallJob {
-        let job = InstallJob(appName: app.name, deviceName: device.name)
-        jobs.insert(job, at: 0)
-        Task { await run(job, app: app, version: version, certificate: certificate,
-                         device: device, sourceName: sourceName,
-                         removeExisting: removeExisting, options: options) }
+    func signAndInstall(_ app: StoreApp, version: AppVersion, request: InstallRequest,
+                        sourceName: String? = nil) -> InstallJob {
+        let job = InstallJob(appName: app.name, deviceName: request.targetName)
+        enqueue(job) { [weak self] in
+            await self?.run(job, app: app, version: version, request: request, sourceName: sourceName)
+        }
         return job
     }
 
     private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
-                     certificate: SigningCertificate, device: Device, sourceName: String?,
-                     removeExisting: Bool, options: SigningOptions) async {
+                     request: InstallRequest, sourceName: String?) async {
         // 1. Validate the provisioning profile against the target device before
         //    spending time on the download.
-        if let problem = provisioningProblem(certificate, device: device) {
+        if let problem = preflightProblem(request) {
             job.fail(problem); return
         }
 
@@ -522,31 +599,8 @@ final class AppModel {
         )
         upsertLibraryApp(libraryEntry)
 
-        if let problem = await platformProblem(downloadedURL, device: device) {
-            job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
-        }
-
-        // 3. Real re-signing with zsign.
-        let signedURL: URL
-        do { signedURL = try await sign(downloadedURL, certificate: certificate, job: job, options: options) }
-        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
-        defer { try? FileManager.default.removeItem(at: signedURL.deletingLastPathComponent()) }
-
-        // 3. Real installation onto the device via the idevice backend.
-        do {
-            try await installToDevice(job, device: device, ipaURL: signedURL,
-                                      bundleID: options.bundleIdentifier.isEmpty ? app.bundleIdentifier : options.bundleIdentifier,
-                                      removeExisting: removeExisting)
-        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
-        job.stage = .done
-        job.message = String(localized: "Tamamlandı")
-
-        // The original (unsigned) download stays in the Library so the app can be
-        // re-signed and re-installed later without downloading again.
-        if let idx = library.firstIndex(where: { $0.id == libraryEntry.id }) {
-            library[idx].state = .installed
-            library[idx].signedWithCertificate = certificate.name
-        }
+        await process(job, ipaURL: downloadedURL, bundleIdentifier: app.bundleIdentifier,
+                      libraryID: libraryEntry.id, request: request)
     }
 
     /// The local copy of this exact app version, if one is already on disk:
@@ -626,49 +680,125 @@ final class AppModel {
     // MARK: - Sign & Install (a library app / imported IPA)
 
     @discardableResult
-    func installLibraryApp(_ app: LibraryApp, certificate: SigningCertificate,
-                           device: Device, removeExisting: Bool = false,
-                           options: SigningOptions = .none) -> InstallJob {
-        let job = InstallJob(appName: app.name, deviceName: device.name)
-        jobs.insert(job, at: 0)
-        Task { await runLocal(job, appID: app.id, certificate: certificate,
-                              device: device, removeExisting: removeExisting, options: options) }
+    func installLibraryApp(_ app: LibraryApp, request: InstallRequest) -> InstallJob {
+        let job = InstallJob(appName: app.name, deviceName: request.targetName)
+        enqueue(job) { [weak self] in
+            await self?.runLocal(job, appID: app.id, request: request)
+        }
         return job
     }
 
-    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID,
-                          certificate: SigningCertificate, device: Device,
-                          removeExisting: Bool, options: SigningOptions) async {
+    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request: InstallRequest) async {
         guard let libApp = library.first(where: { $0.id == appID }),
               let input = libApp.localIPAURL,
               FileManager.default.fileExists(atPath: input.path) else {
             job.fail(String(localized: "Yerel IPA dosyası bulunamadı."))
             return
         }
-        if let problem = provisioningProblem(certificate, device: device) {
+        if let problem = preflightProblem(request) {
             job.fail(problem); return
         }
-        if let problem = await platformProblem(input, device: device) {
+        await process(job, ipaURL: input, bundleIdentifier: libApp.bundleIdentifier,
+                      libraryID: appID, request: request)
+    }
+
+    // MARK: - Shared pipeline
+
+    /// Checks that need no file: the certificate's profile against the device.
+    private func preflightProblem(_ request: InstallRequest) -> String? {
+        guard request.mode == .certificate else { return nil }
+        guard let certificate = request.certificate else {
+            return String(localized: "İmzalamak için bir sertifika seçin.")
+        }
+        if request.destination == .device, let device = request.device {
+            return provisioningProblem(certificate, device: device)
+        }
+        return nil
+    }
+
+    /// Signs the local .ipa as requested (or keeps its signature), then
+    /// installs it on the device or saves it to the chosen file.
+    private func process(_ job: InstallJob, ipaURL: URL, bundleIdentifier: String,
+                         libraryID: LibraryApp.ID, request: InstallRequest) async {
+        if Task.isCancelled { return }
+        if request.destination == .device, let device = request.device,
+           let problem = await platformProblem(ipaURL, device: device) {
             job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
         }
-        // The IPA is already local — no download stage; real sign + install.
-        let signedURL: URL
-        do { signedURL = try await sign(input, certificate: certificate, job: job, options: options) }
-        catch { job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return }
-        defer { try? FileManager.default.removeItem(at: signedURL.deletingLastPathComponent()) }
 
-        do {
-            try await installToDevice(job, device: device, ipaURL: signedURL,
-                                      bundleID: options.bundleIdentifier.isEmpty ? libApp.bundleIdentifier : options.bundleIdentifier,
-                                      removeExisting: removeExisting)
-        } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
-        job.stage = .done
-        job.message = String(localized: "Tamamlandı")
+        // Sign, or use the file as it is.
+        let readyURL: URL
+        var workFolder: URL?
+        switch request.mode {
+        case .keepSignature:
+            readyURL = ipaURL
+        case .certificate, .adhoc:
+            let identity: SigningIdentity
+            if request.mode == .adhoc {
+                identity = .adhoc
+            } else if let certificate = request.certificate {
+                identity = .certificate(certificate, store: certStore)
+            } else {
+                job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
+            }
+            do {
+                readyURL = try await sign(ipaURL, identity: identity, job: job, options: request.options)
+                workFolder = readyURL.deletingLastPathComponent()
+            } catch {
+                job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return
+            }
+        }
+        defer { if let workFolder { try? FileManager.default.removeItem(at: workFolder) } }
+        if Task.isCancelled { return }
 
-        if let idx = library.firstIndex(where: { $0.id == appID }) {
-            library[idx].state = .installed
-            library[idx].signedWithCertificate = certificate.name
-            // Keep the original localIPAURL so it can be re-signed again later.
+        switch request.destination {
+        case .device:
+            guard let device = request.device else {
+                job.fail(String(localized: "Kurulum için bir cihaz seçin.")); return
+            }
+            let options = request.options
+            do {
+                try await installToDevice(job, device: device, ipaURL: readyURL,
+                                          bundleID: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
+                                          removeExisting: request.removeExisting)
+            } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
+            job.stage = .done
+            job.message = String(localized: "Tamamlandı")
+            // The original download stays in the Library so the app can be
+            // re-signed and re-installed later without downloading again.
+            if let idx = library.firstIndex(where: { $0.id == libraryID }) {
+                library[idx].state = .installed
+                library[idx].signedWithCertificate = signerName(request)
+            }
+
+        case .file:
+            guard let exportURL = request.exportURL else {
+                job.fail(String(localized: "Kaydedilecek dosya seçilmedi.")); return
+            }
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    let fm = FileManager.default
+                    if fm.fileExists(atPath: exportURL.path) { try fm.removeItem(at: exportURL) }
+                    try fm.copyItem(at: readyURL, to: exportURL)
+                }.value
+            } catch {
+                job.fail(String(localized: "IPA kaydedilemedi: \(error.localizedDescription)")); return
+            }
+            job.progress = 1
+            job.stage = .done
+            job.message = String(localized: "Kaydedildi: \(exportURL.lastPathComponent)")
+            if let idx = library.firstIndex(where: { $0.id == libraryID }), library[idx].state == .downloaded {
+                library[idx].state = .signed
+                library[idx].signedWithCertificate = signerName(request)
+            }
+        }
+    }
+
+    private func signerName(_ request: InstallRequest) -> String? {
+        switch request.mode {
+        case .certificate: return request.certificate?.name
+        case .adhoc: return String(localized: "Ad-hoc")
+        case .keepSignature: return nil
         }
     }
 
@@ -695,7 +825,7 @@ final class AppModel {
     /// Re-signs `ipaURL` off the main actor and returns the signed .ipa URL.
     /// The output goes into its own temporary folder, so two jobs for the same
     /// app never write the same file; callers delete that folder when done.
-    private func sign(_ ipaURL: URL, certificate: SigningCertificate,
+    private func sign(_ ipaURL: URL, identity: SigningIdentity,
                       job: InstallJob, options: SigningOptions) async throws -> URL {
         job.stage = .signing
         job.message = InstallJob.Stage.signing.label
@@ -706,11 +836,9 @@ final class AppModel {
         try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
         let output = workDir.appendingPathComponent(
             ipaURL.deletingPathExtension().lastPathComponent + ".signed.ipa")
-        let store = certStore
         do {
-            try await Task.detached(priority: .userInitiated) {
-                try Signer.sign(ipaURL: ipaURL, outputURL: output,
-                                certificate: certificate, store: store, options: options)
+            job.notes = try await Task.detached(priority: .userInitiated) {
+                try Signer.sign(ipaURL: ipaURL, outputURL: output, identity: identity, options: options)
             }.value
         } catch {
             try? FileManager.default.removeItem(at: workDir)

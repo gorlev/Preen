@@ -734,3 +734,18 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). Bu seçenekle ikinci bir kopya olarak kurulur." = "%@ est déjà installée sur cet appareil avec une autre signature (%@). Avec cette option, elle est installée comme seconde copie.";
 "Mevcut kopyayı güncellemek için" = "Pour mettre à jour la copie installée";
 "Önceki Yöntemi Kullan" = "Utiliser la méthode précédente";
+
+/* Opening with JIT from the install sheet and the Library */
+"JIT ile Açma" = "Ouvrir avec JIT";
+"JIT, emülatörler ve sanal makineler gibi kodu çalışırken derleyen uygulamaların hızlı çalışmasını sağlar. Preen uygulamayı cihazda açar ve JIT'i etkinleştirir. JIT yalnızca o açılış için geçerlidir: uygulamayı ana ekrandan açarsanız JIT olmaz, bu yüzden her seferinde Preen'den açın." = "JIT permet aux apps qui compilent du code pendant leur exécution, comme les émulateurs et les machines virtuelles, de fonctionner rapidement. Preen ouvre l’app sur l’appareil et active JIT. JIT ne vaut que pour ce lancement : si vous ouvrez l’app depuis l’écran d’accueil, elle tourne sans JIT, alors ouvrez-la chaque fois depuis Preen.";
+"Emülatör ve sanal makineler için" = "Pour les émulateurs et les machines virtuelles";
+"Kurduktan sonra JIT ile aç" = "Ouvrir avec JIT après l’installation";
+"Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için." = "Pour que les apps comme les émulateurs et les machines virtuelles fonctionnent rapidement.";
+"Ad-hoc imzalı uygulamalar JIT ile açılamaz." = "Les apps signées ad hoc ne peuvent pas être ouvertes avec JIT.";
+"JIT için geliştirme profili olan bir sertifika gerekir; bu sertifikanın profili dağıtım veya Ad Hoc profili." = "JIT nécessite un certificat avec un profil de développement ; le profil de ce certificat est un profil de distribution ou Ad Hoc.";
+"JIT yalnızca bu açılış için geçerlidir. Sonraki açılışlarda uygulamayı Kütüphane'den veya Cihazlar'dan JIT ile açın." = "JIT ne vaut que pour ce lancement. La prochaine fois, ouvrez l’app avec JIT depuis la Bibliothèque ou Appareils.";
+"JIT ile açmak" = "Ouvrir avec JIT";
+"Emülatörler ve sanal makineler (UTM, Dolphin gibi) hızlı çalışmak için JIT'e ihtiyaç duyar. Uygulamayı kurarken **Kurduktan sonra JIT ile aç**'ı seçin ya da kurulu uygulamayı Kütüphane'deki uygulama sayfasından veya Cihazlar'daki listeden **JIT ile Aç** ile açın." = "Les émulateurs et les machines virtuelles (comme UTM et Dolphin) ont besoin de JIT pour fonctionner rapidement. Activez **Ouvrir avec JIT après l’installation** lors de l’installation, ou ouvrez une app installée avec **Ouvrir avec JIT** depuis sa page dans la Bibliothèque ou depuis la liste dans Appareils.";
+"JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır." = "JIT ne fonctionne qu’avec les apps signées avec un identifiant Apple ou avec un certificat doté d’un profil de développement.";
+"JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT ne vaut que pour ce lancement ; si vous ouvrez l’app depuis l’écran d’accueil, elle tourne sans JIT.";
+"Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "L’appareil doit être connecté et déverrouillé, avec le Mode développeur activé.";

@@ -71,6 +71,8 @@ struct InstallRequest {
     var exportURL: URL?
     var removeExisting = false
     var options = SigningOptions()
+    /// Open the app with JIT once it is installed on the device.
+    var openWithJIT = false
     /// Set for jobs that automatic refresh starts.
     var isAutomaticRefresh = false
 
@@ -122,6 +124,8 @@ final class AppModel {
     var deviceApps: [String: DeviceAppList] = [:]
     /// The app being opened with JIT, if any (DeviceApps.swift).
     var jitSession: JITSession?
+    /// What to tell the user after opening an app with JIT (RootView shows it).
+    var jitReport: JITReport?
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
@@ -884,9 +888,17 @@ final class AppModel {
                 library[idx].state = .installed
                 library[idx].signedWithCertificate = signerName(request)
             }
+            let installedID = options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier
             recordInstall(libraryID: libraryID, device: device, request: request,
-                          bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
-                          expiresAt: appleExpiry)
+                          bundleIdentifier: installedID, expiresAt: appleExpiry)
+            if request.openWithJIT {
+                // Not part of the job: the debugger may wait minutes for the
+                // app, and the next install should not wait for it.
+                let appName = installRecords.first {
+                    $0.deviceUDID == device.udid && $0.bundleIdentifier == installedID
+                }?.appName ?? job.appName
+                Task { await openWithJIT(bundleIdentifier: installedID, appName: appName, udid: device.udid) }
+            }
 
         case .file:
             guard let exportURL = request.exportURL else {

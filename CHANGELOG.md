@@ -22,6 +22,10 @@ version is 0, minor versions may include breaking changes.
   with iOS 26 or later the debugger stays attached and prepares the executable memory
   the app asks for (the `brk #0xf00d` requests StikDebug's universal script defined);
   apps without that support cannot use JIT on those devices, and Preen says so.
+  The install sheet can open the app with JIT as soon as it is installed (remembered per
+  app, and only offered when the signature allows it), and each install in the Library
+  has its own Open with JIT button while its device is connected. The first time, Preen
+  explains what JIT is for and that it lasts for one launch; the Guide covers it too.
 
 ### Fixed
 - Installing an app again now starts with the signing method it was installed with on that

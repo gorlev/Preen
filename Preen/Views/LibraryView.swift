@@ -278,6 +278,11 @@ private struct InstallRecordRow: View {
     @Environment(AppModel.self) private var model
     let record: InstallRecord
     @State private var manualProblem: String?
+    @State private var jitRequest: JITIntro.Request?
+
+    private var isConnected: Bool {
+        model.devices.contains { $0.udid == record.deviceUDID && $0.isConnected }
+    }
 
     private var statusText: String {
         guard let expiry = record.expiresAt else {
@@ -297,6 +302,9 @@ private struct InstallRecordRow: View {
                     .foregroundStyle(record.isExpired ? Color.red : Color.secondary)
             }
             .accessibilityElement(children: .combine)
+            if isConnected && model.supportsJIT(record) && !record.isExpired {
+                jitRow
+            }
             if record.canRefresh {
                 HStack {
                     Toggle("Otomatik yenile", isOn: Binding(
@@ -325,5 +333,36 @@ private struct InstallRecordRow: View {
         .contextMenu {
             Button("Kaydı Unut") { model.forgetInstall(record) }
         }
+        .jitIntro($jitRequest)
+    }
+
+    /// Opening the app on this device with JIT, or how far that has come.
+    @ViewBuilder private var jitRow: some View {
+        HStack {
+            if let stage = model.jitStage(for: record) {
+                ProgressView().controlSize(.small)
+                Text(verbatim: stage.label)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Spacer()
+                Button("Durdur") { model.stopJIT() }
+                    .help("Beklemeyi durdur; uygulama açık kalır")
+            } else {
+                Text("Emülatör ve sanal makineler için")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("JIT ile Aç", systemImage: "bolt") { openWithJIT() }
+                    .disabled(model.jitSession != nil)
+                    .help("Uygulamayı cihazda JIT etkin olarak aç")
+            }
+        }
+    }
+
+    private func openWithJIT() {
+        let record = record
+        let run: () -> Void = { Task { await model.openWithJIT(record) } }
+        if JITIntro.isShown { run() } else { jitRequest = JITIntro.Request(run: run) }
     }
 }

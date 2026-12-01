@@ -74,6 +74,7 @@ struct InstallSheet: View {
     @State private var mode: SigningMode = .certificate
     @State private var destination: SigningDestination = .device
     @State private var removeExisting = false
+    @State private var openWithJIT = false
     @State private var options = SigningOptions()
     @State private var showAdvanced = false
     @State private var showAppleSignIn = false
@@ -175,6 +176,29 @@ struct InstallSheet: View {
         }
     }
 
+    /// JIT needs a development signature: an Apple ID always gives one, a
+    /// certificate only with a development profile.
+    private var signatureAllowsJIT: Bool {
+        switch mode {
+        case .appleID: return true
+        case .certificate: return selectedCert?.platform == .development
+        case .adhoc, .keepSignature: return false
+        }
+    }
+
+    /// Why the JIT switch is off limits, or what it is for.
+    private var jitNote: String {
+        if !signatureAllowsJIT {
+            return mode == .adhoc
+                ? String(localized: "Ad-hoc imzalı uygulamalar JIT ile açılamaz.")
+                : String(localized: "JIT için geliştirme profili olan bir sertifika gerekir; bu sertifikanın profili dağıtım veya Ad Hoc profili.")
+        }
+        if openWithJIT {
+            return String(localized: "JIT yalnızca bu açılış için geçerlidir. Sonraki açılışlarda uygulamayı Kütüphane'den veya Cihazlar'dan JIT ile açın.")
+        }
+        return String(localized: "Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için.")
+    }
+
     /// Restores the last-used device when it can run this app.
     private func restoreSelection() {
         if selectedDeviceID == nil || !compatibleDevices.contains(where: { $0.id == selectedDeviceID }) {
@@ -244,9 +268,16 @@ struct InstallSheet: View {
 
                 if destination == .device && mode != .keepSignature {
                     Section {
-                        Toggle("Önce cihazdaki mevcut sürümü kaldır", isOn: $removeExisting)
-                    } footer: {
-                        Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
+                        Toggle(isOn: $removeExisting) {
+                            Text("Önce cihazdaki mevcut sürümü kaldır")
+                            Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
+                        }
+                        Toggle(isOn: Binding(
+                            get: { openWithJIT && signatureAllowsJIT }, set: { openWithJIT = $0 })) {
+                            Text("Kurduktan sonra JIT ile aç")
+                            Text(jitNote)
+                        }
+                        .disabled(!signatureAllowsJIT)
                     }
                 }
 
@@ -278,6 +309,7 @@ struct InstallSheet: View {
                 // (the sheet then offers to sign in).
                 guard !didChooseDefaultMode else { return }
                 didChooseDefaultMode = true
+                openWithJIT = model.opensWithJIT(target.bundleIdentifier)
                 let device = compatibleDevices.first(where: { $0.udid == lastDeviceUDID }) ?? selectedDevice
                 if let preferred = router.preferredSigningMode {
                     mode = preferred
@@ -508,6 +540,10 @@ struct InstallSheet: View {
                                      certificate: selectedCert, device: selectedDevice,
                                      removeExisting: removeExisting,
                                      options: mode == .keepSignature ? .none : options)
+        if destination == .device && signatureAllowsJIT {
+            request.openWithJIT = openWithJIT
+            model.setOpensWithJIT(openWithJIT, for: target.bundleIdentifier)
+        }
         if destination == .file {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.ipaType]

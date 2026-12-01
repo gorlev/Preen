@@ -12,7 +12,7 @@ struct DeviceAppsSection: View {
     @State private var pendingRemoval: DeviceApp?
     @State private var removalError: String?
     @State private var removing: Set<String> = []
-    @State private var jitReport: JITReport?
+    @State private var jitRequest: JITIntro.Request?
 
     private var list: DeviceAppList? { model.appList(for: device) }
 
@@ -70,10 +70,7 @@ struct DeviceAppsSection: View {
             get: { removalError != nil }, set: { if !$0 { removalError = nil } })) {
             Button("Tamam", role: .cancel) {}
         } message: { Text(removalError ?? "") }
-        .alert(jitReport?.title ?? "", isPresented: Binding(
-            get: { jitReport != nil }, set: { if !$0 { jitReport = nil } })) {
-            Button("Tamam", role: .cancel) {}
-        } message: { Text(jitReport?.message ?? "") }
+        .jitIntro($jitRequest)
     }
 
     @ViewBuilder private var content: some View {
@@ -145,7 +142,8 @@ struct DeviceAppsSection: View {
     }
 
     private func openWithJIT(_ app: DeviceApp) {
-        Task { jitReport = await model.openWithJIT(app, on: device) }
+        let run: () -> Void = { Task { await model.openWithJIT(app, on: device) } }
+        if JITIntro.isShown { run() } else { jitRequest = JITIntro.Request(run: run) }
     }
 
     private func remove(_ app: DeviceApp) {
@@ -212,9 +210,10 @@ private struct DeviceAppRow: View {
                     .accessibilityLabel(Text("Kaldırılıyor…"))
             } else {
                 if app.isDebuggable {
+                    // Named, not an icon alone: few people know what a bolt
+                    // would mean here.
                     Button("JIT ile Aç", systemImage: "bolt", action: onOpenWithJIT)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                        .controlSize(.small)
                         .disabled(!canOpenWithJIT)
                         .help("Uygulamayı cihazda JIT etkin olarak aç")
                         .accessibilityLabel(Text("“\(app.name)” uygulamasını JIT ile aç"))

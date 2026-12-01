@@ -91,16 +91,25 @@ extension AppModel {
     }
 
     /// Launches the app on the device with JIT allowed (see JIT.swift) and
-    /// returns what to tell the user, or nil when there is nothing to say.
+    /// puts what to tell the user in `jitReport`.
     /// One app at a time; `jitSession` shows which one and how far it is.
-    func openWithJIT(_ app: DeviceApp, on device: Device) async -> JITReport? {
-        guard !SnapshotMode.isActive else { return nil }
+    func openWithJIT(_ app: DeviceApp, on device: Device) async {
+        await openWithJIT(bundleIdentifier: app.bundleIdentifier, appName: app.name, udid: device.udid)
+    }
+
+    /// The same for an app Preen installed, from its install record.
+    func openWithJIT(_ record: InstallRecord) async {
+        await openWithJIT(bundleIdentifier: record.bundleIdentifier, appName: record.appName,
+                          udid: record.deviceUDID)
+    }
+
+    func openWithJIT(bundleIdentifier bundleID: String, appName: String, udid: String) async {
+        guard !SnapshotMode.isActive else { return }
         guard jitSession == nil else {
-            return JITReport.make(appName: app.name,
-                                  result: .failure(JITFailure(kind: .busy, detail: "")))
+            jitReport = JITReport.make(appName: appName,
+                                       result: .failure(JITFailure(kind: .busy, detail: "")))
+            return
         }
-        let udid = device.udid
-        let bundleID = app.bundleIdentifier
         jitSession = JITSession(udid: udid, bundleIdentifier: bundleID)
         // The backend call blocks until the app runs on its own; its stage
         // is read on the side.
@@ -122,7 +131,42 @@ extension AppModel {
         }.value
         stages.cancel()
         jitSession = nil
-        return JITReport.make(appName: app.name, result: result)
+        jitReport = JITReport.make(appName: appName, result: result)
+    }
+
+    /// True when an install can be opened with JIT: it was signed for
+    /// development (an Apple ID always is; a certificate when its profile
+    /// is a development one).
+    func supportsJIT(_ record: InstallRecord) -> Bool {
+        switch record.mode {
+        case .appleID: return true
+        case .certificate:
+            return certificates.first { $0.id == record.certificateID }?.platform == .development
+        case .adhoc, .keepSignature: return false
+        }
+    }
+
+    /// The JIT stage of this install while it is being opened.
+    func jitStage(for record: InstallRecord) -> JITStage? {
+        guard let session = jitSession, session.udid == record.deviceUDID,
+              session.bundleIdentifier == record.bundleIdentifier else { return nil }
+        return session.stage
+    }
+
+    // MARK: JIT preference
+
+    private static let jitAppsKey = "preen.jitApps"
+
+    /// Whether installing this app should open it with JIT afterwards; the
+    /// install sheet remembers the last choice per app.
+    func opensWithJIT(_ bundleIdentifier: String) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: Self.jitAppsKey) ?? []).contains(bundleIdentifier)
+    }
+
+    func setOpensWithJIT(_ on: Bool, for bundleIdentifier: String) {
+        var apps = Set(UserDefaults.standard.stringArray(forKey: Self.jitAppsKey) ?? [])
+        if on { apps.insert(bundleIdentifier) } else { apps.remove(bundleIdentifier) }
+        UserDefaults.standard.set(apps.sorted(), forKey: Self.jitAppsKey)
     }
 
     /// Stops waiting for the app being opened with JIT; the app keeps running.

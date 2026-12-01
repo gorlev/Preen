@@ -57,6 +57,7 @@ struct RootView: View {
             get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("Tamam", role: .cancel) {}
         } message: { Text(importError ?? "") }
+        .modifier(JITReportAlert())
         .alert("Kaynak", isPresented: Binding(
             get: { incomingMessage != nil }, set: { if !$0 { incomingMessage = nil } })) {
             Button("Tamam", role: .cancel) {}

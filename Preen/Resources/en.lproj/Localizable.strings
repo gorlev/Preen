@@ -734,3 +734,18 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). Bu seçenekle ikinci bir kopya olarak kurulur." = "%@ is already installed on this device with another signature (%@). With this option it is installed as a second copy.";
 "Mevcut kopyayı güncellemek için" = "To update the installed copy";
 "Önceki Yöntemi Kullan" = "Use Previous Method";
+
+/* Opening with JIT from the install sheet and the Library */
+"JIT ile Açma" = "Opening with JIT";
+"JIT, emülatörler ve sanal makineler gibi kodu çalışırken derleyen uygulamaların hızlı çalışmasını sağlar. Preen uygulamayı cihazda açar ve JIT'i etkinleştirir. JIT yalnızca o açılış için geçerlidir: uygulamayı ana ekrandan açarsanız JIT olmaz, bu yüzden her seferinde Preen'den açın." = "JIT lets apps that compile code while they run, such as emulators and virtual machines, run fast. Preen opens the app on the device and turns on JIT. JIT lasts only for that launch: if you open the app from the Home Screen, it runs without JIT, so open it from Preen each time.";
+"Emülatör ve sanal makineler için" = "For emulators and virtual machines";
+"Kurduktan sonra JIT ile aç" = "Open with JIT after installing";
+"Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için." = "Lets apps such as emulators and virtual machines run fast.";
+"Ad-hoc imzalı uygulamalar JIT ile açılamaz." = "Apps signed ad hoc cannot be opened with JIT.";
+"JIT için geliştirme profili olan bir sertifika gerekir; bu sertifikanın profili dağıtım veya Ad Hoc profili." = "JIT needs a certificate with a development profile; this certificate's profile is a distribution or Ad Hoc profile.";
+"JIT yalnızca bu açılış için geçerlidir. Sonraki açılışlarda uygulamayı Kütüphane'den veya Cihazlar'dan JIT ile açın." = "JIT lasts only for this launch. Next time, open the app with JIT from the Library or Devices.";
+"JIT ile açmak" = "Opening with JIT";
+"Emülatörler ve sanal makineler (UTM, Dolphin gibi) hızlı çalışmak için JIT'e ihtiyaç duyar. Uygulamayı kurarken **Kurduktan sonra JIT ile aç**'ı seçin ya da kurulu uygulamayı Kütüphane'deki uygulama sayfasından veya Cihazlar'daki listeden **JIT ile Aç** ile açın." = "Emulators and virtual machines (such as UTM and Dolphin) need JIT to run fast. Turn on **Open with JIT after installing** when you install the app, or open an installed app with **Open with JIT** from its page in the Library or from the list in Devices.";
+"JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır." = "JIT works only for apps signed with an Apple ID or with a certificate that has a development profile.";
+"JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT lasts only for that launch; if you open the app from the Home Screen, it runs without JIT.";
+"Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "The device has to be connected and unlocked, with Developer Mode on.";

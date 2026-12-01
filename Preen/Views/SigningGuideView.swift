@@ -50,6 +50,13 @@ struct SigningGuideView: View {
                     StepRow(number: 3, text: "Bir kaynaktan uygulama seçin ya da bir .ipa içe aktarın, sonra İmzala ve Kur'a tıklayın.")
                 }
 
+                GuideSection(title: "JIT ile açmak") {
+                    Text("Emülatörler ve sanal makineler (UTM, Dolphin gibi) hızlı çalışmak için JIT'e ihtiyaç duyar. Uygulamayı kurarken **Kurduktan sonra JIT ile aç**'ı seçin ya da kurulu uygulamayı Kütüphane'deki uygulama sayfasından veya Cihazlar'daki listeden **JIT ile Aç** ile açın.")
+                    Bullet("JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır.")
+                    Bullet("JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz.")
+                    Bullet("Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı.")
+                }
+
                 GuideSection(title: "Kurulum başarısız olursa") {
                     Bullet("**Cihaz profilde yok:** cihazın UDID'sini kaydedin, profili yeniden oluşturun ve tekrar içe aktarın.")
                     Bullet("**Bundle ID eşleşmiyor:** profilin App ID'si wildcard değilse, kurulum penceresinde Gelişmiş Seçenekler › Bundle identifier'ı App ID ile aynı yapın.")

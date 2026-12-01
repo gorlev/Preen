@@ -18,7 +18,9 @@ extension AppModel {
                               bundleIdentifier: delta.bundleIdentifier,
                               deviceUDID: MockData.devices[0].udid, deviceName: MockData.devices[0].name,
                               deviceKind: .iphone, installedAt: MockData.daysFromNow(-4),
-                              expiresAt: MockData.daysFromNow(3), certificateID: nil,
+                              expiresAt: MockData.daysFromNow(3),
+                              // A development profile, so the JIT row shows.
+                              certificateID: MockData.certificates.first { $0.platform == .development }?.id,
                               certificateName: "Personal Team (7 days)", mode: .certificate,
                               options: .none, autoRefresh: true,
                               refreshProblem: String(localized: "Daha uzun süreli yeni bir sertifika veya profil bekleniyor.")),

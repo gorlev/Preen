@@ -234,16 +234,19 @@ struct AddDeviceSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Form {
-                Section {
-                    Picker("Cihaz türü", selection: $kind) {
-                        Text("iPhone veya iPad").tag(Kind.phone)
-                        Text("Apple TV").tag(Kind.appleTV)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
+            // Centered above the steps, like a tab switch: it changes the
+            // whole page rather than one setting.
+            Picker("Cihaz türü", selection: $kind) {
+                Text("iPhone veya iPad").tag(Kind.phone)
+                Text("Apple TV").tag(Kind.appleTV)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .frame(maxWidth: .infinity)
+            .padding(.top, 20)
 
+            Form {
                 switch kind {
                 case .phone: phoneSections
                 case .appleTV: appleTVSections

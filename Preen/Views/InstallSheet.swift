@@ -139,6 +139,42 @@ struct InstallSheet: View {
         }
     }
 
+    /// The newest install of this app on `device` by Preen, whatever it was
+    /// signed with. Apple ID installs carry the team id after the original
+    /// identifier, so those count too.
+    private func existingInstall(on device: Device?) -> InstallRecord? {
+        guard let device else { return nil }
+        let base = target.bundleIdentifier
+        return model.installRecords
+            .filter { record in
+                record.deviceUDID == device.udid
+                    && (record.bundleIdentifier == base || record.bundleIdentifier.hasPrefix(base + "."))
+            }
+            .max { $0.installedAt < $1.installedAt }
+    }
+
+    /// The bundle id this install will give the app on the device. iOS treats
+    /// a different id as a different app, so it decides between replacing the
+    /// installed copy and adding a second one.
+    private var plannedBundleIdentifier: String {
+        if mode == .keepSignature { return target.bundleIdentifier }
+        let base = options.bundleIdentifier.isEmpty ? target.bundleIdentifier : options.bundleIdentifier
+        if mode == .appleID, let team = model.appleTeam?.id, !base.hasSuffix(".\(team)") {
+            return "\(base).\(team)"
+        }
+        return base
+    }
+
+    /// Picks the signing method (and certificate) the app was installed with
+    /// on this device before, so installing again replaces that copy.
+    private func useMethod(of record: InstallRecord) {
+        mode = record.mode
+        if record.mode == .certificate, let id = record.certificateID,
+           model.certificates.contains(where: { $0.id == id }) {
+            selectedCertID = id
+        }
+    }
+
     /// Restores the last-used device when it can run this app.
     private func restoreSelection() {
         if selectedDeviceID == nil || !compatibleDevices.contains(where: { $0.id == selectedDeviceID }) {
@@ -189,6 +225,23 @@ struct InstallSheet: View {
                 signingSection
                 targetSection
 
+                if destination == .device, let record = existingInstall(on: selectedDevice),
+                   record.bundleIdentifier != plannedBundleIdentifier {
+                    Section {
+                        Label {
+                            Text("\(target.name) bu cihazda başka bir imzayla kurulu (\(record.bundleIdentifier)). Bu seçenekle ikinci bir kopya olarak kurulur.")
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "square.on.square").foregroundStyle(.orange)
+                        }
+                        if record.mode != .keepSignature {
+                            LabeledContent("Mevcut kopyayı güncellemek için") {
+                                Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
+                            }
+                        }
+                    }
+                }
+
                 if destination == .device && mode != .keepSignature {
                     Section {
                         Toggle("Önce cihazdaki mevcut sürümü kaldır", isOn: $removeExisting)
@@ -225,9 +278,14 @@ struct InstallSheet: View {
                 // (the sheet then offers to sign in).
                 guard !didChooseDefaultMode else { return }
                 didChooseDefaultMode = true
+                let device = compatibleDevices.first(where: { $0.udid == lastDeviceUDID }) ?? selectedDevice
                 if let preferred = router.preferredSigningMode {
                     mode = preferred
                     router.preferredSigningMode = nil
+                } else if let record = existingInstall(on: device), record.mode != .keepSignature {
+                    // Installing again should replace the copy on the device,
+                    // not add a second one under another identifier.
+                    useMethod(of: record)
                 } else if model.isSignedInWithAppleID || model.certificates.isEmpty {
                     mode = .appleID
                 }

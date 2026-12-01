@@ -24,6 +24,9 @@ version is 0, minor versions may include breaking changes.
   apps without that support cannot use JIT on those devices, and Preen says so.
 
 ### Fixed
+- Installing an app again now starts with the signing method it was installed with on that
+  device, so the installed copy is replaced; choosing another method warns that it adds a
+  second copy under another bundle ID.
 - A paid developer account that also lists Apple's free provisioning program is no longer
   shown as a free account (wrong "3 apps" limit on the device page and free-account notes).
 

@@ -729,3 +729,8 @@
 "JIT ile açmak için iOS, iPadOS veya tvOS 17.4 ya da sonrası gerekir." = "Para abrir con JIT se necesita iOS, iPadOS o tvOS 17.4 o posterior.";
 "Geliştirici disk görüntüsü Apple'ın sunucusunda imzalanamadı. İnternet bağlantınızı denetleyin." = "El servidor de Apple no ha podido firmar la imagen de disco de desarrollador. Comprueba tu conexión a internet.";
 "Başka bir uygulama JIT ile açılıyor. Bitmesini bekleyin veya durdurun." = "Se está abriendo otra app con JIT. Espera a que termine o detenla.";
+
+/* Second copies on reinstall */
+"%@ bu cihazda başka bir imzayla kurulu (%@). Bu seçenekle ikinci bir kopya olarak kurulur." = "%@ ya está instalada en este dispositivo con otra firma (%@). Con esta opción se instala como una segunda copia.";
+"Mevcut kopyayı güncellemek için" = "Para actualizar la copia instalada";
+"Önceki Yöntemi Kullan" = "Usar el método anterior";

@@ -13,16 +13,16 @@ crate-type = ["staticlib"]
 # Pinned: the idevice crate makes breaking changes on point releases before 0.2.
 idevice = { version = "=0.1.68", default-features = false, features = ["ring", "usbmuxd", "pair", "afc", "installation_proxy", "mdns", "remote_pairing", "rsd", "tcp", "tunnel_tcp_stack", "syslog_relay", "core_device_proxy", "debug_proxy", "dvt", "mobile_image_mounter", "cryptexd", "tss"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }
-mdns-sd = "=0.22.0"
+mdns-sd = "=0.22.1"
 plist = "1"
 # Pin chrono (pulled in transitively by idevice's `afc` feature): newer 0.4.4x
 # requires a windows-link version not present in the index.
 chrono = "=0.4.45"
 # Apple ID sign-in, developer portal and anisette (free account signing).
-isideload = { version = "=0.5.2", default-features = false, features = ["install", "tokio-mt"] }
+isideload = { version = "=0.6.0", default-features = false, features = ["install", "tokio-mt"] }
 # Already in the tree through isideload; used directly for its error reports,
 # the TLS crypto provider and the JSON payloads of the Apple ID calls.
-rootcause = "0.12"
+rootcause = "0.13"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }

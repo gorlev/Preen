@@ -617,7 +617,10 @@ pub extern "C" fn preen_appleid_configure(
             return Failure::other(error.to_string()).to_error_json();
         }
         // reqwest is built without a bundled crypto provider; an earlier
-        // install (by this call or anyone else) is fine.
+        // install (by this call or anyone else) is fine. rustls 0.23.48 marks
+        // the ring provider deprecated because it lacks post-quantum key
+        // exchange; idevice is built on ring too, so it stays for now.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let _ = isideload::init();
         *guard(CONFIG.get_or_init(|| Mutex::new(None))) = Some(Config {
@@ -1786,6 +1789,7 @@ mod tests {
     fn remote_anisette_provisioning() {
         use isideload::anisette::{AnisetteDataResponse, AnisetteProvider};
         use isideload::auth::grandslam::GrandSlam;
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let dir = temp_dir("anisette");
         let server = std::env::var("PREEN_ANISETTE").unwrap_or(DEFAULT_ANISETTE_SERVERS[0].into());

@@ -126,4 +126,19 @@ struct PlatformTests {
         #expect(AppModel.platformMismatch(families: [1, 3], kind: .iphone) == nil)
         #expect(AppModel.platformMismatch(families: [], kind: .appletv) == nil)
     }
+
+    @Test("An application-identifier conflict says what to do and keeps the device's words")
+    func identifierMismatchMessage() {
+        let raw = "unknown error `MismatchedApplicationIdentifierEntitlement (Upgrade's application-identifier entitlement string (T.a) does not match installed application's application-identifier string (T.b); rejecting upgrade.)` returned from device"
+        let message = AppModel.installFailureMessage(raw)
+        #expect(message.contains("rejecting upgrade.)"))
+        #expect(!message.contains("returned from device"))
+        #expect(message.count > raw.count / 2)
+    }
+
+    @Test("Other install errors pass through without the backend wrapper")
+    func otherInstallMessage() {
+        let message = AppModel.installFailureMessage("unknown error `SomethingElse` returned from device")
+        #expect(message.hasSuffix("SomethingElse"))
+    }
 }

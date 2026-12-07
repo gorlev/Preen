@@ -103,7 +103,7 @@ struct StoreAppList: View {
     @ViewBuilder private func rows(for source: Source) -> some View {
         ForEach(source.apps.filter(matches)) { app in
             StoreAppRow(app: app)
-                .tag(StoreAppKey(sourceURL: source.sourceURL, bundleIdentifier: app.bundleIdentifier))
+                .tag(StoreAppKey(source: source, app: app))
                 .contextMenu {
                     Button("İmzala ve Kur…") {
                         router.present(.install(.store(app, sourceName: source.name)))
@@ -153,7 +153,7 @@ struct StoreAppDetailContainer: View {
     var body: some View {
         if let key = router.storeSelection,
            let source = model.sources.first(where: { $0.sourceURL == key.sourceURL }),
-           let app = source.apps.first(where: { $0.bundleIdentifier == key.bundleIdentifier }) {
+           let app = source.apps.first(where: key.matches) {
             StoreAppDetail(app: app, source: source)
         } else {
             NoSelectionView(title: "Bir uygulama seçin", systemImage: "square.grid.2x2")

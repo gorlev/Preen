@@ -44,9 +44,22 @@ enum SidebarItem: Hashable {
 
 /// Identifies a store app across source refreshes (store app ids are
 /// regenerated each time a source is loaded).
+/// A source may list several apps under one bundle id (a tweak with and
+/// without plugins, say), so the name tells them apart.
 struct StoreAppKey: Hashable {
     let sourceURL: URL
     let bundleIdentifier: String
+    let name: String
+
+    init(source: Source, app: StoreApp) {
+        sourceURL = source.sourceURL
+        bundleIdentifier = app.bundleIdentifier
+        name = app.name
+    }
+
+    func matches(_ app: StoreApp) -> Bool {
+        app.bundleIdentifier == bundleIdentifier && app.name == name
+    }
 }
 
 /// A row on the Signing page: the Apple account or an imported certificate.

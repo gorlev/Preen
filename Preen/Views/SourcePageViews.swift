@@ -260,8 +260,7 @@ struct SourcePageSections: View {
     }
 
     private func select(_ app: StoreApp) {
-        router.storeSelection = StoreAppKey(sourceURL: source.sourceURL,
-                                            bundleIdentifier: app.bundleIdentifier)
+        router.storeSelection = StoreAppKey(source: source, app: app)
     }
 
     private func open(_ item: NewsItem) {

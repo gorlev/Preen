@@ -749,3 +749,7 @@
 "JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır." = "JIT funktioniert nur bei Apps, die mit einer Apple-ID oder einem Zertifikat mit Entwicklungsprofil signiert sind.";
 "JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT gilt nur für diesen Start; wenn Sie die App über den Home-Bildschirm öffnen, läuft sie ohne JIT.";
 "Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "Das Gerät muss verbunden und entsperrt sein, der Entwicklermodus muss aktiviert sein.";
+"%@ bu cihazda başka bir sertifikayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ ist auf diesem Gerät mit einem anderen Zertifikat installiert (%@). iOS lässt nicht zu, dass eine anders signierte Kopie sie ersetzt.";
+"Ya da verilerini silerek" = "Oder, unter Löschen ihrer Daten";
+"Önce Mevcut Sürümü Kaldır" = "Installierte Version zuerst entfernen";
+"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Önceki sertifikayla imzalayın ya da “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Signieren Sie mit dem vorherigen Zertifikat oder aktivieren Sie „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";

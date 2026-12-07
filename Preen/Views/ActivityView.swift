@@ -151,7 +151,7 @@ struct JobRow: View {
                 Text(job.message)
                     .font(.subheadline)
                     .foregroundStyle(job.stage == .failed ? Color.red : Color.secondary)
-                    .lineLimit(job.stage == .failed ? 6 : 2)
+                    .lineLimit(job.stage == .failed ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }

@@ -166,6 +166,22 @@ struct InstallSheet: View {
         return base
     }
 
+    /// Whether this install signs with another identity than `record` did.
+    /// The bundle id can match while the profile's application-identifier
+    /// differs, and iOS then refuses the upgrade.
+    private func signsDifferently(from record: InstallRecord) -> Bool {
+        guard mode != .keepSignature else { return false }
+        if record.mode != mode { return true }
+        return mode == .certificate && record.certificateID != selectedCert?.id
+    }
+
+    /// Whether the method of `record` can still be chosen (its certificate
+    /// may have been removed since).
+    private func canUseMethod(of record: InstallRecord) -> Bool {
+        guard record.mode == .certificate else { return true }
+        return record.certificateID.map { id in model.certificates.contains { $0.id == id } } ?? false
+    }
+
     /// Picks the signing method (and certificate) the app was installed with
     /// on this device before, so installing again replaces that copy.
     private func useMethod(of record: InstallRecord) {
@@ -262,6 +278,27 @@ struct InstallSheet: View {
                             LabeledContent("Mevcut kopyayı güncellemek için") {
                                 Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
                             }
+                        }
+                    }
+                }
+
+                if destination == .device, let record = existingInstall(on: selectedDevice),
+                   record.bundleIdentifier == plannedBundleIdentifier, signsDifferently(from: record),
+                   !removeExisting {
+                    Section {
+                        Label {
+                            Text("\(target.name) bu cihazda başka bir sertifikayla kurulu (\(record.certificateName ?? (record.mode == .appleID ? "Apple ID" : record.bundleIdentifier))). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez.")
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                        if record.mode != .keepSignature, canUseMethod(of: record) {
+                            LabeledContent("Mevcut kopyayı güncellemek için") {
+                                Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
+                            }
+                        }
+                        LabeledContent("Ya da verilerini silerek") {
+                            Button("Önce Mevcut Sürümü Kaldır") { removeExisting = true }
                         }
                     }
                 }

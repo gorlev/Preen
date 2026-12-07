@@ -879,7 +879,7 @@ final class AppModel {
                 try await installToDevice(job, device: device, ipaURL: readyURL,
                                           bundleID: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
                                           removeExisting: request.removeExisting)
-            } catch { job.fail(String(localized: "Kurulum başarısız: \(error.localizedDescription)")); return }
+            } catch { job.fail(Self.installFailureMessage(error.localizedDescription)); return }
             job.stage = .done
             job.message = String(localized: "Tamamlandı")
             // The original download stays in the Library so the app can be
@@ -1012,6 +1012,21 @@ final class AppModel {
             try DeviceService.install(udid: udid, ipaPath: path)
         }.value
         job.progress = 1.0
+    }
+
+    /// Turns installd's reply into a message that says what to do, keeping
+    /// the device's own words after it so nothing is lost.
+    nonisolated static func installFailureMessage(_ raw: String) -> String {
+        // The backend wraps installd's text as: unknown error `Code (detail)` returned from device
+        var detail = raw
+        if let start = raw.firstIndex(of: "`"), let end = raw.lastIndex(of: "`"), start < end {
+            detail = String(raw[raw.index(after: start)..<end])
+        }
+        if raw.contains("MismatchedApplicationIdentifierEntitlement") {
+            let advice = String(localized: "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Önceki sertifikayla imzalayın ya da “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir).")
+            return String(localized: "Kurulum başarısız: \(advice)") + "\n\n" + detail
+        }
+        return String(localized: "Kurulum başarısız: \(detail)")
     }
 
     /// Returns a user-facing message if the app's device families are

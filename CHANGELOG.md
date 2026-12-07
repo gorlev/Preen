@@ -28,6 +28,12 @@ version is 0, minor versions may include breaking changes.
   explains what JIT is for and that it lasts for one launch; the Guide covers it too.
 
 ### Fixed
+- Selecting an app in a source no longer also selects other apps that share its bundle id
+  (a tweak with and without plugins, for example).
+- When an app is already on the device with another certificate, the install sheet says
+  so before installing and offers the previous method or removing the installed copy; if
+  the device still refuses (`MismatchedApplicationIdentifierEntitlement`), the error says
+  what to do. Failed installs in Activity now show their whole message.
 - Installing an app again now starts with the signing method it was installed with on that
   device, so the installed copy is replaced; choosing another method warns that it adds a
   second copy under another bundle ID.

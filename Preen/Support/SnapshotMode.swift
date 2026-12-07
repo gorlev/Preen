@@ -52,8 +52,7 @@ enum SnapshotMode {
             ? .appleAccount : model.certificates.first.map { .certificate($0.id) }
         router.deviceSelection = model.devices.first?.udid
         if let source = model.sources.first, let app = source.apps.first {
-            router.storeSelection = StoreAppKey(sourceURL: source.sourceURL,
-                                                bundleIdentifier: app.bundleIdentifier)
+            router.storeSelection = StoreAppKey(source: source, app: app)
         }
         switch page {
         case "allApps": router.sidebar = .allApps

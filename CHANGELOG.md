@@ -8,6 +8,8 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 - **Wireless iPhone and iPad (iOS 27):** Add Device > Pair Wirelessly makes the Mac show up
   on the device under Settings > Privacy & Security > Developer Mode > Devices; after you
@@ -157,7 +159,8 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.3.0...HEAD
+[Unreleased]: ../../compare/v0.4.0...HEAD
+[0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0

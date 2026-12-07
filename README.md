@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-blue">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-blue">
   <a href="https://github.com/gorlev/Preen/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gorlev/Preen/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">

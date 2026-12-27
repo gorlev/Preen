@@ -28,6 +28,45 @@
     reveals.forEach(function (el) { el.classList.add('is-visible'); });
   }
 
+  // The swan in the hero ruffles its wing when pointed at, and loses a feather
+  // when clicked or when a download starts.
+  var swan = document.querySelector('[data-swan]');
+  var ruffle = function () {
+    if (!swan || reduce) return;
+    swan.querySelectorAll('.swan, .swan-wing').forEach(function (el) {
+      el.classList.remove('is-ruffled');
+      void el.getBoundingClientRect();
+      el.classList.add('is-ruffled');
+    });
+  };
+  var dropFeather = function (from) {
+    if (reduce || !from || !from.animate) return;
+    var box = from.getBoundingClientRect();
+    var holder = document.createElement('div');
+    holder.innerHTML = '<svg class="feather" aria-hidden="true" viewBox="380 370 460 430">' +
+      '<path d="M424 760C384 565 544 416 772 408Q810 411 798 444C733 634 570 764 424 760Z"/></svg>';
+    var feather = holder.firstChild;
+    document.body.appendChild(feather);
+    var x = box.left + box.width / 2 - 13;
+    var y = box.top + box.height / 2 - 13;
+    var fall = Math.min(460, window.innerHeight - y + 30);
+    var frames = [];
+    for (var i = 0; i <= 24; i++) {
+      var t = i / 24;
+      var sway = Math.sin(t * Math.PI * 3.5);
+      frames.push({
+        transform: 'translate(' + (x + sway * 46 * Math.min(1, t * 3) + t * 40).toFixed(1) + 'px,' +
+          (y + fall * t - Math.abs(sway) * 14).toFixed(1) + 'px) rotate(' + (sway * 38 + 20).toFixed(1) + 'deg)',
+        opacity: t < 0.08 ? t / 0.08 : t > 0.75 ? (1 - t) / 0.25 : 1
+      });
+    }
+    feather.animate(frames, { duration: 3200, easing: 'linear' }).onfinish = function () { feather.remove(); };
+  };
+  if (swan) {
+    swan.addEventListener('pointerenter', ruffle);
+    swan.addEventListener('click', function () { ruffle(); dropFeather(swan); });
+  }
+
   // Screenshot tabs.
   var tablist = document.querySelector('.segmented[role="tablist"]');
   if (tablist) {
@@ -179,6 +218,7 @@
   }
   downloads.forEach(function (a) {
     a.addEventListener('click', function () {
+      dropFeather(a);
       if (!toast || !/\.dmg$/i.test(a.href)) return;
       if (dialog && dialog.open) dialog.close();
       var suggestion = document.querySelector('.lang-suggest');

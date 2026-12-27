@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Preen: iOS-, iPadOS- und tvOS-Apps vom Mac aus signieren und installieren</title>
   <meta name="description" content="Preen ist eine kostenlose, quelloffene macOS-App, die iOS-, iPadOS- und tvOS-Apps mit einer kostenlosen Apple ID oder Ihrem eigenen Entwicklerzertifikat signiert und installiert und Signaturen automatisch erneuert.">
-  <meta name="theme-color" content="#0a0d0c">
+  <meta name="theme-color" content="#0a0b14">
   <meta name="color-scheme" content="dark">
 
   <meta property="og:type" content="website">
@@ -32,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../styles.css?v=7">
+  <link rel="stylesheet" href="../styles.css?v=8">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -62,8 +62,14 @@
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
-        <img class="hero-icon" src="../assets/icon-256.png" srcset="../assets/icon-256.png 1x, ../assets/icon-512.png 2x"
-             width="88" height="88" alt="">
+        <!-- The app icon in layers, so the wing can move. -->
+        <div class="hero-icon" data-swan aria-hidden="true">
+          <img src="../assets/icon-tile.webp" width="116" height="116" alt="">
+          <svg class="swan" viewBox="0 0 1024 1024">
+            <path class="swan-wing" d="M424 760C384 565 544 416 772 408Q810 411 798 444C733 634 570 764 424 760Z"/>
+            <path class="swan-body" d="M212 384A174 174 0 0 1 560 384C562 450 536 508 514 540Q503 555 492 540C468 504 428 474 428 428C428 402 458 404 458 376A72 72 0 0 0 314 384V500C314 572 368 616 454 616C584 616 700 592 784 552Q818 536 816 570C806 718 674 820 504 820C334 820 212 710 212 540Z"/>
+          </svg>
+        </div>
         <button type="button" class="announce" data-whats-new>
           <span class="announce-tag">Neu</span>
           <span class="announce-text">Preen 0.4 bringt kabelloses Koppeln für iOS 27 und „Mit JIT öffnen“</span>
@@ -395,7 +401,7 @@
     <!-- Closing call to action -->
     <section class="closing" aria-labelledby="closing-title">
       <div class="wrap reveal">
-        <img src="../assets/icon-256.png" srcset="../assets/icon-256.png 1x, ../assets/icon-512.png 2x" width="88" height="88" alt="" loading="lazy">
+        <img src="../assets/icon-dark.webp" width="116" height="116" alt="" loading="lazy">
         <h2 id="closing-title">Preen laden</h2>
         <p class="section-sub">Kostenlos, quelloffen und für den Mac gemacht.</p>
         <div class="hero-actions">
@@ -462,6 +468,6 @@
   </div>
 
   <script id="i18n" type="application/json">{"version": "Version {version}", "macos": "macOS 14 oder neuer", "silicon": "Apple Silicon", "noNotes": "Keine Hinweise zu dieser Version.", "loadFailed": "Die Versionshinweise konnten nicht geladen werden.", "readOnGitHub": "Auf GitHub lesen", "notesInEnglish": "Die Versionshinweise sind auf Englisch.", "dismiss": "Schließen", "lang": "de", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "../", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "../tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "../de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "../es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "../fr/", "close": "Fermer"}}}</script>
-  <script src="../script.js?v=7" defer></script>
+  <script src="../script.js?v=8" defer></script>
 </body>
 </html>

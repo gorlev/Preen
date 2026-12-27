@@ -8,6 +8,10 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Changed
+- **New app icon:** a swan preening its wing, in indigo and coral, with its own dark look.
+  The widget's accent color and the website follow the same colors.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

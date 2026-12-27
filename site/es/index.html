@@ -32,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../styles.css?v=8">
+  <link rel="stylesheet" href="../styles.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -168,6 +168,39 @@
           <h2 id="features-title">Todo lo que hay entre un IPA y tu dispositivo</h2>
           <p class="section-sub">Encuentra una app, ajusta lo que necesites, fírmala e instálala, y deja que Preen la mantenga firmada.</p>
         </header>
+
+        <div class="spotlights">
+          <article class="spotlight reveal">
+            <div class="demo demo-pair" aria-hidden="true">
+              <div class="demo-mac">
+                <span>Código para el dispositivo</span>
+                <strong>482913</strong>
+              </div>
+              <div class="demo-phone">
+                <p class="demo-code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></p>
+                <p class="demo-done"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Emparejado</p>
+              </div>
+            </div>
+            <h3>Empareja un iPhone sin cables</h3>
+            <p>En iOS 27, tu Mac aparece en los ajustes del modo desarrollador del iPhone o el iPad. Introduce el código de seis dígitos que muestra Preen y, a partir de ahí, las apps se instalan por Wi-Fi.</p>
+            <p class="spotlight-need">iOS o iPadOS 27 o posterior, con el modo desarrollador activado</p>
+          </article>
+          <article class="spotlight reveal">
+            <div class="demo demo-jit" aria-hidden="true">
+              <div class="demo-row">
+                <img src="../assets/demo-app.webp" width="44" height="44" alt="" loading="lazy">
+                <span class="demo-name">Pixel Arcade<small>com.example.pixelarcade</small></span>
+                <span class="demo-state">
+                  <span class="demo-button"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>Abrir con JIT</span>
+                  <span class="demo-on"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>JIT activado</span>
+                </span>
+              </div>
+            </div>
+            <h3>Abrir con JIT</h3>
+            <p>Los emuladores y las máquinas virtuales, como UTM y Dolphin, necesitan JIT para ir rápido. Preen abre la app con JIT activado, nada más instalarla o más adelante desde la Biblioteca.</p>
+            <p class="spotlight-need">iOS, iPadOS o tvOS 17.4 o posterior, modo desarrollador y Xcode en el Mac</p>
+          </article>
+        </div>
 
         <ul class="features reveal">
           <li class="feature">
@@ -379,6 +412,14 @@
             <div class="answer"><p>Apple permite 3 apps instaladas por tu cuenta en cada dispositivo a la vez y 10 App ID nuevos cada 7 días. Si llegas al límite de App ID, espera o reinstala una app que ya hubieras firmado.</p></div>
           </details>
           <details>
+            <summary>¿Puedo instalar apps por Wi-Fi?</summary>
+            <div class="answer"><p>Sí. En iOS 27 y posterior, elige <strong>Añadir dispositivo…</strong> y haz clic en <strong>Enlazar sin cables</strong>. En versiones anteriores a iOS 26.4, conecta el dispositivo una vez por USB y haz clic en <strong>Activar conexión Wi-Fi</strong> en Dispositivos. En las versiones intermedias, instala por USB.</p></div>
+          </details>
+          <details>
+            <summary>Abrí mi emulador con JIT, pero vuelve a ir lento. ¿Por qué?</summary>
+            <div class="answer"><p>JIT solo dura mientras no cierres la app. Si la abres desde la pantalla de inicio, arranca sin JIT, así que ábrela cada vez desde Preen con <strong>Abrir con JIT</strong>. En dispositivos con chip A15, M2 o posterior y iOS 26 o posterior, la propia app también tiene que ser compatible con JIT.</p></div>
+          </details>
+          <details>
             <summary>macOS no abre Preen. ¿Qué hago?</summary>
             <div class="answer"><p>Preen no está notarizado. Ábrelo una vez, ve a <strong>Ajustes del Sistema → Privacidad y seguridad</strong> y haz clic en <strong>Abrir igualmente</strong>. Solo tendrás que hacerlo la primera vez.</p></div>
           </details>
@@ -468,6 +509,6 @@
   </div>
 
   <script id="i18n" type="application/json">{"version": "Versión {version}", "macos": "macOS 14 o posterior", "silicon": "Apple Silicon", "noNotes": "Esta versión no tiene notas.", "loadFailed": "No se han podido cargar las notas de la versión.", "readOnGitHub": "Léelas en GitHub", "notesInEnglish": "Las notas de la versión están en inglés.", "dismiss": "Cerrar", "lang": "es", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "../", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "../tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "../de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "../es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "../fr/", "close": "Fermer"}}}</script>
-  <script src="../script.js?v=8" defer></script>
+  <script src="../script.js?v=9" defer></script>
 </body>
 </html>

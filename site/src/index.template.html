@@ -27,7 +27,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="{{base}}assets/favicon-32.png">
   <link rel="apple-touch-icon" href="{{base}}assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="{{base}}styles.css?v=8">
+  <link rel="stylesheet" href="{{base}}styles.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -163,6 +163,39 @@
           <h2 id="features-title">{{features.04}}</h2>
           <p class="section-sub">{{features.06}}</p>
         </header>
+
+        <div class="spotlights">
+          <article class="spotlight reveal">
+            <div class="demo demo-pair" aria-hidden="true">
+              <div class="demo-mac">
+                <span>{{spot.pair.code}}</span>
+                <strong>482913</strong>
+              </div>
+              <div class="demo-phone">
+                <p class="demo-code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></p>
+                <p class="demo-done"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{spot.pair.done}}</p>
+              </div>
+            </div>
+            <h3>{{spot.pair.title}}</h3>
+            <p>{{spot.pair.text}}</p>
+            <p class="spotlight-need">{{spot.pair.need}}</p>
+          </article>
+          <article class="spotlight reveal">
+            <div class="demo demo-jit" aria-hidden="true">
+              <div class="demo-row">
+                <img src="{{base}}assets/demo-app.webp" width="44" height="44" alt="" loading="lazy">
+                <span class="demo-name">Pixel Arcade<small>com.example.pixelarcade</small></span>
+                <span class="demo-state">
+                  <span class="demo-button"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>{{spot.jit.title}}</span>
+                  <span class="demo-on"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>{{spot.jit.done}}</span>
+                </span>
+              </div>
+            </div>
+            <h3>{{spot.jit.title}}</h3>
+            <p>{{spot.jit.text}}</p>
+            <p class="spotlight-need">{{spot.jit.need}}</p>
+          </article>
+        </div>
 
         <ul class="features reveal">
           <li class="feature">
@@ -374,6 +407,14 @@
             <div class="answer"><p>{{faq.24}}</p></div>
           </details>
           <details>
+            <summary>{{faq.wifi.q}}</summary>
+            <div class="answer"><p>{{faq.wifi.a}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.jit.q}}</summary>
+            <div class="answer"><p>{{faq.jit.a}}</p></div>
+          </details>
+          <details>
             <summary>{{faq.26}}</summary>
             <div class="answer"><p>{{faq.33}}</p></div>
           </details>
@@ -463,6 +504,6 @@
   </div>
 
   <script id="i18n" type="application/json">{{i18njson}}</script>
-  <script src="{{base}}script.js?v=8" defer></script>
+  <script src="{{base}}script.js?v=9" defer></script>
 </body>
 </html>

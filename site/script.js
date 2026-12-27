@@ -67,6 +67,27 @@
     swan.addEventListener('click', function () { ruffle(); dropFeather(swan); });
   }
 
+  // The header link of the section being read.
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+  if (navLinks.length) {
+    var markCurrent = function () {
+      var current = null;
+      navLinks.forEach(function (link) {
+        var section = document.getElementById(link.getAttribute('href').slice(1));
+        if (!section) return;
+        var box = section.getBoundingClientRect();
+        if (box.top <= window.innerHeight * 0.4 && box.bottom > window.innerHeight * 0.4) current = link;
+      });
+      navLinks.forEach(function (link) {
+        if (link === current) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    markCurrent();
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    window.addEventListener('resize', markCurrent);
+  }
+
   // Screenshot tabs.
   var tablist = document.querySelector('.segmented[role="tablist"]');
   if (tablist) {

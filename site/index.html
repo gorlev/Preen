@@ -32,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -168,6 +168,39 @@
           <h2 id="features-title">Everything between an IPA and your device</h2>
           <p class="section-sub">Find an app, change what you need, sign it and install it, then let Preen keep it signed.</p>
         </header>
+
+        <div class="spotlights">
+          <article class="spotlight reveal">
+            <div class="demo demo-pair" aria-hidden="true">
+              <div class="demo-mac">
+                <span>Code to enter on the device</span>
+                <strong>482913</strong>
+              </div>
+              <div class="demo-phone">
+                <p class="demo-code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></p>
+                <p class="demo-done"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Paired</p>
+              </div>
+            </div>
+            <h3>Pair an iPhone without a cable</h3>
+            <p>On iOS 27, your Mac appears in the Developer Mode settings of your iPhone or iPad. Enter the six-digit code Preen shows, and from then on apps install over Wi-Fi.</p>
+            <p class="spotlight-need">iOS or iPadOS 27 or later, with Developer Mode on</p>
+          </article>
+          <article class="spotlight reveal">
+            <div class="demo demo-jit" aria-hidden="true">
+              <div class="demo-row">
+                <img src="assets/demo-app.webp" width="44" height="44" alt="" loading="lazy">
+                <span class="demo-name">Pixel Arcade<small>com.example.pixelarcade</small></span>
+                <span class="demo-state">
+                  <span class="demo-button"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>Open with JIT</span>
+                  <span class="demo-on"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>JIT Enabled</span>
+                </span>
+              </div>
+            </div>
+            <h3>Open with JIT</h3>
+            <p>Emulators and virtual machines such as UTM and Dolphin need JIT to run fast. Preen opens the app with JIT enabled, right after installing it or any time later from the Library.</p>
+            <p class="spotlight-need">iOS, iPadOS or tvOS 17.4 or later, Developer Mode, and Xcode on your Mac</p>
+          </article>
+        </div>
 
         <ul class="features reveal">
           <li class="feature">
@@ -379,6 +412,14 @@
             <div class="answer"><p>Apple allows 3 sideloaded apps per device at a time and 10 new App IDs per 7 days. If you reach the App ID limit, wait, or reinstall an app you signed before.</p></div>
           </details>
           <details>
+            <summary>Can I install apps over Wi-Fi?</summary>
+            <div class="answer"><p>Yes. On iOS 27 and later, choose <strong>Add Device…</strong> and click <strong>Pair Wirelessly</strong>. On versions before iOS 26.4, connect the device over USB once and click <strong>Enable Wi-Fi Connection</strong> in Devices. On the versions in between, install over USB.</p></div>
+          </details>
+          <details>
+            <summary>I opened my emulator with JIT, but it is slow again. Why?</summary>
+            <div class="answer"><p>JIT lasts for one launch. An app you open from the Home Screen starts without it, so open it from Preen with <strong>Open with JIT</strong> each time. On devices with an A15, M2 or later chip and iOS 26 or later, the app itself also has to support JIT.</p></div>
+          </details>
+          <details>
             <summary>macOS will not open Preen. What do I do?</summary>
             <div class="answer"><p>Preen is not notarized. Open it once, then go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. You only need to do this the first time.</p></div>
           </details>
@@ -468,6 +509,6 @@
   </div>
 
   <script id="i18n" type="application/json">{"version": "Version {version}", "macos": "macOS 14 or later", "silicon": "Apple Silicon", "noNotes": "No notes for this release.", "loadFailed": "The release notes could not be loaded.", "readOnGitHub": "Read them on GitHub", "notesInEnglish": "", "dismiss": "Close", "lang": "en", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "./", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "fr/", "close": "Fermer"}}}</script>
-  <script src="script.js?v=8" defer></script>
+  <script src="script.js?v=9" defer></script>
 </body>
 </html>

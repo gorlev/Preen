@@ -32,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../styles.css?v=8">
+  <link rel="stylesheet" href="../styles.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -168,6 +168,39 @@
           <h2 id="features-title">Bir IPA ile cihazınız arasındaki her şey</h2>
           <p class="section-sub">Uygulamayı bulun, istediğiniz değişikliği yapın, imzalayıp kurun; sonrasında imzayı Preen’e bırakın.</p>
         </header>
+
+        <div class="spotlights">
+          <article class="spotlight reveal">
+            <div class="demo demo-pair" aria-hidden="true">
+              <div class="demo-mac">
+                <span>Cihaza girilecek kod</span>
+                <strong>482913</strong>
+              </div>
+              <div class="demo-phone">
+                <p class="demo-code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></p>
+                <p class="demo-done"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Eşleştirildi</p>
+              </div>
+            </div>
+            <h3>iPhone’u kablosuz eşleştirin</h3>
+            <p>iOS 27’de Mac’iniz, iPhone veya iPad’in Geliştirici Modu ayarlarında görünür. Preen’in gösterdiği 6 haneli kodu cihaza girin; sonrasında uygulamalar Wi-Fi üzerinden kurulur.</p>
+            <p class="spotlight-need">iOS veya iPadOS 27 ya da sonrası, Geliştirici Modu açık</p>
+          </article>
+          <article class="spotlight reveal">
+            <div class="demo demo-jit" aria-hidden="true">
+              <div class="demo-row">
+                <img src="../assets/demo-app.webp" width="44" height="44" alt="" loading="lazy">
+                <span class="demo-name">Pixel Arcade<small>com.example.pixelarcade</small></span>
+                <span class="demo-state">
+                  <span class="demo-button"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>JIT ile Aç</span>
+                  <span class="demo-on"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>JIT etkin</span>
+                </span>
+              </div>
+            </div>
+            <h3>JIT ile Aç</h3>
+            <p>UTM ve Dolphin gibi emülatörler ve sanal makineler hızlı çalışmak için JIT’e ihtiyaç duyar. Preen uygulamayı kurar kurmaz ya da sonradan Kütüphane’den, JIT etkin olarak açar.</p>
+            <p class="spotlight-need">iOS, iPadOS veya tvOS 17.4 ya da sonrası, Geliştirici Modu ve Mac’inizde Xcode</p>
+          </article>
+        </div>
 
         <ul class="features reveal">
           <li class="feature">
@@ -379,6 +412,14 @@
             <div class="answer"><p>Apple, aynı anda cihaz başına 3 uygulamaya ve 7 günde 10 yeni App ID’ye izin verir. App ID sınırına ulaşırsanız bekleyin ya da daha önce imzaladığınız bir uygulamayı yeniden kurun.</p></div>
           </details>
           <details>
+            <summary>Uygulamaları Wi-Fi üzerinden kurabilir miyim?</summary>
+            <div class="answer"><p>Evet. iOS 27 ve sonrasında <strong>Cihaz Ekle…</strong> penceresinde <strong>Kablosuz Eşleştir</strong>’e tıklayın. iOS 26.4’ten önceki sürümlerde cihazı bir kez USB ile bağlayıp Cihazlar’da <strong>Wi-Fi Bağlantısını Etkinleştir</strong>’e tıklayın. Aradaki sürümlerde USB ile kurun.</p></div>
+          </details>
+          <details>
+            <summary>Emülatörü JIT ile açmıştım, yine yavaşladı. Neden?</summary>
+            <div class="answer"><p>JIT yalnızca o açılış için geçerlidir. Ana ekrandan açtığınız uygulama JIT olmadan başlar; bu yüzden her seferinde Preen’den <strong>JIT ile Aç</strong>’ı kullanın. A15, M2 veya daha yeni çipli ve iOS 26 ya da sonrasını kullanan cihazlarda uygulamanın kendisinin de JIT’i desteklemesi gerekir.</p></div>
+          </details>
+          <details>
             <summary>macOS Preen’i açmıyor. Ne yapmalıyım?</summary>
             <div class="answer"><p>Preen noter onaylı değildir. Bir kez açmayı deneyin, ardından <strong>Sistem Ayarları → Gizlilik ve Güvenlik</strong> bölümünde <strong>Yine de Aç</strong>’a tıklayın. Bunu yalnızca ilk seferde yapmanız yeter.</p></div>
           </details>
@@ -468,6 +509,6 @@
   </div>
 
   <script id="i18n" type="application/json">{"version": "Sürüm {version}", "macos": "macOS 14 veya üzeri", "silicon": "Apple Silicon", "noNotes": "Bu sürüm için not yok.", "loadFailed": "Sürüm notları yüklenemedi.", "readOnGitHub": "GitHub’da okuyun", "notesInEnglish": "Sürüm notları İngilizce yazılmıştır.", "dismiss": "Kapat", "lang": "tr", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "../", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "../tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "../de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "../es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "../fr/", "close": "Fermer"}}}</script>
-  <script src="../script.js?v=8" defer></script>
+  <script src="../script.js?v=9" defer></script>
 </body>
 </html>

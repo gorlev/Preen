@@ -32,7 +32,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../styles.css?v=8">
+  <link rel="stylesheet" href="../styles.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -168,6 +168,39 @@
           <h2 id="features-title">Alles zwischen IPA und Gerät</h2>
           <p class="section-sub">App finden, nach Wunsch anpassen, signieren und installieren – und Preen hält sie danach signiert.</p>
         </header>
+
+        <div class="spotlights">
+          <article class="spotlight reveal">
+            <div class="demo demo-pair" aria-hidden="true">
+              <div class="demo-mac">
+                <span>Code für das Gerät</span>
+                <strong>482913</strong>
+              </div>
+              <div class="demo-phone">
+                <p class="demo-code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></p>
+                <p class="demo-done"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gekoppelt</p>
+              </div>
+            </div>
+            <h3>iPhone ohne Kabel koppeln</h3>
+            <p>Unter iOS 27 erscheint Ihr Mac in den Entwicklermodus-Einstellungen von iPhone oder iPad. Geben Sie dort den sechsstelligen Code aus Preen ein. Danach werden Apps über WLAN installiert.</p>
+            <p class="spotlight-need">iOS oder iPadOS 27 oder neuer, Entwicklermodus eingeschaltet</p>
+          </article>
+          <article class="spotlight reveal">
+            <div class="demo demo-jit" aria-hidden="true">
+              <div class="demo-row">
+                <img src="../assets/demo-app.webp" width="44" height="44" alt="" loading="lazy">
+                <span class="demo-name">Pixel Arcade<small>com.example.pixelarcade</small></span>
+                <span class="demo-state">
+                  <span class="demo-button"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>Mit JIT öffnen</span>
+                  <span class="demo-on"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" fill="currentColor"/></svg>JIT aktiviert</span>
+                </span>
+              </div>
+            </div>
+            <h3>Mit JIT öffnen</h3>
+            <p>Emulatoren und virtuelle Maschinen wie UTM und Dolphin brauchen JIT, um schnell zu laufen. Preen öffnet die App mit aktiviertem JIT, direkt nach der Installation oder später aus der Mediathek.</p>
+            <p class="spotlight-need">iOS, iPadOS oder tvOS 17.4 oder neuer, Entwicklermodus und Xcode auf dem Mac</p>
+          </article>
+        </div>
 
         <ul class="features reveal">
           <li class="feature">
@@ -379,6 +412,14 @@
             <div class="answer"><p>Apple erlaubt 3 gesideloadete Apps pro Gerät gleichzeitig und 10 neue App-IDs pro 7 Tage. Ist das Limit für App-IDs erreicht, warten Sie oder installieren Sie eine Ihrer früher signierten Apps neu.</p></div>
           </details>
           <details>
+            <summary>Kann ich Apps über WLAN installieren?</summary>
+            <div class="answer"><p>Ja. Ab iOS 27 wählen Sie <strong>Gerät hinzufügen…</strong> und klicken auf <strong>Drahtlos koppeln</strong>. Vor iOS 26.4 schließen Sie das Gerät einmal per USB an und klicken unter „Geräte“ auf <strong>WLAN-Verbindung aktivieren</strong>. Mit den Versionen dazwischen installieren Sie per USB.</p></div>
+          </details>
+          <details>
+            <summary>Ich habe meinen Emulator mit JIT geöffnet, aber er ist wieder langsam. Warum?</summary>
+            <div class="answer"><p>JIT gilt nur für einen Start. Vom Home-Bildschirm aus startet die App ohne JIT, öffnen Sie sie deshalb jedes Mal in Preen mit <strong>Mit JIT öffnen</strong>. Auf Geräten mit A15, M2 oder neuerem Chip und iOS 26 oder neuer muss auch die App selbst JIT unterstützen.</p></div>
+          </details>
+          <details>
             <summary>macOS öffnet Preen nicht. Was tun?</summary>
             <div class="answer"><p>Preen ist nicht notarisiert. Öffnen Sie es einmal, gehen Sie dann zu <strong>Systemeinstellungen → Datenschutz &amp; Sicherheit</strong> und klicken Sie auf <strong>Dennoch öffnen</strong>. Das ist nur beim ersten Mal nötig.</p></div>
           </details>
@@ -468,6 +509,6 @@
   </div>
 
   <script id="i18n" type="application/json">{"version": "Version {version}", "macos": "macOS 14 oder neuer", "silicon": "Apple Silicon", "noNotes": "Keine Hinweise zu dieser Version.", "loadFailed": "Die Versionshinweise konnten nicht geladen werden.", "readOnGitHub": "Auf GitHub lesen", "notesInEnglish": "Die Versionshinweise sind auf Englisch.", "dismiss": "Schließen", "lang": "de", "suggest": {"en": {"text": "This page is also available in English.", "action": "View in English", "href": "../", "close": "Close"}, "tr": {"text": "Bu sayfa Türkçe olarak da mevcut.", "action": "Türkçe görüntüle", "href": "../tr/", "close": "Kapat"}, "de": {"text": "Diese Seite gibt es auch auf Deutsch.", "action": "Auf Deutsch ansehen", "href": "../de/", "close": "Schließen"}, "es": {"text": "Esta página también está disponible en español.", "action": "Ver en español", "href": "../es/", "close": "Cerrar"}, "fr": {"text": "Cette page est aussi disponible en français.", "action": "Voir en français", "href": "../fr/", "close": "Fermer"}}}</script>
-  <script src="../script.js?v=8" defer></script>
+  <script src="../script.js?v=9" defer></script>
 </body>
 </html>

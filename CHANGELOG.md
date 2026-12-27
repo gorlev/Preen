@@ -11,6 +11,13 @@ version is 0, minor versions may include breaking changes.
 ### Changed
 - **New app icon:** a swan preening its wing, in indigo and coral, with its own dark look.
   The widget's accent color and the website follow the same colors.
+- **Website:** the features section introduces wireless pairing and Open with JIT with a
+  small demonstration each, the FAQ answers how to install over Wi-Fi and why JIT lasts for
+  one launch, and the header marks the section being read. In all five languages.
+
+### Fixed
+- The website no longer scrolls sideways on phones, where the screenshot tabs were wider
+  than the screen.
 
 ## [0.4.0] - 2026-12-07
 

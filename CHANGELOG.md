@@ -8,6 +8,8 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
 ### Added
 - **Website:** the features section shows what 0.5 added (updates that keep app data, tweak
   repositories, app data backup and the menu bar panel), and the FAQ answers whether tweaks
@@ -20,6 +22,8 @@ version is 0, minor versions may include breaking changes.
   them literal translations, typos and wrong agreement. Pairing a device, renewing a
   signature and backups now have one name each, and buttons and settings of macOS and iOS are
   called what Apple calls them. The website's texts were reviewed the same way.
+- **Libraries updated,** among them the ones that find devices on the network (mdns-sd), run
+  the connections (tokio) and encrypt them (rustls).
 
 ### Fixed
 - In German and Spanish, the button that reloads sources and devices was named like the one
@@ -280,7 +284,8 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.5.0...HEAD
+[Unreleased]: ../../compare/v0.5.1...HEAD
+[0.5.1]: ../../compare/v0.5.0...v0.5.1
 [0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0

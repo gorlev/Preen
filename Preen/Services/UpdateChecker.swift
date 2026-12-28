@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
-import UserNotifications
 
 /// A newer version of a Library app, found in the source it came from.
 struct AvailableUpdate: Hashable {
@@ -66,10 +65,7 @@ extension AppModel {
             found[app.id] = AvailableUpdate(app: match.app, version: latest, sourceName: match.source.name)
         }
         if found != availableUpdates { availableUpdates = found }
-        if persistsRecords {
-            UserDefaults.standard.set(Date(), forKey: UpdateSettings.lastCheckKey)
-            notifyNewUpdates(found)
-        }
+        if persistsRecords { announceUpdates(found) }
     }
 
     /// The source entry a Library app came from: same bundle ID, preferring
@@ -98,28 +94,57 @@ extension AppModel {
         return candidates
     }
 
-    /// Posts one notification for the versions not announced before.
-    private func notifyNewUpdates(_ updates: [LibraryApp.ID: AvailableUpdate]) {
-        let defaults = UserDefaults.standard
-        var notified = Set(defaults.stringArray(forKey: UpdateSettings.notifiedKey) ?? [])
-        let fresh = updates.filter { !notified.contains("\($0.key.uuidString):\($0.value.version.version)") }
-        guard !fresh.isEmpty else { return }
-        for (id, update) in fresh { notified.insert("\(id.uuidString):\(update.version.version)") }
-        defaults.set(Array(notified.suffix(500)), forKey: UpdateSettings.notifiedKey)
-        guard UpdateSettings.notifies else { return }
+    /// Identifies one announced version of one Library app.
+    nonisolated static func announcementKey(_ id: LibraryApp.ID, _ update: AvailableUpdate) -> String {
+        "\(id.uuidString):\(update.version.version)"
+    }
 
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        let content = UNMutableNotificationContent()
-        let items = fresh.values.sorted { $0.app.name < $1.app.name }
-        if items.count == 1, let only = items.first {
-            content.title = String(localized: "\(only.app.name) \(only.version.version) çıktı")
-            content.body = String(localized: "Preen'in Kütüphane bölümünden güncelleyebilirsiniz.")
-        } else {
-            content.title = String(localized: "\(items.count) uygulama için güncelleme var")
-            content.body = items.map { "\($0.app.name) \($0.version.version)" }.joined(separator: ", ")
+    /// The updates that no notification has told the user about yet.
+    nonisolated static func unannounced(_ updates: [LibraryApp.ID: AvailableUpdate],
+                                        announced: Set<String>) -> [LibraryApp.ID: AvailableUpdate] {
+        updates.filter { !announced.contains(announcementKey($0.key, $0.value)) }
+    }
+
+    /// Posts one notification for the versions not announced before. They
+    /// count as announced only once the system took the notification, so one
+    /// that waits for permission, or is not allowed, is not lost for good.
+    private func announceUpdates(_ updates: [LibraryApp.ID: AvailableUpdate]) {
+        let announced = Set(UserDefaults.standard.stringArray(forKey: UpdateSettings.notifiedKey) ?? [])
+        let fresh = Self.unannounced(updates, announced: announced.union(pendingAnnouncements))
+        guard !fresh.isEmpty else { return }
+        let keys = fresh.map { Self.announcementKey($0.key, $0.value) }
+        guard UpdateSettings.notifies else {
+            // Turning notifications on later should not announce old news.
+            rememberAnnounced(keys)
+            return
         }
-        let request = UNNotificationRequest(identifier: "preen.updates.\(UUID().uuidString)",
-                                            content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
+
+        let items = fresh.values.sorted { $0.app.name < $1.app.name }
+        let title: String, body: String
+        if items.count == 1, let only = items.first {
+            title = String(localized: "\(only.app.name) \(only.version.version) çıktı")
+            body = String(localized: "Güncellemek için tıklayın.")
+        } else {
+            title = String(localized: "\(items.count) uygulama için güncelleme var")
+            body = items.map { "\($0.app.name) \($0.version.version)" }.joined(separator: ", ")
+        }
+        let subject = fresh.count == 1 ? fresh.keys.first?.uuidString : nil
+        pendingAnnouncements.formUnion(keys)
+        Task {
+            // The permission prompt may stay unanswered for a long time.
+            if await Notifier.shared.deliver(.appUpdates, identifier: "preen.updates.\(UUID().uuidString)",
+                                             title: title, body: body, subject: subject) {
+                rememberAnnounced(keys)
+            }
+            pendingAnnouncements.subtract(keys)
+        }
+    }
+
+    private func rememberAnnounced(_ keys: [String]) {
+        let defaults = UserDefaults.standard
+        // Oldest first, so the limit drops the oldest ones.
+        var all = defaults.stringArray(forKey: UpdateSettings.notifiedKey) ?? []
+        all += keys.filter { !all.contains($0) }
+        defaults.set(Array(all.suffix(500)), forKey: UpdateSettings.notifiedKey)
     }
 }

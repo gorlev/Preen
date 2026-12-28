@@ -8,7 +8,22 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Menu bar panel:** a click on the swan in the menu bar lists the apps that have an update,
+  each with its platform and an Update button, the running jobs and the installs that renew
+  next. The number of waiting updates is shown next to the icon, and a right click opens a
+  short menu.
+- A new version of Preen itself is announced with a notification and in the menu bar panel
+  instead of a window that opens behind other apps.
+- Clicking a notification opens what it is about. Settings says so when macOS blocks Preen's
+  notifications, and a background sign-in that needs a verification code sends one.
+- **Settings > Refresh > Show in Dock:** while a window is open, always, or never.
+
 ### Changed
+- Preen leaves the Dock when its last window closes and keeps running in the menu bar. Opened
+  at login, it starts there without a window.
+- Rows of apps with an update show the new version number, and their symbols stay visible on
+  a selected row.
 - **New app icon:** a swan preening its wing, in indigo and coral, with its own dark look.
   The widget's accent color and the website follow the same colors.
 - **Website:** the features section introduces wireless pairing and Open with JIT with a
@@ -18,6 +33,16 @@ version is 0, minor versions may include breaking changes.
 ### Fixed
 - The website no longer scrolls sideways on phones, where the screenshot tabs were wider
   than the screen.
+
+### Fixed
+- The first update notification was lost: it was sent before macOS had asked for permission and
+  still counted as announced. Notifications also appear now while Preen is the active app.
+- Update checks and automatic refresh start with the app, not with its window, and a check made
+  offline is repeated soon instead of hours later.
+- An expiring install is renewed when its device connects while Preen has no window open;
+  devices were only looked for on the Devices page. A refresh that fails is retried once an hour
+  and reported once per reason, not every 15 minutes.
+- Opening an app from the menu bar no longer lands on the page that was open last time.
 
 ## [0.4.0] - 2026-12-07
 

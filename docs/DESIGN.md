@@ -24,6 +24,14 @@ Install, download and pairing progress lives in an Activity button at the
 trailing edge of the toolbar (a popover, like Safari's downloads). It appears
 only while there are jobs. The Dock icon shows the number of running jobs.
 
+## Menu bar and Dock
+
+Preen is useful while nobody looks at it (update checks, automatic refresh), so its home is
+the menu bar. The icon shows the number of waiting updates; the panel lists running jobs,
+updates and upcoming refreshes, and starts an update in one click. The Dock icon is there only
+while a window is open (Settings can make it permanent or remove it), because an icon that
+stays invites people to quit an app that should keep running. At login Preen opens no window.
+
 ## Command map
 
 | Command | Menu | Shortcut |

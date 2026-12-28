@@ -526,7 +526,6 @@
 
 /* Updates */
 "%@ %@ çıktı" = "%1$@ %2$@ ist verfügbar";
-"Preen'in Kütüphane bölümünden güncelleyebilirsiniz." = "Sie können die Aktualisierung in der Mediathek von Preen durchführen.";
 "Güncellemeleri Denetle" = "Nach Updates suchen";
 "%@ Sürümüne Güncelle…" = "Auf %@ aktualisieren…";
 "%@ hazır" = "%@ verfügbar";
@@ -666,9 +665,7 @@
 "Seçilen öğeler arasında IPA dosyası yok." = "Unter den ausgewählten Objekten befindet sich keine IPA-Datei.";
 /* Preen self-updates */
 "Preen Güncellemelerini Denetle…" = "Nach Preen-Updates suchen…";
-"Preen'i otomatik güncelle" = "Preen automatisch aktualisieren";
 "Preen Güncellemeleri" = "Preen-Updates";
-"Preen günde bir kez yeni sürümünü denetler ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır." = "Preen sucht einmal täglich nach einer neuen Version und fragt Sie vor der Installation. Die Signatur jedes Updates wird vor der Installation überprüft.";
 /* Widget */
 "Süresi dolmak üzere olan kurulumları ve güncellemeleri gösterir." = "Zeigt bald ablaufende Installationen und verfügbare Updates an.";
 "Güncelleme yok" = "Keine Updates";
@@ -753,3 +750,29 @@
 "Ya da verilerini silerek" = "Oder, unter Löschen ihrer Daten";
 "Önce Mevcut Sürümü Kaldır" = "Installierte Version zuerst entfernen";
 "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Önceki sertifikayla imzalayın ya da “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Signieren Sie mit dem vorherigen Zertifikat oder aktivieren Sie „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
+
+/* Menu bar panel, Dock icon and notifications */
+"Güncellemek için tıklayın." = "Zum Aktualisieren klicken.";
+"Preen %@ çıktı" = "Preen %@ ist verfügbar";
+"Yenilikleri görmek ve güncellemek için tıklayın." = "Klicken, um die Neuerungen zu sehen und zu aktualisieren.";
+"Preen %@ hazır" = "Preen %@ ist bereit";
+"Preen'in yeni sürümü" = "Neue Version von Preen";
+"%lld güncelleme var" = "%lld Updates verfügbar";
+"ve %lld kurulum daha" = "und %lld weitere Installationen";
+"Denetleniyor…" = "Wird geprüft…";
+"Güncellemeleri ve yenilenecek kurulumları denetle" = "Nach Updates und anstehenden Erneuerungen suchen";
+"Menü çubuğunda çalışıyor" = "Läuft in der Menüleiste";
+"Tüm uygulamalar güncel" = "Alle Apps sind aktuell";
+"Preen'den çık; güncelleme denetimi ve otomatik yenileme durur" = "Preen beenden; Updateprüfung und automatische Erneuerung werden angehalten";
+"Kütüphanede göster" = "In der Mediathek anzeigen";
+"%@ uygulamasını güncelle" = "%@ aktualisieren";
+"Apple ID doğrulama kodu gerekiyor" = "Bestätigungscode für Apple ID erforderlich";
+"Yenilemeye devam etmek için tıklayıp kodu girin." = "Klicken und Code eingeben, um die Erneuerung fortzusetzen.";
+"Yeni Preen sürümlerini otomatik denetle" = "Automatisch nach neuen Preen-Versionen suchen";
+"Preen günde bir kez yeni sürümünü denetler, bulunca bildirim gönderir ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır." = "Preen sucht einmal täglich nach einer neuen Version, benachrichtigt Sie, wenn es eine gibt, und fragt Sie vor der Installation. Die Signatur jedes Updates wird vor der Installation überprüft.";
+"Bildirim Ayarlarını Aç…" = "Mitteilungseinstellungen öffnen…";
+"macOS, Preen bildirimlerini engelliyor" = "macOS blockiert Mitteilungen von Preen";
+"Dock'ta göster" = "Im Dock anzeigen";
+"Pencere açıkken" = "Solange ein Fenster geöffnet ist";
+"Her zaman" = "Immer";
+"Hiçbir zaman" = "Nie";

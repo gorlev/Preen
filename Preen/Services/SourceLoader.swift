@@ -24,6 +24,12 @@ struct SourceLoader {
     var session: URLSession = .shared
 
     func load(_ url: URL) async throws -> Source {
+        try await loadReportingCache(url).source
+    }
+
+    /// Like `load`, and also says whether the source came from the disk cache
+    /// because it could not be reached.
+    func loadReportingCache(_ url: URL) async throws -> (source: Source, isCached: Bool) {
         let data: Data
         do {
             var request = URLRequest(url: url)
@@ -39,13 +45,13 @@ struct SourceLoader {
         } catch {
             // Fall back to a cached copy if the network is unavailable.
             if let cached = cachedData(for: url) {
-                return try Self.map(try Self.decode(cached), sourceURL: url)
+                return (try Self.map(try Self.decode(cached), sourceURL: url), true)
             }
             throw SourceError.network(error)
         }
         let dto = try Self.decode(data)
         writeCache(data, for: url)
-        return try Self.map(dto, sourceURL: url)
+        return (try Self.map(dto, sourceURL: url), false)
     }
 
     func cachedSource(for url: URL) -> Source? {

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import Foundation
-import UserNotifications
+import AppKit
 
 /// User settings for automatic refresh, stored in UserDefaults.
 enum AutoRefreshSettings {
@@ -23,7 +22,23 @@ enum AutoRefreshSettings {
     }
 
     /// How often installs are checked while Preen runs.
-    static let checkInterval: Duration = .seconds(15 * 60)
+    static let checkInterval: TimeInterval = 15 * 60
+
+    /// How often Preen looks for a device that an expiring install waits for.
+    static let deviceScanInterval: Duration = .seconds(60)
+
+    /// How long an automatic refresh that failed waits before the next try.
+    static let retryInterval: TimeInterval = 60 * 60
+}
+
+/// Why and when an automatic refresh last failed.
+struct RefreshFailure: Equatable {
+    var date: Date
+    var message: String
+
+    func allowsRetry(at now: Date = Date()) -> Bool {
+        now.timeIntervalSince(date) >= AutoRefreshSettings.retryInterval
+    }
 }
 
 /// Automatic refresh: signing an installed app again with a newer certificate
@@ -109,15 +124,39 @@ extension AppModel {
     func startAutoRefresh() {
         guard autoRefreshTask == nil else { return }
         autoRefreshTask = Task { [weak self] in
+            var lastCheck = Date.distantPast
             while !Task.isCancelled {
-                await self?.refreshDueInstalls()
-                await self?.checkForUpdatesIfDue()
-                // Also writes the first snapshot after launch, and drops
-                // updates that a previous run left behind.
-                self?.publishWidgetSnapshot()
-                try? await Task.sleep(for: AutoRefreshSettings.checkInterval)
+                guard let self else { return }
+                if Date().timeIntervalSince(lastCheck) >= AutoRefreshSettings.checkInterval {
+                    if lastCheck != .distantPast { await self.scanDevicesInBackground() }
+                    lastCheck = Date()
+                    await self.refreshDueInstalls()
+                    await self.checkForUpdatesIfDue()
+                    // Also writes the first snapshot after launch, and drops
+                    // updates that a previous run left behind.
+                    self.publishWidgetSnapshot()
+                } else if self.isWaitingForDevice {
+                    // Finding the device starts its refreshes.
+                    await self.scanDevicesInBackground()
+                }
+                try? await Task.sleep(for: AutoRefreshSettings.deviceScanInterval)
             }
         }
+    }
+
+    /// True when an install should renew now but its device is not connected.
+    var isWaitingForDevice: Bool {
+        AutoRefreshSettings.isEnabled && installRecords.contains { record in
+            record.autoRefresh && isDue(record)
+                && !devices.contains { $0.udid == record.deviceUDID && $0.isConnected }
+        }
+    }
+
+    /// Looks for devices unless a job is using the backend. The window does
+    /// this only while its Devices page is open.
+    private func scanDevicesInBackground() async {
+        guard activeJobCount == 0 else { return }
+        await refreshDevices(showIndicator: false)
     }
 
     /// Renews every due install whose device is reachable and for which a
@@ -125,6 +164,7 @@ extension AppModel {
     func refreshDueInstalls() async {
         guard AutoRefreshSettings.isEnabled, persistsRecords else { return }
         for record in installRecords where record.autoRefresh && isDue(record) {
+            if let failure = refreshFailures[record.id], !failure.allowsRetry() { continue }
             _ = refresh(record, manual: false)
         }
     }
@@ -158,7 +198,7 @@ extension AppModel {
                                      certificate: certificate, device: device,
                                      removeExisting: false, options: record.options,
                                      isAutomaticRefresh: !manual)
-        installLibraryApp(app, request: request)
+        installLibraryApp(app, request: request).recordID = record.id
         return nil
     }
 
@@ -176,7 +216,7 @@ extension AppModel {
         }
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                       removeExisting: false, options: record.options,
-                                                      isAutomaticRefresh: !manual))
+                                                      isAutomaticRefresh: !manual)).recordID = record.id
         return nil
     }
 
@@ -220,19 +260,47 @@ extension AppModel {
 
     /// Asks once for permission to tell the user about background refreshes.
     func requestRefreshNotifications() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        Task { await Notifier.shared.requestPermission() }
     }
 
-    func notifyRefreshFinished(_ job: InstallJob) {
-        let content = UNMutableNotificationContent()
-        if job.stage == .done {
-            content.title = String(localized: "\(job.appName) yenilendi")
-            content.body = String(localized: "\(job.deviceName) üzerindeki uygulama yeniden imzalanıp kuruldu.")
-        } else {
-            content.title = String(localized: "\(job.appName) yenilenemedi")
-            content.body = job.message
+    /// Reports an automatic refresh. One that keeps failing for the same
+    /// reason is retried quietly.
+    func refreshFinished(_ job: InstallJob) {
+        guard job.stage != .cancelled else {
+            // Stopped by the user: do not start it again right away.
+            if let id = job.recordID { refreshFailures[id] = RefreshFailure(date: Date(), message: job.message) }
+            return
         }
-        let request = UNNotificationRequest(identifier: job.id.uuidString, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
+        let title: String, body: String
+        if job.stage == .done {
+            if let id = job.recordID { refreshFailures[id] = nil }
+            title = String(localized: "\(job.appName) yenilendi")
+            body = String(localized: "\(job.deviceName) üzerindeki uygulama yeniden imzalanıp kuruldu.")
+        } else {
+            if let id = job.recordID {
+                let isRepeat = refreshFailures[id]?.message == job.message
+                refreshFailures[id] = RefreshFailure(date: Date(), message: job.message)
+                if isRepeat { return }
+            }
+            title = String(localized: "\(job.appName) yenilenemedi")
+            body = job.message
+        }
+        let subject = installRecords.first { $0.id == job.recordID }?.libraryAppID.uuidString
+        Task {
+            await Notifier.shared.deliver(.refresh, identifier: job.id.uuidString,
+                                          title: title, body: body, subject: subject)
+        }
+    }
+
+    /// Tells the user that a background sign-in waits for a code, unless they
+    /// are looking at Preen, where the code sheet opens by itself.
+    func notifyAppleCodeNeeded() {
+        guard persistsRecords, !NSApp.isActive else { return }
+        Task {
+            await Notifier.shared.deliver(
+                .appleCode, identifier: "preen.appleCode",
+                title: String(localized: "Apple ID doğrulama kodu gerekiyor"),
+                body: String(localized: "Yenilemeye devam etmek için tıklayıp kodu girin."))
+        }
     }
 }

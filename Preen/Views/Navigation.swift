@@ -96,6 +96,9 @@ enum MainSheet: Identifiable {
 @Observable
 @MainActor
 final class AppRouter {
+    /// Shared by the windows, the menu bar extra and notification clicks.
+    static let shared = AppRouter()
+
     var sidebar: SidebarItem? = .library
     var librarySelection: LibraryApp.ID?
     var storeSelection: StoreAppKey?
@@ -111,8 +114,24 @@ final class AppRouter {
     /// the update uses the same method as the installed copy).
     var preferredSigningMode: SigningMode?
 
+    /// The page of the last session is restored once, by the first window.
+    /// Later windows, and one opened to show something, keep `sidebar`.
+    private var hasPage = false
+
     func show(_ item: SidebarItem) {
+        hasPage = true
         sidebar = item
+    }
+
+    func restoreSidebar(_ stored: SidebarItem?) {
+        guard !hasPage else { return }
+        hasPage = true
+        if let stored { sidebar = stored }
+    }
+
+    func showLibrary(selecting id: LibraryApp.ID?) {
+        show(.library)
+        if let id { librarySelection = id }
     }
 
     func present(_ sheet: MainSheet) {
@@ -156,8 +175,10 @@ struct PreenCommands: Commands {
     let model: AppModel
     let updater: AppUpdater
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some Commands {
+        let _ = SettingsWindow.action = openSettings
         CommandGroup(after: .appInfo) {
             Button("Preen Güncellemelerini Denetle…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheckForUpdates)

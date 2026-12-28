@@ -185,7 +185,7 @@ struct ToolbarSearchField: NSViewRepresentable {
         field.delegate = context.coordinator
         field.sendsSearchStringImmediately = true
         field.translatesAutoresizingMaskIntoConstraints = false
-        field.widthAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
+        field.widthAnchor.constraint(greaterThanOrEqualToConstant: 170).isActive = true
         field.widthAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
         context.coordinator.installShortcut(for: field)
         return field

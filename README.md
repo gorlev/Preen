@@ -83,7 +83,8 @@
 **Staying signed**
 - **Automatic refresh** renews installs before their signature expires — fully automatic
   with an Apple ID, and with a newer certificate or profile otherwise.
-- A menu bar extra keeps Preen running in the background; it can open at login.
+- **Lives in the menu bar:** waiting updates, running jobs and upcoming refreshes are one click
+  away, without a Dock icon while no window is open; it can open at login.
 - A desktop **widget** shows the next refreshes and available updates.
 - Jobs run one after another in a queue you can stop at any time.
 

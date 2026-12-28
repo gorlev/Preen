@@ -82,12 +82,16 @@ struct LibraryRow: View {
     let app: LibraryApp
     var update: AvailableUpdate?
 
+    private var versionText: String {
+        update.map { "\(app.version) → \($0.version.version)" } ?? app.version
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).lineLimit(1)
-                Text(verbatim: "\(app.version) · \(formatBytes(app.sizeBytes))")
+                Text(verbatim: "\(versionText) · \(formatBytes(app.sizeBytes))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -96,11 +100,11 @@ struct LibraryRow: View {
             if let update {
                 Label("\(update.version.version) hazır", systemImage: "arrow.up.circle.fill")
                     .labelStyle(.iconOnly)
-                    .foregroundStyle(Color.accentColor)
+                    .modifier(RowSymbolColor(color: .accentColor))
                     .help(String(localized: "Güncelleme var: \(update.version.version)"))
             } else {
                 Image(systemName: app.state.symbol)
-                    .foregroundStyle(app.state == .installed ? Color.green : Color.secondary)
+                    .modifier(RowSymbolColor(color: app.state == .installed ? .green : .secondary))
                     .help(app.state.label)
                     .accessibilityLabel(app.state.label)
             }
@@ -108,6 +112,17 @@ struct LibraryRow: View {
         .padding(.vertical, 3)
         // One VoiceOver stop per row: name, version and size, then status.
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Colors a row's symbol, or turns it white on the accent background of a
+/// selected row, where a blue symbol would disappear.
+private struct RowSymbolColor: ViewModifier {
+    @Environment(\.backgroundProminence) private var prominence
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(prominence == .increased ? Color.white : color)
     }
 }
 

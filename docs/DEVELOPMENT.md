@@ -19,6 +19,14 @@
   Library apps in sources. Snapshot mode never starts the updater. Releasing an
   update is described in [RELEASING.md](RELEASING.md).
 
+## Running without a window
+
+`App/PreenAppDelegate.swift` starts the background work (`AppModel.start()`), so nothing may
+depend on the main window being open. `App/MenuBarController.swift` owns the menu bar icon and
+its panel (`Views/MenuBarPanel.swift`), `App/DockPresence.swift` switches the Dock icon, and
+`Services/Notifier.swift` is the only place that posts notifications. Debug builds behave as
+if macOS had opened them at login when `PREEN_LOGIN_LAUNCH=1` is set.
+
 ## Widget
 
 `PreenWidget/` is a WidgetKit extension embedded in `Contents/PlugIns`. WidgetKit
@@ -52,7 +60,7 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
 `addSource`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
-`restore`, `restoreSummary`. Capture the
+`restore`, `restoreSummary`, `settingsRefresh`, `menuBar`. Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
 ## Tests

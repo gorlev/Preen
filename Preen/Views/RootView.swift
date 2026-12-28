@@ -63,18 +63,16 @@ struct RootView: View {
             Button("Tamam", role: .cancel) {}
         } message: { Text(incomingMessage ?? "") }
         .onAppear {
-            if let restored = SidebarItem(storageValue: storedSidebar) { router.sidebar = restored }
+            router.restoreSidebar(SidebarItem(storageValue: storedSidebar))
         }
         .onChange(of: router.sidebar) { _, new in
             storedSidebar = (new ?? .library).storageValue
             router.searchText = ""
         }
-        .onChange(of: model.appleCodeNeeded) { _, needed in
-            // Apple asked for a code while signing in in the background.
+        .onChange(of: model.appleCodeNeeded, initial: true) { _, needed in
+            // Apple asked for a code while signing in in the background,
+            // possibly before this window was opened.
             if needed && router.sheet == nil { router.present(.appleSignIn) }
-        }
-        .onChange(of: runningJobCount) { _, count in
-            NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
         }
         .task {
             if SnapshotMode.isActive {
@@ -82,10 +80,7 @@ struct RootView: View {
                                        openSettings: { openSettings() })
                 return
             }
-            model.configureAppleID()
-            await model.bootstrapSources()
-            await model.refreshDevices()
-            model.startAutoRefresh()
+            await model.start()
         }
         .onOpenURL { handleIncoming($0) }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -96,10 +91,6 @@ struct RootView: View {
         .onChange(of: IncomingFiles.shared.pending, initial: true) { _, pending in
             if !pending.isEmpty { importIncomingFiles() }
         }
-    }
-
-    private var runningJobCount: Int {
-        model.jobs.filter { !$0.isFinished }.count
     }
 
     @ViewBuilder private var contentColumn: some View {
@@ -186,7 +177,7 @@ struct RootView: View {
         }
         switch IncomingLink(url) {
         case .library:
-            router.sidebar = .library
+            router.show(.library)
             NSApp.activate(ignoringOtherApps: true)
         case .addSource(let sourceURL):
             addIncomingSource(sourceURL)
@@ -196,7 +187,7 @@ struct RootView: View {
     }
 
     private func addIncomingSource(_ sourceURL: String) {
-        router.sidebar = .allApps
+        router.show(.allApps)
         Task {
             do {
                 try await model.addSource(urlString: sourceURL)

@@ -450,5 +450,41 @@
 			<string>Mostrar todas las apps (%lld)</string>
 		</dict>
 	</dict>
+	<key>%lld güncelleme var</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld actualizaciones disponibles</string>
+			<key>one</key>
+			<string>%lld actualización disponible</string>
+			<key>other</key>
+			<string>%lld actualizaciones disponibles</string>
+		</dict>
+	</dict>
+	<key>ve %lld kurulum daha</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>y %lld instalaciones más</string>
+			<key>one</key>
+			<string>y %lld instalación más</string>
+			<key>other</key>
+			<string>y %lld instalaciones más</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

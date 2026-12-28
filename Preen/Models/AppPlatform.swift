@@ -27,6 +27,9 @@ enum AppPlatform: String, Codable, Hashable, Sendable {
         }
     }
 
+    /// For lists, where the full label is too long.
+    var shortLabel: String { self == .tvos ? "tvOS" : "iOS" }
+
     /// The device kind a certificate's profile must target for this app.
     var profilePlatformKind: Device.Kind {
         self == .tvos ? .appletv : .iphone

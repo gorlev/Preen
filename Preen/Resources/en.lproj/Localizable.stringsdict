@@ -405,5 +405,37 @@
 			<string>%lld devices connected</string>
 		</dict>
 	</dict>
+	<key>%lld güncelleme var</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld update available</string>
+			<key>other</key>
+			<string>%lld updates available</string>
+		</dict>
+	</dict>
+	<key>ve %lld kurulum daha</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>and %lld more install</string>
+			<key>other</key>
+			<string>and %lld more installs</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

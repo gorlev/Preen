@@ -111,7 +111,10 @@ extension AppModel {
                 if state != self.appleLoginState { self.appleLoginState = state }
                 switch state {
                 case .needsCode:
-                    self.appleCodeNeeded = true
+                    if !self.appleCodeNeeded {
+                        self.appleCodeNeeded = true
+                        self.notifyAppleCodeNeeded()
+                    }
                 case .loggedIn(let signedInEmail, let teams):
                     self.finishAppleLogin(email: signedInEmail.isEmpty ? email : signedInEmail, teams: teams)
                     return

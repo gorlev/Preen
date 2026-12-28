@@ -8,7 +8,7 @@ import AppKit
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
-///                    backup|restore|restoreSummary
+///                    backup|restore|restoreSummary|settingsRefresh|menuBar
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -31,6 +31,20 @@ enum SnapshotMode {
         case "light": NSApp.appearance = NSAppearance(named: .aqua)
         default: break
         }
+    }
+
+    /// The menu bar panel in a window of its own: the real one closes as soon
+    /// as another app is used, so it cannot be captured.
+    @MainActor
+    private static func showMenuBarPanel(_ router: AppRouter, model: AppModel) {
+        #if DEBUG
+        AppUpdater.shared.showSampleUpdate("9.9.9")
+        let panel = MenuBarPanel()
+            .environment(model).environment(router).environment(AppUpdater.shared)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: panel))
+        window.isReleasedWhenClosed = false
+        window.makeKeyAndOrderFront(nil)
+        #endif
     }
 
     /// Points the router at the requested page and selects its first item.
@@ -76,7 +90,8 @@ enum SnapshotMode {
         case "restore": router.sheet = .restore(nil)
         case "restoreSummary": router.sheet = .restore(MockData.backupManifest)
         case "guide": openWindow(id: GuideWindow.id)
-        case "settings": openSettings()
+        case "settings", "settingsRefresh": openSettings()
+        case "menuBar": showMenuBarPanel(router, model: model)
         case "deviceLog": openWindow(id: DeviceLogWindow.id)
         case "licenses": openWindow(id: LicensesWindow.id)
         default: router.sidebar = .library

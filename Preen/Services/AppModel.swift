@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import Foundation
+import AppKit
 import Observation
 
 /// A running download, sign or install operation, surfaced in the UI with live
@@ -20,6 +20,8 @@ final class InstallJob: Identifiable {
     var notes: [String] = []
     /// Started by automatic refresh rather than by the user.
     var isAutomatic = false
+    /// The install an automatic refresh renews.
+    var recordID: InstallRecord.ID?
     var message: String = String(localized: "Sırada") {
         didSet {
             let cancelledLabel = Stage.cancelled.label
@@ -144,6 +146,11 @@ final class AppModel {
     /// the library, install records and the Apple ID settings stay as they are.
     var persistsRecords = false
     var autoRefreshTask: Task<Void, Never>?
+    /// Automatic refreshes that failed, so they are not repeated at once.
+    var refreshFailures: [InstallRecord.ID: RefreshFailure] = [:]
+    /// Updates whose notification is waiting for the user's permission.
+    var pendingAnnouncements: Set<String> = []
+    private var hasStarted = false
 
     // Apple ID signing (see AppleAccount.swift).
     var appleLoginState: AppleIDLoginState = .idle
@@ -197,6 +204,21 @@ final class AppModel {
             return String(localized: "\"\(cert.name)\" sertifikası \(cert.daysUntilExpiration) gün içinde dolacak. Süresi dolmadan uygulamaları yeniden imzalayın.")
         }
         return nil
+    }
+
+    // MARK: - Launch
+
+    /// Loads the sources and starts the background checks. Runs when the app
+    /// launches, with or without a window. Safe to call more than once.
+    func start() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        configureAppleID()
+        // Devices do not wait for slow or unreachable sources.
+        async let devices: Void = refreshDevices()
+        await bootstrapSources()
+        await devices
+        startAutoRefresh()
     }
 
     // MARK: - Source persistence
@@ -273,10 +295,12 @@ final class AppModel {
         let urls = persistedURLStrings
         var loaded: [Source] = []
         var firstError: String?
+        var reachedAny = false
         for str in urls {
             guard let url = URL(string: str) else { continue }
             do {
-                let fresh = try await loader.load(url)
+                let (fresh, isCached) = try await loader.loadReportingCache(url)
+                if !isCached { reachedAny = true }
                 // Keep ids stable so selections in the UI survive a refresh.
                 loaded.append(fresh.preservingIdentity(of: sources.first { $0.sourceURL == url }))
             } catch {
@@ -296,6 +320,11 @@ final class AppModel {
         var seen = Set<String>()
         sources = merged.filter { seen.insert($0.identifier).inserted }
         lastSourceError = firstError
+        // A check made offline (at login or right after waking, say) saw only
+        // cached copies; leave the time alone so it is repeated soon.
+        if reachedAny && persistsRecords && UpdateSettings.isEnabled {
+            UserDefaults.standard.set(Date(), forKey: UpdateSettings.lastCheckKey)
+        }
         await findUpdates()
     }
 
@@ -485,6 +514,7 @@ final class AppModel {
     private func enqueue(_ job: InstallJob, work: @escaping @MainActor () async -> Void) {
         jobs.insert(job, at: 0)
         pendingWork.append((job, work))
+        updateDockBadge()
         runNextJob()
     }
 
@@ -499,7 +529,8 @@ final class AppModel {
         runningTask = Task { [weak self] in
             await next.work()
             guard let self else { return }
-            if next.job.isAutomatic { self.notifyRefreshFinished(next.job) }
+            if next.job.isAutomatic { self.refreshFinished(next.job) }
+            self.updateDockBadge()
             self.runningJob = nil
             self.runningTask = nil
             self.runNextJob()
@@ -513,6 +544,13 @@ final class AppModel {
         job.stage = .cancelled
         job.message = InstallJob.Stage.cancelled.label
         if runningJob === job { runningTask?.cancel() }
+        updateDockBadge()
+    }
+
+    /// The number of unfinished jobs on the Dock icon. Set here rather than by
+    /// the window, which may be closed when the last job ends.
+    private func updateDockBadge() {
+        NSApp?.dockTile.badgeLabel = activeJobCount > 0 ? "\(activeJobCount)" : nil
     }
 
     /// Number of jobs not yet finished (running or waiting).

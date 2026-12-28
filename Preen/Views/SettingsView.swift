@@ -4,16 +4,23 @@ import AppKit
 import ServiceManagement
 
 struct SettingsView: View {
+    private enum Tab { case general, refresh, backup, about }
+    @State private var tab: Tab = SnapshotMode.page == "settingsRefresh" ? .refresh : .general
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             GeneralSettingsTab()
                 .tabItem { Label("Genel", systemImage: "gearshape") }
+                .tag(Tab.general)
             RefreshSettingsTab()
                 .tabItem { Label("Yenileme", systemImage: "arrow.triangle.2.circlepath") }
+                .tag(Tab.refresh)
             BackupSettingsTab()
                 .tabItem { Label("Yedek", systemImage: "externaldrive") }
+                .tag(Tab.backup)
             AboutSettingsTab()
                 .tabItem { Label("Hakkında", systemImage: "info.circle") }
+                .tag(Tab.about)
         }
         .frame(width: 520)
         .noInitialFocus()
@@ -77,7 +84,7 @@ private struct GeneralSettingsTab: View {
             }
 
             Section {
-                Toggle("Preen'i otomatik güncelle", isOn: $updater.automaticallyChecksForUpdates)
+                Toggle("Yeni Preen sürümlerini otomatik denetle", isOn: $updater.automaticallyChecksForUpdates)
                 LabeledContent {
                     Button("Şimdi Denetle") { updater.checkForUpdates() }
                         .disabled(!updater.canCheckForUpdates)
@@ -87,7 +94,7 @@ private struct GeneralSettingsTab: View {
             } header: {
                 Text("Preen Güncellemeleri")
             } footer: {
-                Text("Preen günde bir kez yeni sürümünü denetler ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır.")
+                Text("Preen günde bir kez yeni sürümünü denetler, bulunca bildirim gönderir ve kurmadan önce size sorar. Güncellemeler yüklenmeden önce imzaları doğrulanır.")
             }
         }
         .formStyle(.grouped)
@@ -111,6 +118,8 @@ private struct RefreshSettingsTab: View {
     @AppStorage(UpdateSettings.notifyKey) private var notifiesUpdates = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginItemError: String?
+    @AppStorage(DockVisibility.key) private var dockVisibility = DockVisibility.whileWindowOpen
+    @State private var notificationsDenied = false
 
     var body: some View {
         Form {
@@ -135,6 +144,17 @@ private struct RefreshSettingsTab: View {
                     .onChange(of: checksUpdates) { _, _ in Task { await model.findUpdates() } }
                 Toggle("Güncelleme çıkınca bildirim gönder", isOn: $notifiesUpdates)
                     .disabled(!checksUpdates)
+                    .onChange(of: notifiesUpdates) { _, on in
+                        if on { Task { await askForNotifications() } }
+                    }
+                if notificationsDenied && checksUpdates && notifiesUpdates {
+                    LabeledContent {
+                        Button("Bildirim Ayarlarını Aç…") { openNotificationSettings() }
+                    } label: {
+                        Label("macOS, Preen bildirimlerini engelliyor", systemImage: "bell.slash.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
                 LabeledContent("Kaynaklar") {
                     Button("Şimdi Denetle") { Task { await model.checkForUpdatesNow() } }
                         .disabled(!checksUpdates || model.isRefreshing)
@@ -147,6 +167,12 @@ private struct RefreshSettingsTab: View {
 
             Section {
                 Toggle("Menü çubuğunda göster", isOn: $showsMenuBarExtra)
+                Picker("Dock'ta göster", selection: $dockVisibility) {
+                    Text("Pencere açıkken").tag(DockVisibility.whileWindowOpen)
+                    Text("Her zaman").tag(DockVisibility.always)
+                    Text("Hiçbir zaman").tag(DockVisibility.never)
+                }
+                .disabled(!showsMenuBarExtra)
                 Toggle("Oturum açıldığında başlat", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, on in setOpensAtLogin(on) }
             } footer: {
@@ -160,6 +186,28 @@ private struct RefreshSettingsTab: View {
         }
         .formStyle(.grouped)
         .fitsContent()
+        .task { await updateNotificationStatus() }
+        // Back from System Settings, where it may have changed.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await updateNotificationStatus() }
+        }
+    }
+
+    private func updateNotificationStatus() async {
+        guard !SnapshotMode.isActive else { return }
+        notificationsDenied = await Notifier.shared.isDenied()
+    }
+
+    private func askForNotifications() async {
+        await Notifier.shared.requestPermission()
+        await updateNotificationStatus()
+    }
+
+    private func openNotificationSettings() {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func setOpensAtLogin(_ on: Bool) {

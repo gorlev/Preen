@@ -67,6 +67,8 @@ version is 0, minor versions may include breaking changes.
 - Signing in with an Apple ID failed with "wrong e-mail address or password" although both were
   right: since late December 2026 Apple refuses sign-in requests that do not name the app they
   come from. The first sign-in after this update may ask for a verification code again.
+- Signing an app for an Apple TV with an Apple ID failed with "404 Not Found": Preen asked Apple
+  for the devices and profiles at addresses that do not exist for tvOS.
 - Usage on the Apple ID page kept loading forever after Preen was opened again. The page now
   signs in when it has to, and says why when the details cannot be loaded.
 - When macOS does not let Preen read a saved password, Preen says so and what to choose. It used

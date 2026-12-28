@@ -27,7 +27,7 @@ use isideload::{
     dev::{
         developer_session::{
             AppGroupsApi, AppId, AppIdsApi, CertificatesApi, DeveloperDeviceType, DeveloperSession,
-            DeveloperTeam, DevicesApi,
+            DeveloperTeam, DevicesApi, Profile,
         },
         device_type::dev_url,
     },
@@ -1153,7 +1153,7 @@ struct ProvisionRequest {
     team: DeveloperTeam,
     udid: String,
     device_name: String,
-    device_type: DeveloperDeviceType,
+    apple_tv: bool,
     bundle_id: String,
     /// Sign under this App ID, which the team already has, and leave the
     /// bundle id as it is. Without it the app gets an App ID of its own.
@@ -1227,11 +1227,7 @@ pub extern "C" fn preen_appleid_provision(
                 } else {
                     device_name.trim().to_string()
                 },
-                device_type: if device_kind == "appletv" {
-                    DeveloperDeviceType::Tvos
-                } else {
-                    DeveloperDeviceType::Ios
-                },
+                apple_tv: device_kind == "appletv",
                 bundle_id: bundle_id.clone(),
                 existing_app_id: existing_app_id.clone(),
                 app_name: if app_name.trim().is_empty() {
@@ -1275,19 +1271,11 @@ async fn provision(
     storage: &Path,
 ) -> Result<Provisioned, Report> {
     let team = &request.team;
-    let device_type = &request.device_type;
     note(format!(
         "provisioning: registering {}",
         short(&request.udid)
     ));
-    developer
-        .ensure_device_registered(
-            team,
-            &request.device_name,
-            &request.udid,
-            device_type.clone(),
-        )
-        .await?;
+    register_device(&mut developer, request).await?;
 
     let key_storage = FileStorage::new(storage, "certificate-");
     note("provisioning: certificate");
@@ -1306,15 +1294,13 @@ async fn provision(
     let (app_id, identifier, app_group_id) = match &request.existing_app_id {
         Some(existing) => {
             note("provisioning: the App ID of the installed copy");
-            let app_id = find_app_id(&mut developer, team, existing, device_type).await?;
+            let app_id = find_app_id(&mut developer, team, existing).await?;
             (app_id, request.bundle_id.clone(), String::new())
         }
         None => own_app_id(&mut developer, request).await?,
     };
     note("provisioning: profile");
-    let profile = developer
-        .download_team_provisioning_profile(team, &app_id, device_type.clone())
-        .await?;
+    let profile = download_profile(&mut developer, request, &app_id).await?;
 
     let password = random_password();
     let p12 = identity.as_p12(&password).await?;
@@ -1350,20 +1336,80 @@ async fn own_app_id(
     request: &ProvisionRequest,
 ) -> Result<(AppId, String, String), Report> {
     let team = &request.team;
-    let device_type = &request.device_type;
     let identifier = rewritten_bundle_id(&request.bundle_id, &team.team_id);
     note("provisioning: App ID and app group");
-    let mut app_id =
-        ensure_app_id(developer, team, &request.app_name, &identifier, device_type).await?;
-    ensure_app_group_feature(developer, team, &mut app_id, device_type).await?;
+    let mut app_id = ensure_app_id(developer, team, &request.app_name, &identifier).await?;
+    ensure_app_group_feature(developer, team, &mut app_id).await?;
     let app_group_id = format!("group.{identifier}");
     let group = developer
-        .ensure_app_group(team, &request.app_name, &app_group_id, device_type.clone())
+        .ensure_app_group(team, &request.app_name, &app_group_id, None)
         .await?;
     developer
-        .assign_app_group(team, &group, &app_id, device_type.clone())
+        .assign_app_group(team, &group, &app_id, None)
         .await?;
     Ok((app_id, identifier, app_group_id))
+}
+
+/// What a request about a device or its profile says for an Apple TV. Apple has
+/// no tvOS addresses of its own: every request goes to the iOS ones, and these
+/// fields make the difference. App IDs and certificates are shared.
+fn platform_fields(apple_tv: bool) -> plist::Dictionary {
+    let mut fields = plist::Dictionary::new();
+    if apple_tv {
+        fields.insert("DTDK_Platform".to_string(), "tvos".into());
+        fields.insert("subPlatform".to_string(), "tvOS".into());
+    }
+    fields
+}
+
+/// Adds the device to the team unless it is there. The list has devices of
+/// every kind.
+async fn register_device(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+) -> Result<(), Report> {
+    /// Apple's code for a device the team already has.
+    const ALREADY_REGISTERED: i64 = 35;
+    let devices = developer.list_devices(&request.team, None).await?;
+    if devices
+        .iter()
+        .any(|device| device.device_number.eq_ignore_ascii_case(&request.udid))
+    {
+        return Ok(());
+    }
+    let mut body = platform_fields(request.apple_tv);
+    body.insert("teamId".to_string(), request.team.team_id.clone().into());
+    body.insert("name".to_string(), request.device_name.clone().into());
+    body.insert("deviceNumber".to_string(), request.udid.clone().into());
+    let added = developer
+        .send_dev_request_no_response(&dev_url("addDevice", None), body)
+        .await
+        .context("Failed to add developer device");
+    if let Err(report) = added {
+        let report: Report = report.into();
+        if classify(&report).code != Some(ALREADY_REGISTERED) {
+            return Err(report);
+        }
+    }
+    Ok(())
+}
+
+async fn download_profile(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+    app_id: &AppId,
+) -> Result<Profile, Report> {
+    let mut body = platform_fields(request.apple_tv);
+    body.insert("teamId".to_string(), request.team.team_id.clone().into());
+    body.insert("appIdId".to_string(), app_id.app_id_id.clone().into());
+    Ok(developer
+        .send_dev_request(
+            &dev_url("downloadTeamProvisioningProfile", None),
+            body,
+            "provisioningProfile",
+        )
+        .await
+        .context("Failed to download provisioning profile")?)
 }
 
 /// An App ID the team already has. It is only looked up, never created.
@@ -1371,10 +1417,9 @@ async fn find_app_id(
     developer: &mut DeveloperSession,
     team: &DeveloperTeam,
     identifier: &str,
-    device_type: &DeveloperDeviceType,
 ) -> Result<AppId, Report> {
     developer
-        .list_app_ids(team, device_type.clone())
+        .list_app_ids(team, None)
         .await?
         .app_ids
         .into_iter()
@@ -1393,9 +1438,8 @@ async fn ensure_app_id(
     team: &DeveloperTeam,
     app_name: &str,
     identifier: &str,
-    device_type: &DeveloperDeviceType,
 ) -> Result<AppId, Report> {
-    let list = developer.list_app_ids(team, device_type.clone()).await?;
+    let list = developer.list_app_ids(team, None).await?;
     if let Some(existing) = list
         .app_ids
         .into_iter()
@@ -1413,9 +1457,7 @@ async fn ensure_app_id(
             "no App IDs are available on this account right now",
         )));
     }
-    developer
-        .add_app_id(team, app_name, identifier, device_type.clone())
-        .await
+    developer.add_app_id(team, app_name, identifier, None).await
 }
 
 /// isideload's version fails when Apple omits the feature key; treat a
@@ -1424,7 +1466,6 @@ async fn ensure_app_group_feature(
     developer: &mut DeveloperSession,
     team: &DeveloperTeam,
     app_id: &mut AppId,
-    device_type: &DeveloperDeviceType,
 ) -> Result<(), Report> {
     const APP_GROUPS: &str = "APG3427HIY";
     let enabled = app_id
@@ -1436,7 +1477,7 @@ async fn ensure_app_group_feature(
         let mut features = plist::Dictionary::new();
         features.insert(APP_GROUPS.to_string(), plist::Value::Boolean(true));
         let updated = developer
-            .update_app_id(team, app_id, features, device_type.clone())
+            .update_app_id(team, app_id, features, None)
             .await?;
         app_id.features = updated.features;
     }
@@ -1632,6 +1673,12 @@ mod tests {
         for app_id in ["*", "com.example.*", "com.example.app"] {
             assert!(is_valid_app_id(app_id), "{app_id}");
         }
+        // Apple has no tvOS addresses, so only these tell an Apple TV apart.
+        assert!(platform_fields(false).is_empty());
+        let apple_tv = platform_fields(true);
+        assert_eq!(apple_tv["DTDK_Platform"].as_string(), Some("tvos"));
+        assert_eq!(apple_tv["subPlatform"].as_string(), Some("tvOS"));
+        assert!(dev_url("addDevice", None).contains("/ios/addDevice.action"));
         for app_id in ["", "**", ".*", "com.example*", "com.*.app", "com..*"] {
             assert!(!is_valid_app_id(app_id), "{app_id}");
         }

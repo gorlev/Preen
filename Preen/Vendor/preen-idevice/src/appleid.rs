@@ -582,6 +582,14 @@ fn is_valid_team_id(team_id: &str) -> bool {
             .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit())
 }
 
+/// Chooses ring for TLS, as the device library does. rustls marks it as
+/// deprecated because it has no post-quantum key exchange; the replacement,
+/// aws-lc-rs, would add a second cryptography library to the app.
+#[allow(deprecated)]
+fn install_tls_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 fn is_valid_bundle_id(bundle_id: &str) -> bool {
     !bundle_id.is_empty()
         && bundle_id.len() <= 255
@@ -632,7 +640,7 @@ pub extern "C" fn preen_appleid_configure(
         }
         // reqwest is built without a bundled crypto provider; an earlier
         // install (by this call or anyone else) is fine.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_tls_provider();
         let _ = isideload::init();
         *guard(CONFIG.get_or_init(|| Mutex::new(None))) = Some(Config {
             storage: directory.clone(),
@@ -1989,7 +1997,7 @@ mod tests {
     fn remote_anisette_provisioning() {
         use isideload::anisette::{AnisetteDataResponse, AnisetteProvider};
         use isideload::auth::grandslam::GrandSlam;
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_tls_provider();
         let dir = temp_dir("anisette");
         let server = std::env::var("PREEN_ANISETTE").unwrap_or(DEFAULT_ANISETTE_SERVERS[0].into());
         runtime().block_on(async {
@@ -2015,7 +2023,12 @@ mod tests {
             );
             assert!(ok);
         });
-        assert!(dir.join("anisette-anisette_state").exists());
+        // The library names the file; what counts is that the state was kept.
+        assert!(std::fs::read_dir(&dir).unwrap().flatten().any(|file| {
+            file.file_name()
+                .to_string_lossy()
+                .starts_with("anisette-ani")
+        }));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -11,6 +11,7 @@ extension AppModel {
             certificates: MockData.certificates,
             devices: MockData.devices
         )
+        model.tweakRepos = [MockData.tweakRepo]
         // Sample installs for the Library pane and the menu bar; never saved.
         if let delta = MockData.library.first {
             model.installRecords = [
@@ -254,6 +255,28 @@ enum MockData {
 }
 
 extension MockData {
+    static var tweakRepo: TweakRepo {
+        let base = URL(string: "https://tweaks.example/repo/")!
+        func package(_ id: String, _ name: String, _ version: String, _ summary: String,
+                     needs: [[String]] = []) -> TweakPackage {
+            TweakPackage(identifier: id, name: name, version: version, architecture: "iphoneos-arm64",
+                         author: "Example Developer", summary: summary, section: "Tweaks",
+                         downloadURL: base.appendingPathComponent("\(id).deb"), sizeBytes: 29_866,
+                         sha256: String(repeating: "0", count: 64), dependencies: [["mobilesubstrate"]] + needs,
+                         provides: [], iconURL: nil, pageURL: URL(string: "https://tweaks.example/\(id)"))
+        }
+        let tweaks = [
+            package("com.example.miniplayer", "Mini Player", "1.13.1",
+                    "Keeps the video playing in a small window when you leave the app.",
+                    needs: [["com.example.overlay"], ["com.example.settingskit"]]),
+            package("com.example.overlay", "Overlay Kit", "2.3.12", "Adds buttons to the video overlay."),
+            package("com.example.quality", "Quality Picker", "1.4.0", "Remembers the video quality you choose."),
+            package("com.example.quietfeed", "Quiet Feed", "0.9", "Hides suggested posts.")
+        ]
+        return TweakRepo(url: base, name: "Example Tweaks", summary: "Sample repository", iconURL: nil,
+                         tweaks: tweaks, hiddenCount: 12, packages: tweaks)
+    }
+
     /// A backup summary for the restore sheet's snapshot (no secrets, no files).
     @MainActor static var backupManifest: BackupManifest {
         BackupManifest(

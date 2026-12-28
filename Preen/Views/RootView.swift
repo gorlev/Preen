@@ -45,6 +45,7 @@ struct RootView: View {
             case .addDevice: AddDeviceSheet()
             case .appleSignIn: AppleSignInSheet()
             case .install(let target): InstallSheet(target: target)
+            case .addTweak(let tweak, let repo): AddTweakSheet(tweak: tweak, repo: repo)
             case .backup: BackupSheet()
             case .restore(let preview): RestoreSheet(previewManifest: preview)
             }
@@ -98,6 +99,7 @@ struct RootView: View {
         case .library: LibraryList()
         case .allApps: StoreAppList(sourceURL: nil)
         case .source(let url): StoreAppList(sourceURL: url)
+        case .tweaks(let url): TweakList(repoURL: url)
         case .certificates: CertificateList()
         case .devices: DeviceList()
         }
@@ -107,6 +109,7 @@ struct RootView: View {
         switch router.sidebar ?? .library {
         case .library: LibraryDetailContainer()
         case .allApps, .source: StoreAppDetailContainer()
+        case .tweaks(let url): TweakDetailContainer(repoURL: url)
         case .certificates: CertificateDetailContainer()
         case .devices: DeviceDetailContainer()
         }
@@ -190,7 +193,9 @@ struct RootView: View {
         router.show(.allApps)
         Task {
             do {
-                try await model.addSource(urlString: sourceURL)
+                if case .tweaks(let url) = try await model.addSource(urlString: sourceURL) {
+                    router.show(.tweaks(url))
+                }
                 incomingMessage = String(localized: "Kaynak eklendi.")
             } catch {
                 incomingMessage = describe(error)
@@ -241,6 +246,29 @@ struct SidebarView: View {
                 }
             }
 
+            if !model.tweakRepos.isEmpty {
+                Section("Tweak'ler") {
+                    ForEach(model.tweakRepos) { repo in
+                        Label {
+                            Text(repo.name).lineLimit(1)
+                        } icon: {
+                            RemoteIcon(url: repo.iconURL, symbol: "puzzlepiece.extension.fill",
+                                       tintHex: "5A7ADA", size: 18)
+                        }
+                        .badge(repo.tweaks.count)
+                        .accessibilityValue(badgeValue(repo.tweaks.count) { Text("\($0) tweak") })
+                        .help(repo.name)
+                        .tag(SidebarItem.tweaks(repo.url))
+                        .contextMenu {
+                            Button("Yenile") { Task { await model.refreshTweakRepos() } }
+                            Button("Kaynak Adresini Kopyala") { copyToPasteboard(repo.url.absoluteString) }
+                            Divider()
+                            Button("Kaynağı Kaldır", role: .destructive) { remove(repo) }
+                        }
+                    }
+                }
+            }
+
             // No header: "Signing" above a "Signing" row would only repeat it.
             Section {
                 Label("İmzalama", systemImage: "checkmark.seal")
@@ -258,6 +286,10 @@ struct SidebarView: View {
             if case .source(let url) = router.sidebar,
                let source = model.sources.first(where: { $0.sourceURL == url }) {
                 remove(source)
+            }
+            if case .tweaks(let url) = router.sidebar,
+               let repo = model.tweakRepos.first(where: { $0.url == url }) {
+                remove(repo)
             }
         }
     }
@@ -283,6 +315,15 @@ struct SidebarView: View {
         model.removeSource(source)
         undoManager?.registerUndo(withTarget: model) { model in
             Task { try? await model.addSource(urlString: urlString) }
+        }
+        undoManager?.setActionName(String(localized: "Kaynağı Kaldır"))
+    }
+
+    private func remove(_ repo: TweakRepo) {
+        if router.sidebar == .tweaks(repo.url) { router.sidebar = .allApps }
+        model.removeTweakRepo(repo)
+        undoManager?.registerUndo(withTarget: model) { model in
+            Task { try? await model.addTweakRepo(repo.url) }
         }
         undoManager?.setActionName(String(localized: "Kaynağı Kaldır"))
     }

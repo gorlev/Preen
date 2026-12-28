@@ -120,6 +120,10 @@ final class AppModel {
     var isRefreshing = false
     /// User-facing message for the most recent source failure, if any.
     var lastSourceError: String?
+    /// Repositories of tweaks (Tweaks.swift).
+    var tweakRepos: [TweakRepo] = []
+    var isRefreshingTweaks = false
+    var lastTweakError: String?
     /// True while scanning for connected devices.
     var isScanningDevices = false
     /// Apps installed on each device, by UDID, listed on demand (DeviceApps.swift).
@@ -216,7 +220,9 @@ final class AppModel {
         configureAppleID()
         // Devices do not wait for slow or unreachable sources.
         async let devices: Void = refreshDevices()
+        await loadCachedTweakRepos()
         await bootstrapSources()
+        await refreshTweakRepos()
         await devices
         startAutoRefresh()
     }
@@ -261,9 +267,42 @@ final class AppModel {
 
     // MARK: - Sources
 
+    /// What was found at an address the user added.
+    enum AddedSource: Equatable {
+        case apps(URL)
+        case tweaks(URL)
+    }
+
+    /// Adds the AltStore-compatible source or the tweak repository at an
+    /// address, whichever it is. Throws an error the UI can show.
+    @discardableResult
+    func addSource(urlString: String) async throws -> AddedSource {
+        do {
+            return .apps(try await addAppSource(urlString: urlString))
+        } catch SourceError.invalidURL {
+            throw SourceError.invalidURL
+        } catch {
+            // Not a readable app source: a tweak repository answers at the
+            // same kind of address.
+            let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let url = URL(string: trimmed) else { throw error }
+            do {
+                return .tweaks(try await addTweakRepo(url).url)
+            } catch TweakRepoError.noFreeTweaks {
+                throw TweakRepoError.noFreeTweaks
+            } catch let repoError {
+                // A broken source file is worth explaining as such; a web page
+                // or a missing file is not a source of either kind.
+                if case SourceError.emptySource = error { throw error }
+                if case SourceError.network(let cause) = error,
+                   (cause as? URLError)?.code != .badServerResponse { throw error }
+                throw repoError
+            }
+        }
+    }
+
     /// Fetches and parses an AltStore-compatible source, then persists it.
-    /// Throws `SourceError` so the UI can present a message.
-    func addSource(urlString: String) async throws {
+    private func addAppSource(urlString: String) async throws -> URL {
         let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed), url.scheme?.hasPrefix("http") == true, url.host != nil
         else { throw SourceError.invalidURL }
@@ -283,6 +322,7 @@ final class AppModel {
         if !persistedURLStrings.contains(url.absoluteString) {
             persistedURLStrings.append(url.absoluteString)
         }
+        return url
     }
 
     /// Reloads every persisted source from the network.

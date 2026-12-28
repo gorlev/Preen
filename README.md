@@ -59,6 +59,8 @@
   most tweaks need (ElleKit) is added automatically.
 
 **Apps and sources**
+- Add Cydia and Sileo repositories and put their free tweaks into an app you have, together
+  with the packages they depend on. Paid packages are not supported.
 - Browse AltStore-compatible sources with their news, featured apps, screenshots and the
   permissions each app declares.
 - Open any `.ipa` from Finder (Open With, the Dock icon or Services > Install with Preen),

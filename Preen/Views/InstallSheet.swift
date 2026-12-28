@@ -206,6 +206,14 @@ struct InstallSheet: View {
         }
     }
 
+    /// Packages from a repository are named `package_version_architecture.deb`.
+    private var injectionNames: String {
+        options.injections.map { url in
+            let name = url.deletingPathExtension().lastPathComponent
+            return url.pathExtension == "deb" ? String(name.prefix { $0 != "_" }) : name
+        }.joined(separator: ", ")
+    }
+
     /// Why the JIT switch is off limits, or what it is for.
     private var jitNote: String {
         if !signatureAllowsJIT {
@@ -323,6 +331,18 @@ struct InstallSheet: View {
                     }
                 }
 
+                if !options.injections.isEmpty {
+                    Section {
+                        LabeledContent("Eklenecek tweak'ler", value: injectionNames)
+                        if mode == .keepSignature {
+                            Label("Mevcut imza korunurken tweak eklenemez. Başka bir imzalama yöntemi seçin.",
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
                 if mode != .keepSignature {
                     Section {
                         LabeledContent("Gelişmiş Seçenekler") {
@@ -351,6 +371,8 @@ struct InstallSheet: View {
                 // (the sheet then offers to sign in).
                 guard !didChooseDefaultMode else { return }
                 didChooseDefaultMode = true
+                options.injections = router.pendingInjections
+                router.pendingInjections = []
                 openWithJIT = model.opensWithJIT(target.bundleIdentifier)
                 let device = compatibleDevices.first(where: { $0.udid == lastDeviceUDID }) ?? selectedDevice
                 if let preferred = router.preferredSigningMode {

@@ -8,7 +8,7 @@ import AppKit
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
-///                    backup|restore|restoreSummary|settingsRefresh|menuBar
+///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -31,6 +31,16 @@ enum SnapshotMode {
         case "light": NSApp.appearance = NSAppearance(named: .aqua)
         default: break
         }
+    }
+
+    /// A stand-in for the download, so the sheet can be reviewed offline. The
+    /// sample tweak is for another app than the first one in the Library.
+    static func preparedTweak(for tweak: TweakPackage, in repo: TweakRepo) -> PreparedTweak? {
+        guard isActive else { return nil }
+        let plan = TweakPlan.make(for: tweak, in: repo)
+        return PreparedTweak(files: plan.packages.map { URL(fileURLWithPath: "/tmp/\($0.identifier)_\($0.version).deb") },
+                             plan: plan,
+                             targets: TweakTargets(bundleIdentifiers: [page == "installTweak" ? "com.example.pixelarcade" : "com.example.player"]))
     }
 
     /// The menu bar panel in a window of its own: the real one closes as soon
@@ -83,6 +93,11 @@ enum SnapshotMode {
                 router.sheet = .install(.store(app, sourceName: source.name))
             }
         case "addSource": router.sheet = .addSource
+        case "tweaks", "addTweak", "installTweak":
+            guard let repo = model.tweakRepos.first, let tweak = repo.tweaks.first else { break }
+            router.sidebar = .tweaks(repo.url)
+            router.tweakSelection = TweakKey(repoURL: repo.url, identifier: tweak.identifier)
+            if page != "tweaks" { router.sheet = .addTweak(tweak, repo) }
         case "importCertificate": router.sheet = .importCertificate
         case "addDevice": router.sheet = .addDevice
         case "appleSignIn": router.sheet = .appleSignIn

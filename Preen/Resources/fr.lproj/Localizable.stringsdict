@@ -436,5 +436,37 @@
 			<string>et %lld autres installations</string>
 		</dict>
 	</dict>
+	<key>%lld tweak</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tweak</string>
+			<key>other</key>
+			<string>%lld tweaks</string>
+		</dict>
+	</dict>
+	<key>%lld paket gösterilmiyor: ücretli olanlar ve uygulamalara eklenemeyenler.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld paquet n’est pas affiché : il est payant ou ne peut pas être ajouté à une app.</string>
+			<key>other</key>
+			<string>%lld paquets ne sont pas affichés : ceux qui sont payants ou ne peuvent pas être ajoutés à une app.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -266,7 +266,7 @@ struct RestoreSheet: View {
             do {
                 let manifest = try await AppModel.readBackupManifest(at: fileURL, password: secret)
                 selection = BackupRestoreSelection(
-                    sources: !manifest.sourceURLs.isEmpty,
+                    sources: manifest.sourceCount > 0,
                     settings: manifest.settings.count > 0,
                     certificates: !manifest.certificates.isEmpty,
                     installs: !manifest.installRecords.isEmpty,
@@ -285,8 +285,8 @@ struct RestoreSheet: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    choice("Kaynaklar", detail: String(localized: "\(manifest.sourceURLs.count) kaynak"),
-                           isOn: $selection.sources, available: !manifest.sourceURLs.isEmpty)
+                    choice("Kaynaklar", detail: String(localized: "\(manifest.sourceCount) kaynak"),
+                           isOn: $selection.sources, available: manifest.sourceCount > 0)
                     choice("Ayarlar", detail: String(localized: "\(manifest.settings.count) ayar"),
                            isOn: $selection.settings, available: manifest.settings.count > 0)
                     choice("Sertifikalar", detail: String(localized: "\(manifest.certificates.count) sertifika"),

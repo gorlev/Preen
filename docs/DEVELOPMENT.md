@@ -59,7 +59,7 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 ```
 
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
-`addSource`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
+`addSource`, `tweaks`, `addTweak`, `installTweak`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
 `restore`, `restoreSummary`, `settingsRefresh`, `menuBar`. Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
@@ -96,6 +96,15 @@ scripts/check.sh --leaks build/Build/Products/Release/Preen.app
 ```
 
 Both run in CI.
+
+## Tweak repositories
+
+`TweakRepoLoader` reads flat APT repositories (`Packages`, optionally packed, next to
+`Release`); ones with a `dists/` tree are not supported. A package is listed when it is free,
+built for `iphoneos-arm64` or `iphoneos-arm`, has a SHA-256 and changes apps, which its
+section or a dependency on a hooking library shows. `TweakPlan` follows dependencies across
+the added repositories and skips names that belong to a jailbroken system. Downloads stay in
+`Application Support/Preen/Tweaks`, because installs that renew are signed from them again.
 
 ## Tweaks and ElleKit
 

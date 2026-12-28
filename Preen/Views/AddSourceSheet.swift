@@ -11,7 +11,8 @@ struct AddSourceSheet: View {
 
     private let suggestions: [(name: String, url: String)] = [
         ("AltStore", "https://apps.altstore.io"),
-        ("UTM", "https://alt.getutm.app")
+        ("UTM", "https://alt.getutm.app"),
+        ("PoomSmart (tweak)", "https://poomsmart.github.io/repo/")
     ]
 
     private var trimmed: String { urlString.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -22,7 +23,7 @@ struct AddSourceSheet: View {
     }
 
     private var existingURLs: Set<String> {
-        Set(model.sources.map(\.sourceURL.absoluteString))
+        Set(model.sources.map(\.sourceURL.absoluteString) + model.tweakRepos.map(\.url.absoluteString))
     }
 
     var body: some View {
@@ -40,7 +41,7 @@ struct AddSourceSheet: View {
                         Label(errorText, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                     } else {
-                        Text("AltStore uyumlu bir JSON kaynağının adresini girin.")
+                        Text("AltStore uyumlu bir JSON kaynağının ya da bir tweak deposunun (Cydia, Sileo) adresini girin.")
                     }
                 }
 
@@ -89,11 +90,11 @@ struct AddSourceSheet: View {
         isLoading = true
         Task {
             do {
-                try await model.addSource(urlString: trimmed)
+                let added = try await model.addSource(urlString: trimmed)
                 isLoading = false
-                if let added = model.sources.first(where: { $0.sourceURL.absoluteString == trimmed })
-                    ?? model.sources.last {
-                    router.show(.source(added.sourceURL))
+                switch added {
+                case .apps(let url): router.show(.source(url))
+                case .tweaks(let url): router.show(.tweaks(url))
                 }
                 dismiss()
             } catch {

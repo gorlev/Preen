@@ -9,6 +9,10 @@ version is 0, minor versions may include breaking changes.
 ## [Unreleased]
 
 ### Added
+- **Tweak repositories:** Add Source also takes the address of a Cydia or Sileo repository. Its
+  free tweaks are listed under Tweaks in the sidebar; "Add to App…" downloads one with the
+  packages it depends on, checks the files against the repository's list, says when it is made
+  for another app and continues with the install sheet. Repositories are part of backups.
 - **Menu bar panel:** a click on the swan in the menu bar lists the apps that have an update,
   each with its platform and an Update button, the running jobs and the installs that renew
   next. The number of waiting updates is shown next to the icon, and a right click opens a

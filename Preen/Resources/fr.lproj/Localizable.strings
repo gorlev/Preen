@@ -67,7 +67,7 @@
 
 /* Add source sheet */
 "Kaynak Ekle" = "Ajouter une source";
-"AltStore uyumlu bir JSON kaynağının adresini girin." = "Saisissez l’adresse d’une source JSON compatible AltStore.";
+"AltStore uyumlu bir JSON kaynağının ya da bir tweak deposunun (Cydia, Sileo) adresini girin." = "Saisissez l’URL d’une source JSON compatible AltStore ou d’un dépôt de tweaks (Cydia, Sileo).";
 "Kaynak adresi" = "Adresse de la source";
 "Öneriler" = "Suggestions";
 "Eklendi" = "Ajoutée";
@@ -778,3 +778,33 @@
 "Pencere açıkken" = "Lorsqu’une fenêtre est ouverte";
 "Her zaman" = "Toujours";
 "Hiçbir zaman" = "Jamais";
+"Tweak'ler" = "Tweaks";
+"Tweak Ara" = "Rechercher des tweaks";
+"Uygulamaya Ekle…" = "Ajouter à une app…";
+"Paket Adını Kopyala" = "Copier le nom du paquet";
+"Bir tweak seçin" = "Sélectionnez un tweak";
+"Depo yüklenemedi" = "Impossible de charger le dépôt";
+"Bağlantınızı denetleyip yeniden deneyin." = "Vérifiez votre connexion et réessayez.";
+"Uygulama kaynağı veya tweak deposu ekle (⌘N)" = "Ajouter une source d’apps ou un dépôt de tweaks (⌘N)";
+"Web Sayfası" = "Page web";
+"Paket" = "Paquet";
+"Depolarınızda yok" = "Absent de vos dépôts";
+"Birlikte Eklenenler" = "Ajoutés en même temps";
+"Bu tweak'in çalışmak için ihtiyaç duyduğu paketler. Preen bulduklarını da ekler." = "Paquets dont ce tweak a besoin. Preen ajoute aussi ceux qu’il trouve.";
+"Bu tweak iOS'un kendisini değiştiriyor. Yalnızca jailbreak yapılmış cihazlarda çalışır; bir uygulamaya eklenemez." = "Ce tweak modifie iOS lui-même. Il ne fonctionne que sur les appareils jailbreakés et ne peut pas être ajouté à une app.";
+"Tweak indiriliyor…" = "Téléchargement du tweak…";
+"Devam…" = "Continuer…";
+"Seçin" = "Choisir";
+"Bu tweak başka bir uygulama için yapılmış: %1$@. %2$@ içinde büyük olasılıkla çalışmaz." = "Ce tweak est conçu pour une autre app : %1$@. Il ne fonctionnera probablement pas dans %2$@.";
+"Paket, hangi uygulama için yapıldığını belirtmiyor." = "Le paquet n’indique pas pour quelle app il est conçu.";
+"Bu tweak şu uygulama için yapılmış: %@. Kütüphanenizde bu uygulama yok." = "Ce tweak est conçu pour %@, qui n’est pas dans votre bibliothèque.";
+"Gereken paketler depolarınızda yok: %@. Tweak bunlar olmadan çalışmayabilir." = "Des paquets requis sont absents de vos dépôts : %@. Le tweak risque de ne pas fonctionner sans eux.";
+"Tweak yalnızca kurulacak kopyaya eklenir; kütüphanedeki IPA değişmez." = "Le tweak n’est ajouté qu’à la copie installée ; l’IPA de votre bibliothèque reste inchangée.";
+"Bu adreste AltStore uyumlu bir kaynak ya da tweak deposu bulunamadı." = "Cette adresse ne contient ni source compatible AltStore ni dépôt de tweaks.";
+"Bu depoda ücretsiz tweak yok." = "Ce dépôt ne contient aucun tweak gratuit.";
+"%1$@ indirilemedi: %2$@" = "Impossible de télécharger %1$@ : %2$@";
+"%@ indirilemedi: depo bir paket göndermedi." = "Impossible de télécharger %@ : le dépôt n’a pas envoyé de paquet.";
+"%@ kullanılmadı: indirilen dosya deponun bildirdiği dosyayla aynı değil." = "%@ n’a pas été utilisé : le fichier téléchargé ne correspond pas à celui indiqué par le dépôt.";
+"%@ yenilenemedi." = "Impossible d’actualiser %@.";
+"Eklenecek tweak'ler" = "Tweaks à ajouter";
+"Mevcut imza korunurken tweak eklenemez. Başka bir imzalama yöntemi seçin." = "Impossible d’ajouter des tweaks en conservant la signature existante. Choisissez une autre méthode de signature.";

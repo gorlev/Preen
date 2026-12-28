@@ -12,10 +12,15 @@ struct BackupManifest: Codable, Equatable {
     var createdAt: Date
     var appVersion: String
     var sourceURLs: [String]
+    /// Tweak repositories; missing in backups of older versions.
+    var tweakRepoURLs: [String]?
     var settings: BackupSettings
     var certificates: [BackupCertificate]
     var installRecords: [InstallRecord]
     var library: [BackupLibraryApp]
+
+    /// App sources and tweak repositories.
+    var sourceCount: Int { sourceURLs.count + (tweakRepoURLs?.count ?? 0) }
 
     var includesIPAFiles: Bool { library.contains { $0.ipaEntry != nil } }
 

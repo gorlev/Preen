@@ -84,6 +84,7 @@ extension AppModel {
             createdAt: Date(),
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
             sourceURLs: persistedURLStrings,
+            tweakRepoURLs: persistedTweakRepoURLs,
             settings: BackupSettings.capture(from: .standard),
             certificates: backupCertificates,
             installRecords: installRecords,
@@ -281,7 +282,12 @@ extension AppModel {
                 persistedURLStrings += added
                 Task { await refreshSources() }
             }
-            result.sources = added.count
+            let repos = BackupMerge.newSourceURLs(backup: manifest.tweakRepoURLs ?? [], existing: persistedTweakRepoURLs)
+            if !repos.isEmpty {
+                persistedTweakRepoURLs += repos
+                Task { await refreshTweakRepos() }
+            }
+            result.sources = added.count + repos.count
         }
         return result
     }

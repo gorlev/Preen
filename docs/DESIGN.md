@@ -15,6 +15,7 @@ Sidebar, two levels at most:
 |---|---|---|---|
 | (none) | Library | Downloaded and imported apps | App info, Install…, Show in Finder |
 | Sources | All Apps, then one row per source | Apps of the selection | App info, versions, Sign & Install…, Download |
+| Tweaks | One row per tweak repository; hidden without one | Free tweaks of the repository | Tweak info, what comes with it, Add to App… |
 | Signing | Certificates, Devices | Imported identities / visible devices | Identity or device details and actions |
 
 Badges on sidebar rows: Certificates shows how many identities are expired or

@@ -7,6 +7,8 @@ enum SidebarItem: Hashable {
     case library
     case allApps
     case source(URL)
+    /// A tweak repository.
+    case tweaks(URL)
     case certificates
     case devices
 
@@ -16,6 +18,7 @@ enum SidebarItem: Hashable {
         case .library: return "library"
         case .allApps: return "allApps"
         case .source(let url): return "source:" + url.absoluteString
+        case .tweaks(let url): return "tweaks:" + url.absoluteString
         case .certificates: return "certificates"
         case .devices: return "devices"
         }
@@ -28,6 +31,11 @@ enum SidebarItem: Hashable {
         case "certificates": self = .certificates
         case "devices": self = .devices
         default:
+            if storageValue.hasPrefix("tweaks:"),
+               let url = URL(string: String(storageValue.dropFirst("tweaks:".count))) {
+                self = .tweaks(url)
+                return
+            }
             guard storageValue.hasPrefix("source:"),
                   let url = URL(string: String(storageValue.dropFirst("source:".count))) else { return nil }
             self = .source(url)
@@ -36,7 +44,7 @@ enum SidebarItem: Hashable {
 
     var isStorePage: Bool {
         switch self {
-        case .allApps, .source: return true
+        case .allApps, .source, .tweaks: return true
         default: return false
         }
     }
@@ -75,6 +83,7 @@ enum MainSheet: Identifiable {
     case addDevice
     case appleSignIn
     case install(InstallTarget)
+    case addTweak(TweakPackage, TweakRepo)
     case backup
     /// A manifest is passed only by snapshot mode, to show the summary step.
     case restore(BackupManifest?)
@@ -86,6 +95,7 @@ enum MainSheet: Identifiable {
         case .addDevice: return "addDevice"
         case .appleSignIn: return "appleSignIn"
         case .install(let target): return "install-\(target.id)"
+        case .addTweak(let tweak, _): return "addTweak-\(tweak.id)"
         case .backup: return "backup"
         case .restore: return "restore"
         }
@@ -102,6 +112,7 @@ final class AppRouter {
     var sidebar: SidebarItem? = .library
     var librarySelection: LibraryApp.ID?
     var storeSelection: StoreAppKey?
+    var tweakSelection: TweakKey?
     var signingSelection: SigningSelection?
     /// Devices are keyed by UDID because device ids change on every scan.
     var deviceSelection: String?
@@ -113,6 +124,8 @@ final class AppRouter {
     /// Signing mode the next install sheet starts with (set by "Update…" so
     /// the update uses the same method as the installed copy).
     var preferredSigningMode: SigningMode?
+    /// Tweak packages the next install sheet starts with.
+    var pendingInjections: [URL] = []
 
     /// The page of the last session is restored once, by the first window.
     /// Later windows, and one opened to show something, keep `sidebar`.
@@ -164,6 +177,7 @@ final class AppRouter {
                 await model.loadInstalledApps(for: device)
             }
         case .allApps, .source: await model.refreshSources()
+        case .tweaks: await model.refreshTweakRepos()
         default: break
         }
     }

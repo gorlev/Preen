@@ -295,14 +295,16 @@ MachOEditor::Command MachOEditor::MakeRpathCommand(const std::string& path, bool
     return command;
 }
 
-std::vector<std::string> MachOEditor::DylibPaths() const {
+std::vector<std::string> MachOEditor::DylibPaths(bool requiredOnly) const {
     std::vector<std::string> paths;
     for (const Slice& slice : m_slices) {
         Header header;
         std::vector<Command> commands;
         if (!ReadHeader(slice, header) || !ReadCommands(slice, header, commands)) continue;
         for (const Command& command : commands) {
-            if (IsDylibCommand(ReadLE32(command.data()))) {
+            const uint32_t cmd = ReadLE32(command.data());
+            if (requiredOnly && cmd == LC_LOAD_WEAK_DYLIB) continue;
+            if (IsDylibCommand(cmd)) {
                 std::string path = CommandString(command, offsetof(dylib_command, dylib.name.offset));
                 if (!path.empty() && std::find(paths.begin(), paths.end(), path) == paths.end()) {
                     paths.push_back(path);

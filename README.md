@@ -55,8 +55,8 @@
 - Allow older system versions, remove iPhone/iPad restrictions, turn on file sharing,
   remove app extensions and the Watch app.
 - Use a custom entitlements file and edit any `Info.plist` key.
-- Inject `.dylib`, `.framework`, `.bundle` and `.deb` tweaks; references to hooking
-  libraries are pointed at an injected copy automatically.
+- Inject `.dylib`, `.framework`, `.bundle` and `.deb` tweaks; the hooking library
+  most tweaks need (ElleKit) is added automatically.
 
 **Apps and sources**
 - Browse AltStore-compatible sources with their news, featured apps, screenshots and the
@@ -194,7 +194,7 @@ Preen/
   Intents/     Shortcuts actions (App Intents)
   Models/      Plain data types
   Resources/   App icon (Icon Composer), localizations, Info.plist
-  Vendor/      zsign (code signing) and preen-idevice (Rust: devices and Apple ID)
+  Vendor/      zsign (code signing), ElleKit (tweaks) and preen-idevice (Rust: devices, Apple ID)
 docs/          Design notes, development and release guides, screenshots
 scripts/       Disk image script
 ```
@@ -210,6 +210,8 @@ Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 Preen builds on these open-source projects:
 
 - [zsign](https://github.com/zhlynn/zsign) (MIT) — code signing, vendored under `Preen/Vendor/zsign`.
+- [ElleKit](https://github.com/tealbathingsuit/ellekit) (BSD-3-Clause) — hooking library
+  added to apps with tweaks, under `Preen/Vendor/ElleKit`.
 - [idevice](https://github.com/jkcoxson/idevice) (MIT) — usbmuxd, lockdown, AFC, installation
   proxy, syslog relay and RemotePairing.
 - [isideload](https://github.com/nab138/isideload) (MIT) — Apple ID sign-in, anisette and

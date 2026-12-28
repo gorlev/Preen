@@ -85,6 +85,11 @@ typedef NS_ENUM(NSInteger, PreenInjectKind) {
 @implementation PreenInjectItem
 @end
 
+/// Lower-cased file name without extension, used to recognize hooking libraries.
+static NSString *LibraryKey(PreenInjectItem *item) {
+    return item.sourcePath.lastPathComponent.stringByDeletingPathExtension.lowercaseString;
+}
+
 #pragma mark - Hooking libraries
 
 /// Load paths jailbreak tweaks use for their hooking library, and which
@@ -113,9 +118,29 @@ static NSArray<NSArray *> *HookingLibraryTable(void) {
     return table;
 }
 
+/// Where a tweak finds CydiaSubstrate.framework inside an app.
+static NSString *const kSubstrateLoadPath = @"@rpath/CydiaSubstrate.framework/CydiaSubstrate";
+
+/// Files in hooking library packages that load tweaks into other processes or
+/// show safe mode. They only work on jailbroken devices, where they do not
+/// belong inside an app either.
+static BOOL IsJailbreakLoader(NSString *dylibName) {
+    static NSSet<NSString *> *names;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        names = [NSSet setWithArray:@[
+            @"libinjector.dylib", @"tweakinject.dylib", @"tweakloader.dylib", @"pspawn.dylib",
+            @"mobilesafety.dylib", @"substrateinserter.dylib", @"substrateloader.dylib",
+            @"substratelauncher.dylib", @"substratebootstrap.dylib",
+        ]];
+    });
+    return [names containsObject:dylibName.lowercaseString];
+}
+
 #pragma mark - Patcher
 
 @implementation PreenBundlePatcher {
+    BOOL _isTV;
     NSString *_appPath;
     ZsignSignOptions *_options;
     NSString *_scratchDir;
@@ -175,6 +200,7 @@ static NSArray<NSArray *> *HookingLibraryTable(void) {
     }
     NSMutableDictionary *info = plist;
     const BOOL isTV = [self isTVApp:info];
+    _isTV = isTV;
 
     [self applyIdentityChanges:info];
     [self applyToggles:info isTV:isTV];
@@ -506,6 +532,13 @@ static BOOL WriteIconPNG(CGImageRef image, size_t pixels, NSString *path) {
         [installed addObject:item];
     }
 
+    // Tweaks rarely ship their hooking library: add the bundled one if needed.
+    PreenInjectItem *hooking = [self hookingLibraryNeededBy:installed];
+    if (hooking) {
+        if (![self installItem:hooking error:error]) return NO;
+        [installed addObject:hooking];
+    }
+
     // 3. Injected code must contain an ARM slice, or the app would crash at launch.
     for (PreenInjectItem *item in installed) {
         if (!item.binaryPath) continue;
@@ -550,7 +583,108 @@ static BOOL WriteIconPNG(CGImageRef image, size_t pixels, NSString *path) {
         if (error) *error = MachOError(code, mainName);
         return NO;
     }
+    [self noteMissingLibraries:installed];
     return YES;
+}
+
+/// Every Mach-O of the injected items: dylibs and the code inside frameworks
+/// and bundles.
+- (NSArray<NSString *> *)binariesOf:(NSArray<PreenInjectItem *> *)items {
+    NSMutableArray<NSString *> *binaries = [NSMutableArray array];
+    for (PreenInjectItem *item in items) {
+        if (item.kind == PreenInjectKindDylib) {
+            [binaries addObject:item.installedPath];
+            continue;
+        }
+        for (NSString *relative in [_fm enumeratorAtPath:item.installedPath]) {
+            NSString *path = [item.installedPath stringByAppendingPathComponent:relative];
+            BOOL isDir = NO;
+            if ([_fm fileExistsAtPath:path isDirectory:&isDir] && !isDir && IsMachOFile(path)) {
+                [binaries addObject:path];
+            }
+        }
+    }
+    return binaries;
+}
+
+/// CydiaSubstrate.framework that is already in the app, for example because
+/// the .ipa was tweaked before.
+- (BOOL)appHasSubstrate {
+    return IsMachOFile([_appPath stringByAppendingPathComponent:@"Frameworks/CydiaSubstrate.framework/CydiaSubstrate"]);
+}
+
+/// The bundled hooking library as an item to install, or nil when nothing
+/// needs it, something else provides it, or it cannot run in this app.
+- (nullable PreenInjectItem *)hookingLibraryNeededBy:(NSArray<PreenInjectItem *> *)items {
+    NSString *library = _options.hookingLibraryPath;
+    // The bundled library is an iOS build; tvOS refuses to load it.
+    if (library.length == 0 || _isTV || [self appHasSubstrate]) return nil;
+
+    NSMutableSet<NSString *> *names = [NSMutableSet set];
+    for (PreenInjectItem *item in items) {
+        if (item.loadPath) [names addObject:LibraryKey(item)];
+    }
+    BOOL needed = NO;
+    for (NSString *binary in [self binariesOf:items]) {
+        MachOEditor editor;
+        MachOEditor::Error code;
+        if (!editor.Load(std::string(binary.fileSystemRepresentation), code)) continue;
+        for (const std::string &path : editor.DylibPaths()) {
+            for (NSArray *row in HookingLibraryTable()) {
+                NSArray<NSString *> *providers = row[1];
+                if (path != std::string([row[0] UTF8String])) continue;
+                if (![providers containsObject:@"cydiasubstrate"]) continue; // Substitute has its own API
+                if (![names intersectsSet:[NSSet setWithArray:providers]]) needed = YES;
+            }
+        }
+    }
+    if (!needed) return nil;
+
+    NSString *framework = [_scratchDir stringByAppendingPathComponent:@"hooking/CydiaSubstrate.framework"];
+    [_fm createDirectoryAtPath:framework.stringByDeletingLastPathComponent
+   withIntermediateDirectories:YES attributes:nil error:nil];
+    if (![_fm copyItemAtPath:library toPath:framework error:nil]) return nil;
+    PreenInjectItem *item = [PreenInjectItem new];
+    item.kind = PreenInjectKindFramework;
+    item.sourcePath = framework;
+    return item;
+}
+
+/// Adds a remark for every library an injected file cannot start without and
+/// that is not in the app: such an app closes as soon as it is opened.
+- (void)noteMissingLibraries:(NSArray<PreenInjectItem *> *)items {
+    NSMutableSet<NSString *> *hookPaths = [NSMutableSet set];
+    for (NSArray *row in HookingLibraryTable()) [hookPaths addObject:row[0]]; // reported while relinking
+    NSString *frameworks = [_appPath stringByAppendingPathComponent:@"Frameworks"];
+    NSMutableSet<NSString *> *reported = [NSMutableSet set];
+    for (NSString *binary in [self binariesOf:items]) {
+        MachOEditor editor;
+        MachOEditor::Error code;
+        if (!editor.Load(std::string(binary.fileSystemRepresentation), code)) continue;
+        for (const std::string &linked : editor.DylibPaths(true)) {
+            NSString *path = @(linked.c_str());
+            if (!path || [hookPaths containsObject:path]) continue;
+            if ([path hasPrefix:@"@rpath/"]) {
+                NSString *relative = [path substringFromIndex:@"@rpath/".length];
+                if ([relative hasPrefix:@"libswift"]) continue; // part of iOS
+                NSString *folder = binary.stringByDeletingLastPathComponent;
+                BOOL found = NO;
+                for (NSString *base in @[ frameworks, _appPath, folder,
+                                          [folder stringByAppendingPathComponent:@"Frameworks"] ]) {
+                    if ([_fm fileExistsAtPath:[base stringByAppendingPathComponent:relative]]) found = YES;
+                }
+                if (found) continue;
+            } else if (![path hasPrefix:@"/Library/"] && ![path hasPrefix:@"/var/jb/"]) {
+                continue; // a system library
+            }
+            NSString *key = [NSString stringWithFormat:@"%@\n%@", binary.lastPathComponent, path];
+            if ([reported containsObject:key]) continue;
+            [reported addObject:key];
+            [_notes addObject:[NSString stringWithFormat:
+                NSLocalizedString(@"%1$@, uygulamada bulunmayan %2$@ kütüphanesine ihtiyaç duyuyor. Bu kütüphane eklenmezse uygulama açılmayabilir.", nil),
+                binary.lastPathComponent, path.lastPathComponent]];
+        }
+    }
 }
 
 - (BOOL)installItem:(PreenInjectItem *)item error:(NSError **)error {
@@ -716,7 +850,7 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
     }
 
     NSMutableSet<NSString *> *dylibNames = [NSMutableSet set];
-    NSUInteger found = 0;
+    NSMutableArray<PreenInjectItem *> *found = [NSMutableArray array];
     NSURL *dataURL = [NSURL fileURLWithPath:dataDir isDirectory:YES];
     NSDirectoryEnumerator<NSURL *> *enumerator =
         [_fm enumeratorAtURL:dataURL
@@ -743,6 +877,7 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
             }
             if (item) [enumerator skipDescendants];
         } else if ([ext isEqualToString:@"dylib"] && IsMachOFile(url.path)) {
+            if (IsJailbreakLoader(url.lastPathComponent)) continue;
             if ([dylibNames containsObject:url.lastPathComponent.lowercaseString]) continue;
             [dylibNames addObject:url.lastPathComponent.lowercaseString];
             item = [PreenInjectItem new];
@@ -751,19 +886,24 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
         if (!item) continue;
         item.sourcePath = url.path;
         item.packageRoot = dataDir;
-        [items addObject:item];
-        found++;
+        [found addObject:item];
     }
-    if (found == 0) {
+    // Hooking library packages contain the same library as a framework and as a
+    // dylib; loading both would hook everything twice.
+    BOOL hasSubstrate = NO;
+    for (PreenInjectItem *item in found) {
+        if ([LibraryKey(item) isEqualToString:@"cydiasubstrate"]) hasSubstrate = YES;
+    }
+    for (PreenInjectItem *item in found) {
+        NSString *key = LibraryKey(item);
+        if (hasSubstrate && ([key isEqualToString:@"libellekit"] || [key isEqualToString:@"libsubstrate"])) continue;
+        [items addObject:item];
+    }
+    if (found.count == 0) {
         if (error) *error = PatchErrorFormat(NSLocalizedString(@"Bu .deb paketinde enjekte edilecek dylib, framework veya bundle yok: %@", nil), name);
         return NO;
     }
     return YES;
-}
-
-/// Lower-cased file name without extension, used to recognize hooking libraries.
-static NSString *LibraryKey(PreenInjectItem *item) {
-    return item.sourcePath.lastPathComponent.stringByDeletingPathExtension.lowercaseString;
 }
 
 - (BOOL)relinkHookingLibraries:(NSArray<PreenInjectItem *> *)items
@@ -773,22 +913,14 @@ static NSString *LibraryKey(PreenInjectItem *item) {
     for (PreenInjectItem *item in items) {
         if (item.loadPath) providers[LibraryKey(item)] = item;
     }
-
-    // Every Mach-O that was injected: dylibs and the code inside frameworks / bundles.
-    NSMutableArray<NSString *> *binaries = [NSMutableArray array];
-    for (PreenInjectItem *item in items) {
-        if (item.kind == PreenInjectKindDylib) {
-            [binaries addObject:item.installedPath];
-            continue;
-        }
-        for (NSString *relative in [_fm enumeratorAtPath:item.installedPath]) {
-            NSString *path = [item.installedPath stringByAppendingPathComponent:relative];
-            BOOL isDir = NO;
-            if ([_fm fileExistsAtPath:path isDirectory:&isDir] && !isDir && IsMachOFile(path)) {
-                [binaries addObject:path];
-            }
-        }
+    if (!providers[@"cydiasubstrate"] && [self appHasSubstrate]) {
+        PreenInjectItem *existing = [PreenInjectItem new];
+        existing.kind = PreenInjectKindFramework;
+        existing.loadPath = kSubstrateLoadPath;
+        providers[@"cydiasubstrate"] = existing;
     }
+
+    NSArray<NSString *> *binaries = [self binariesOf:items];
 
     NSMutableSet<NSString *> *reported = [NSMutableSet set];
     for (NSString *binary in binaries) {
@@ -807,7 +939,6 @@ static NSString *LibraryKey(PreenInjectItem *item) {
                 if (providers[key]) { provider = providers[key]; break; }
             }
             if (!provider) {
-                if ([hookPath hasPrefix:@"@rpath/"]) continue; // resolves on its own if present
                 NSString *noteKey = [binary.lastPathComponent stringByAppendingString:hookPath];
                 if (![reported containsObject:noteKey]) {
                     [reported addObject:noteKey];
@@ -817,7 +948,11 @@ static NSString *LibraryKey(PreenInjectItem *item) {
                 }
                 continue;
             }
-            if ([provider.binaryPath isEqualToString:binary] || [provider.loadPath isEqualToString:hookPath]) continue;
+            if ([provider.binaryPath isEqualToString:binary]) continue;
+            if ([provider.loadPath isEqualToString:hookPath]) {
+                *usesRpath = YES; // already right, as long as the app has the search path
+                continue;
+            }
             bool changed = false;
             if (!editor.ChangeDylib(std::string(hookPath.UTF8String), std::string(provider.loadPath.UTF8String),
                                     changed, code)) {

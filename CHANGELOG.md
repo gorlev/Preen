@@ -20,6 +20,8 @@ version is 0, minor versions may include breaking changes.
 - **Settings > Refresh > Show in Dock:** while a window is open, always, or never.
 
 ### Changed
+- Tweaks no longer need a separately added hooking library: Preen adds ElleKit to iOS apps
+  when an injected file needs one and the app does not have it yet.
 - Preen leaves the Dock when its last window closes and keeps running in the menu bar. Opened
   at login, it starts there without a window.
 - Rows of apps with an update show the new version number, and their symbols stay visible on
@@ -31,6 +33,10 @@ version is 0, minor versions may include breaking changes.
   one launch, and the header marks the section being read. In all five languages.
 
 ### Fixed
+- An IPA that still has the App Store's encryption is recognized before signing, with an
+  explanation, instead of being installed as an app that does not open.
+- A finished job names the libraries an injected tweak needs and the app does not have.
+- Loaders and safe mode files in jailbreak packages are no longer injected into apps.
 - The website no longer scrolls sideways on phones, where the screenshot tabs were wider
   than the screen.
 

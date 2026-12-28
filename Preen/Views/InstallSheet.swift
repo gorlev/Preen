@@ -84,6 +84,9 @@ struct InstallSheet: View {
     /// detecting or when it cannot be told.
     @State private var appPlatform: AppPlatform?
     @State private var isDetectingPlatform = true
+    /// The local .ipa has the App Store's encryption: it can only be installed
+    /// with the signature it has.
+    @State private var isEncrypted = false
 
     private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
@@ -126,6 +129,7 @@ struct InstallSheet: View {
 
     private var canStart: Bool {
         guard !isDetectingPlatform, target.versions == nil || selectedVersion != nil else { return false }
+        if isEncrypted && mode != .keepSignature { return false }
         if mode == .certificate && selectedCert == nil { return false }
         if mode == .appleID && !model.isSignedInWithAppleID { return false }
         if destination == .device && selectedDevice == nil { return false }
@@ -232,6 +236,7 @@ struct InstallSheet: View {
             }
         case .local(let app):
             appPlatform = await model.platform(of: app)
+            if let url = app.localIPAURL { isEncrypted = await model.isEncrypted(url) }
         }
         isDetectingPlatform = false
         restoreSelection()
@@ -494,6 +499,9 @@ struct InstallSheet: View {
 
     /// The most important thing to know about the chosen signing.
     private var signingNote: Note? {
+        if isEncrypted && mode != .keepSignature {
+            return (IPAError.encrypted.localizedDescription, "lock.fill", .orange)
+        }
         switch mode {
         case .appleID:
             guard model.isSignedInWithAppleID else {

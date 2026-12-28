@@ -354,7 +354,7 @@
 "Zayıf bağla" = "Weak link";
 "Eklenen dosya cihazda bulunamazsa uygulama çökmez, onu atlar." = "If an injected file is missing on the device, the app skips it instead of crashing.";
 "Enjeksiyon" = "Injection";
-".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'ler CydiaSubstrate ya da ElleKit gibi bir kancalama kütüphanesine ihtiyaç duyuyorsa onun .framework dosyasını da ekleyin." = "You can add .dylib, .framework, .bundle or .deb files. Dylibs, frameworks and bundles inside .deb packages are unpacked and added. If a tweak needs a hooking library such as CydiaSubstrate or ElleKit, add its .framework too.";
+".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'lerin çoğunun ihtiyaç duyduğu kancalama kütüphanesini (ElleKit) Preen iOS uygulamalarına kendisi ekler; iOS 15 veya sonrası gerekir." = "You can add .dylib, .framework, .bundle or .deb files. Dylibs, frameworks and bundles inside .deb packages are unpacked and added. Preen adds the hooking library most tweaks need (ElleKit) to iOS apps by itself; it requires iOS 15 or later.";
 "Anahtar" = "Key";
 "Metin" = "Text";
 "Evet/Hayır" = "Yes/No";
@@ -399,6 +399,8 @@
 "Uygulamanın çalıştırılabilir dosyası bulunamadı." = "The app's executable was not found.";
 "Apple TV uygulamalarının simgesi değiştirilemez; simge olduğu gibi bırakıldı." = "The icon of Apple TV apps cannot be changed; the icon was left as is.";
 "%1$@, uygulamayla birlikte enjekte edilmeyen bir kanca kütüphanesine (%2$@) bağlı. Uygulama yalnızca bu kütüphanenin kurulu olduğu cihazlarda açılır." = "%1$@ depends on a hooking library (%2$@) that was not injected with the app. The app will only open on devices where this library is installed.";
+"%1$@, uygulamada bulunmayan %2$@ kütüphanesine ihtiyaç duyuyor. Bu kütüphane eklenmezse uygulama açılmayabilir." = "%1$@ needs the library %2$@, which is not in the app. Unless you add it too, the app may not open.";
+"Bu IPA, App Store'un şifrelemesini taşıyor. Yeniden imzalanan şifreli uygulamalar açılmaz ve bunlara tweak eklenemez. Uygulamanın şifresiz bir IPA'sını kullanın." = "This IPA still has the App Store's encryption. Encrypted apps do not open after being signed again, and tweaks cannot be added to them. Use an unencrypted IPA of the app.";
 
 /* Automatic refresh, menu bar and device log */
 "Yalnızca sertifikayla yapılan kurulumlar yenilenebilir." = "Only installs signed with a certificate can be refreshed.";

@@ -354,7 +354,7 @@
 "Zayıf bağla" = "Lier faiblement";
 "Eklenen dosya cihazda bulunamazsa uygulama çökmez, onu atlar." = "Si un fichier injecté est introuvable sur l’appareil, l’app l’ignore au lieu de planter.";
 "Enjeksiyon" = "Injection";
-".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'ler CydiaSubstrate ya da ElleKit gibi bir kancalama kütüphanesine ihtiyaç duyuyorsa onun .framework dosyasını da ekleyin." = "Vous pouvez ajouter des fichiers .dylib, .framework, .bundle ou .deb. Les dylibs, frameworks et bundles contenus dans les paquets .deb sont extraits et ajoutés. Si un tweak a besoin d’une bibliothèque de hooking comme CydiaSubstrate ou ElleKit, ajoutez aussi son .framework.";
+".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'lerin çoğunun ihtiyaç duyduğu kancalama kütüphanesini (ElleKit) Preen iOS uygulamalarına kendisi ekler; iOS 15 veya sonrası gerekir." = "Vous pouvez ajouter des fichiers .dylib, .framework, .bundle ou .deb. Les dylibs, frameworks et bundles contenus dans les paquets .deb sont extraits et ajoutés. Preen ajoute lui-même aux apps iOS la bibliothèque de hooking dont la plupart des tweaks ont besoin (ElleKit) ; elle nécessite iOS 15 ou une version ultérieure.";
 "Anahtar" = "Clé";
 "Metin" = "Texte";
 "Evet/Hayır" = "Oui/Non";
@@ -399,6 +399,8 @@
 "Uygulamanın çalıştırılabilir dosyası bulunamadı." = "L’exécutable de l’app est introuvable.";
 "Apple TV uygulamalarının simgesi değiştirilemez; simge olduğu gibi bırakıldı." = "L’icône des apps Apple TV ne peut pas être modifiée ; elle a été laissée telle quelle.";
 "%1$@, uygulamayla birlikte enjekte edilmeyen bir kanca kütüphanesine (%2$@) bağlı. Uygulama yalnızca bu kütüphanenin kurulu olduğu cihazlarda açılır." = "%1$@ dépend d’une bibliothèque de hooking (%2$@) qui n’a pas été injectée avec l’app. L’app ne s’ouvrira que sur les appareils où cette bibliothèque est installée.";
+"%1$@, uygulamada bulunmayan %2$@ kütüphanesine ihtiyaç duyuyor. Bu kütüphane eklenmezse uygulama açılmayabilir." = "%1$@ a besoin de la bibliothèque %2$@, absente de l’app. Si vous ne l’ajoutez pas aussi, l’app risque de ne pas s’ouvrir.";
+"Bu IPA, App Store'un şifrelemesini taşıyor. Yeniden imzalanan şifreli uygulamalar açılmaz ve bunlara tweak eklenemez. Uygulamanın şifresiz bir IPA'sını kullanın." = "Cette IPA est encore protégée par le chiffrement de l’App Store. Une app chiffrée ne s’ouvre plus après avoir été signée à nouveau, et aucun tweak ne peut y être ajouté. Utilisez une IPA non chiffrée de l’app.";
 
 /* Automatic refresh, menu bar and device log */
 "Yalnızca sertifikayla yapılan kurulumlar yenilenebilir." = "Seules les installations signées avec un certificat peuvent être actualisées.";

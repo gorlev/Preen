@@ -46,6 +46,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSArray<NSString *> *injectionPaths;
 /// Inject dylibs and frameworks with LC_LOAD_WEAK_DYLIB.
 @property (nonatomic) BOOL weakInject;
+/// Folder with the hooking library (binary, Info.plist, license) that is added
+/// as CydiaSubstrate.framework when an injected file needs one and neither the
+/// app nor `injectionPaths` has it. Nil: only a remark is made.
+@property (nonatomic, copy, nullable) NSString *hookingLibraryPath;
 
 @end
 

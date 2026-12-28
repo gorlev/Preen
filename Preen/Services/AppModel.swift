@@ -799,6 +799,12 @@ final class AppModel {
         }.value
     }
 
+    /// True when the .ipa has the App Store's encryption and so cannot be
+    /// signed again.
+    func isEncrypted(_ ipaURL: URL) async -> Bool {
+        await Task.detached(priority: .userInitiated) { IPAInspector.isEncrypted(ipaURL) }.value
+    }
+
     // MARK: - Sign & Install (a library app / imported IPA)
 
     @discardableResult
@@ -852,6 +858,12 @@ final class AppModel {
         if request.destination == .device, let device = request.device,
            let problem = await platformProblem(ipaURL, device: device) {
             job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
+        }
+
+        // Checked before asking Apple for a profile, which would use up one of
+        // a free account's App IDs for an app that cannot open.
+        if request.mode != .keepSignature, await isEncrypted(ipaURL) {
+            job.fail(IPAError.encrypted.localizedDescription); return
         }
 
         // Sign, or use the file as it is.

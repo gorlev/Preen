@@ -34,6 +34,12 @@ targets:
         # its sources and build artifacts out of the Xcode target.
         excludes:
           - "Vendor/preen-idevice/**"
+          - "Vendor/ElleKit/**"
+      # The hooking library for tweaks (an iOS binary): copied into the app as
+      # it is, never linked. Built by scripts/build-ellekit.sh.
+      - path: Preen/Vendor/ElleKit
+        type: folder
+        buildPhase: resources
     # `xcodebuild test -scheme Preen` runs the unit tests (PreenTests).
     scheme:
       testTargets:

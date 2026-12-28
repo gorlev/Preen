@@ -37,7 +37,8 @@ public:
     uint32_t FileType() const;
 
     /// Paths of all dylib load commands (any slice, without duplicates).
-    std::vector<std::string> DylibPaths() const;
+    /// With `requiredOnly`, without the ones that may be missing (weak).
+    std::vector<std::string> DylibPaths(bool requiredOnly = false) const;
 
     /// Adds an LC_LOAD_DYLIB (or LC_LOAD_WEAK_DYLIB) command. An existing
     /// command for the same path is switched to the requested kind instead.

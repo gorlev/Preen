@@ -97,10 +97,20 @@ scripts/check.sh --leaks build/Build/Products/Release/Preen.app
 
 Both run in CI.
 
+## Tweaks and ElleKit
+
+Tweaks expect a hooking library on the device. When an injected file links to one that
+neither the app nor the user provides, `Services/BundlePatcher.mm` adds ElleKit as
+`Frameworks/CydiaSubstrate.framework` (iOS apps only; ElleKit needs iOS 15 or later).
+
+`Preen/Vendor/ElleKit` holds the built library, its license and the framework's
+`Info.plist`. It is built from source at a pinned commit; to move to another version, change
+the version and commit in `scripts/build-ellekit.sh`, run it and commit the result.
+
 ## Third-party licenses
 
 Preen.app contains code under MIT, BSD, Apache-2.0, zlib and LGPL licenses (Sparkle,
-OpenSSL, zsign, zlib, MiniZip and the Rust crates of the device library). Those licenses
+OpenSSL, zsign, zlib, MiniZip, ElleKit and the Rust crates of the device library). Those licenses
 require their text to ship with the app, so `Preen/Resources/ThirdPartyLicenses.txt` is
 bundled and shown from Help > Third-Party Licenses and Settings > About.
 

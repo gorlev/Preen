@@ -71,6 +71,7 @@ enum Signer {
         target.iconPath = options.iconURL?.path
         target.injectionPaths = options.injections.map(\.path)
         target.weakInject = options.weakInject
+        target.hookingLibraryPath = Bundle.main.url(forResource: "ElleKit", withExtension: nil)?.path
         target.plistEdits = options.plistOverrides.filter(\.isValid).map { override in
             let key = override.key.trimmingCharacters(in: .whitespacesAndNewlines)
             return ZsignPlistEdit(key: key, value: override.kind == .remove ? nil : override.plistValue)

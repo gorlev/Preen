@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Writes Preen/Resources/ThirdPartyLicenses.txt: the licenses of everything
-built into Preen.app (Sparkle, OpenSSL, zsign, zlib, MiniZip and the Rust
-crates of the device library). MIT, BSD and Apache licenses require their
+built into Preen.app (Sparkle, OpenSSL, zsign, zlib, MiniZip, ElleKit and the
+Rust crates of the device library). MIT, BSD and Apache licenses require their
 text to travel with the app, so the file is bundled and shown in Settings.
 
 Usage:
@@ -19,6 +19,7 @@ import argparse
 import glob
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -26,6 +27,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRATE = os.path.join(ROOT, "Preen", "Vendor", "preen-idevice")
 ZSIGN = os.path.join(ROOT, "Preen", "Vendor", "zsign")
+ELLEKIT = os.path.join(ROOT, "Preen", "Vendor", "ElleKit")
 OUTPUT = os.path.join(ROOT, "Preen", "Resources", "ThirdPartyLicenses.txt")
 TEMPLATES = os.path.join(ROOT, "scripts", "licenses")
 TARGET = "aarch64-apple-darwin"
@@ -156,6 +158,10 @@ def generate(args):
     section("MiniZip 1.1", "http://www.winimage.com/zLibDll/minizip.html",
             header_notice(os.path.join(ZSIGN, "third-party", "minizip", "unzip.h"),
                           "Copyright (C) 1998", "altered from any source distribution."))
+    with open(os.path.join(ELLEKIT, "Info.plist"), "rb") as handle:
+        ellekit_version = plistlib.load(handle)["CFBundleShortVersionString"]
+    section(f"ElleKit {ellekit_version}", "https://github.com/tealbathingsuit/ellekit",
+            read(os.path.join(ELLEKIT, "LICENSE")))
 
     # Crates that ship the same license text are listed together, so the
     # common Apache and MIT texts appear once instead of hundreds of times.

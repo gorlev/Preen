@@ -162,7 +162,7 @@ struct AdvancedSigningOptionsSheet: View {
         } header: {
             Text("Enjeksiyon")
         } footer: {
-            Text(".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'ler CydiaSubstrate ya da ElleKit gibi bir kancalama kütüphanesine ihtiyaç duyuyorsa onun .framework dosyasını da ekleyin.")
+            Text(".dylib, .framework, .bundle veya .deb ekleyebilirsiniz. .deb paketlerindeki dylib, framework ve bundle'lar çıkarılıp eklenir. Tweak'lerin çoğunun ihtiyaç duyduğu kancalama kütüphanesini (ElleKit) Preen iOS uygulamalarına kendisi ekler; iOS 15 veya sonrası gerekir.")
         }
     }
 

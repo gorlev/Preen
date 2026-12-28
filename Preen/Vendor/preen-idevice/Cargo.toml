@@ -15,8 +15,7 @@ idevice = { version = "=0.1.68", default-features = false, features = ["ring", "
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }
 mdns-sd = "=0.23.1"
 plist = "1"
-# Pin chrono (pulled in transitively by idevice's `afc` feature): newer 0.4.4x
-# requires a windows-link version not present in the index.
+# Pinned; pulled in transitively by idevice's `afc` feature.
 chrono = "=0.4.46"
 # Apple ID sign-in, developer portal and anisette (free account signing).
 isideload = { version = "=1.0.2", default-features = false, features = ["install", "tokio-mt"] }

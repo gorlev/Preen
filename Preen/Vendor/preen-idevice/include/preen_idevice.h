@@ -6,6 +6,11 @@
 extern "C" {
 #endif
 
+// Registers the function that receives the library's log lines (no
+// credentials, no full UDIDs). It is called from any thread and must copy the
+// text. Only the first call has an effect.
+void preen_set_log_handler(void (*handler)(const char *message));
+
 // Returns a malloc'd JSON array of connected devices, or {"error":"..."}.
 // A device found over Wi-Fi by its lockdown record carries "needsPairing":
 // true when its system only installs and lists apps for a paired computer
@@ -191,11 +196,12 @@ char *preen_appleid_logout(void);
 // .mobileprovision into the existing output_dir. device_kind is "iphone",
 // "ipad" or "appletv". Returns {p12Path,p12Password,profilePath,
 // bundleIdentifier,appGroupIdentifier,expiresAt (Unix seconds),teamID,
-// certificateSerial}.
+// certificateSerial}. With existing_app_id (may be NULL) the profile is for that
+// App ID of the team, bundle_id stays as given and no app group is set up.
 char *preen_appleid_provision(const char *team_id, const char *device_udid,
                               const char *device_name, const char *device_kind,
-                              const char *bundle_id, const char *app_name,
-                              const char *output_dir);
+                              const char *bundle_id, const char *existing_app_id,
+                              const char *app_name, const char *output_dir);
 
 // Blocking. Returns {appIDsAvailable,appIDsUsed,devices,certificates:[{serial,
 // name,machineName,expires}],appIDs:[{identifier,name,expires}]}. "expires" is

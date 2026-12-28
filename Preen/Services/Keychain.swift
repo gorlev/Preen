@@ -2,6 +2,33 @@
 import Foundation
 import Security
 
+/// macOS did not let Preen read a password it saved, for example because the
+/// user closed the Keychain's question. That is not the same as having none.
+struct KeychainAccessError: LocalizedError, Equatable {
+    let status: OSStatus
+
+    var errorDescription: String? {
+        String(localized: "Mac, Preen'in kayıtlı parolayı okumasına izin vermedi. Yeniden deneyin; Mac sorduğunda Mac'inizin parolasını yazıp “Her Zaman İzin Ver”i seçin.")
+    }
+
+    /// Whether a look-up found something; throws when it was refused.
+    static func found(_ status: OSStatus) throws -> Bool {
+        switch status {
+        case errSecSuccess: return true
+        case errSecItemNotFound: return false
+        default: throw KeychainAccessError(status: status)
+        }
+    }
+
+    /// The password a query finds, or nil when none is saved.
+    fileprivate static func password(matching query: [String: Any]) throws -> String? {
+        var result: AnyObject?
+        guard try found(SecItemCopyMatching(query as CFDictionary, &result)),
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+}
+
 /// Minimal generic-password Keychain wrapper for storing p12 passwords, keyed
 /// by certificate id so the plaintext never lands in UserDefaults or on disk.
 enum Keychain {
@@ -23,7 +50,7 @@ enum Keychain {
         }
     }
 
-    static func password(for id: UUID) -> String? {
+    static func password(for id: UUID) throws -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -31,10 +58,7 @@ enum Keychain {
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        return try KeychainAccessError.password(matching: query)
     }
 
     static func deletePassword(for id: UUID) {
@@ -68,7 +92,7 @@ enum AppleIDKeychain {
         }
     }
 
-    static func password(for email: String) -> String? {
+    static func password(for email: String) throws -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -76,10 +100,7 @@ enum AppleIDKeychain {
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        return try KeychainAccessError.password(matching: query)
     }
 
     static func deletePassword(for email: String) {

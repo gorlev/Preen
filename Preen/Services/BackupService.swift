@@ -54,9 +54,11 @@ extension AppModel {
         var backupCertificates: [BackupCertificate] = []
         for cert in certificates {
             // Without its file or password a certificate cannot be imported again.
+            // One whose password may not be read stops the backup instead of
+            // being left out of it unnoticed.
             guard let p12Name = cert.p12FileName,
                   let p12 = try? Data(contentsOf: store.fileURL(p12Name)),
-                  let p12Password = Keychain.password(for: cert.id) else { continue }
+                  let p12Password = try Keychain.password(for: cert.id) else { continue }
             let p12Entry = "certificates/\(cert.id.uuidString).p12"
             certificateFiles.append((p12Entry, store.fileURL(p12Name)))
             var provisionEntry: String?

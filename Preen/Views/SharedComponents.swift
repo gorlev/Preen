@@ -84,6 +84,37 @@ struct DetailHeader<Icon: View, Actions: View>: View {
     }
 }
 
+/// A form row that opens and closes the rows below it, with a word on what
+/// they hold. The whole row can be clicked.
+struct DisclosureRow: View {
+    let title: LocalizedStringKey
+    let summary: String
+    @Binding var isOpen: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy) { isOpen.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .accessibilityHidden(true)
+                Text(title)
+                Spacer()
+                Text(summary)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(isOpen ? "Açık" : "Kapalı"))
+    }
+}
+
 /// A value that people may want to copy (UDID, bundle identifier, team id).
 struct CopyableValue: View {
     let value: String

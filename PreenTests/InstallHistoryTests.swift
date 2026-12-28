@@ -217,3 +217,49 @@ struct InstallHistoryTests {
         #expect(fails(signed, version("2.0")))
     }
 }
+
+@Suite("Installs deleted on the device")
+struct MissingInstallTests {
+    private let record = Fixtures.installRecord(
+        Fixtures.libraryApp("Alpha", bundleID: "com.example.alpha"), udid: "A")
+
+    private func missing(_ installed: [String], on udid: String = "A", after seconds: TimeInterval = 60) -> [InstallRecord] {
+        let apps = installed.map {
+            DeviceApp(bundleIdentifier: $0, name: $0, version: "1.0", build: "1", isSideloaded: true)
+        }
+        return InstallHistory.missing(from: apps, on: udid, listedAt: record.installedAt.addingTimeInterval(seconds),
+                                      in: [record])
+    }
+
+    @Test("Only a record whose app is gone from its own device is missing")
+    func missingRecords() {
+        #expect(missing(["com.example.beta"]) == [record])
+        #expect(missing(["com.example.alpha", "com.example.beta"]).isEmpty)
+        // Another copy of the app does not stand in for this one.
+        #expect(missing(["com.example.alpha.A1B2C3D4E5"]) == [record])
+        #expect(missing(["com.example.beta"], on: "B").isEmpty)
+    }
+
+    @Test("An empty list, or one older than the install, proves nothing")
+    func noProof() {
+        #expect(missing([]).isEmpty)
+        #expect(missing(["com.example.beta"], after: -1).isEmpty)
+    }
+}
+
+@Suite("Saved passwords")
+struct SavedPasswordTests {
+    @Test("A refused password is not a missing one")
+    func refusedIsNotMissing() throws {
+        #expect(try KeychainAccessError.found(errSecSuccess))
+        #expect(try !KeychainAccessError.found(errSecItemNotFound))
+        for status in [errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed] {
+            #expect(throws: KeychainAccessError(status: status)) { try KeychainAccessError.found(status) }
+        }
+    }
+
+    @Test("Looking up a password that was never saved finds nothing")
+    func neverSaved() throws {
+        #expect(try Keychain.password(for: UUID()) == nil)
+    }
+}

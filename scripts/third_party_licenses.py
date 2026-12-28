@@ -128,6 +128,10 @@ def standard_text(package):
     if "LGPL-2.1" in spdx:
         return f"Copyright the {package['name']} authors ({source})\n\n" + read(
             os.path.join(TEMPLATES, "LGPL-2.1.txt"))
+    if "MPL-2.0" in spdx:
+        # MPL section 3.2: say where the source code can be obtained.
+        return f"Copyright the {package['name']} authors. Source code: {source}\n\n" + read(
+            os.path.join(TEMPLATES, "MPL-2.0.txt"))
     fail(f"{package['name']} ships no license file and declares {spdx or 'no license'}")
 
 

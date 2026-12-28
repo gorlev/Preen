@@ -163,7 +163,7 @@ struct AppleAccountDetail: View {
                 Section {
                     Picker("Takım", selection: Binding(
                         get: { model.appleTeam?.id },
-                        set: { model.appleTeamID = $0; model.refreshAppleUsage() })) {
+                        set: { model.appleTeamID = $0; model.appleUsage = nil; model.refreshAppleUsage() })) {
                         ForEach(model.appleTeams) { team in
                             Text(team.name).tag(Optional(team.id))
                         }
@@ -179,6 +179,18 @@ struct AppleAccountDetail: View {
                         LabeledContent("Kalan App ID", value: "\(available)")
                     }
                     LabeledContent("Kayıtlı cihaz", value: "\(usage.devices)")
+                } else if let problem = model.appleUsageProblem {
+                    // A failed sign-in has its reason and button above.
+                    if case .failed = model.appleLoginState {
+                        LabeledContent("Kullanım") { Text("Alınamadı").foregroundStyle(.secondary) }
+                    } else {
+                        LabeledContent {
+                            Button("Yeniden Dene") { Task { await model.loadAppleUsage(retry: true) } }
+                        } label: {
+                            Text("Alınamadı")
+                            Text(problem)
+                        }
+                    }
                 } else {
                     LabeledContent("Kullanım") {
                         ProgressView().controlSize(.small)
@@ -237,7 +249,7 @@ struct AppleAccountDetail: View {
         }
         .formStyle(.grouped)
         .navigationTitle(model.appleEmail ?? "Apple ID")
-        .onAppear { model.refreshAppleUsage() }
+        .onAppear { Task { await model.loadAppleUsage() } }
         .confirmationDialog(
             String(localized: "Bu sertifika iptal edilsin mi?"),
             isPresented: Binding(get: { pendingRevoke != nil }, set: { if !$0 { pendingRevoke = nil } }),

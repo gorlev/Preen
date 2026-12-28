@@ -62,6 +62,7 @@ extension AppModel {
             guard isSignedInWithAppleID else {
                 return .failure(BatchProblem(message: String(localized: "Apple ID ile giriş yapılmamış.")))
             }
+            request.inPlace = InPlaceUpdate(repeating: record)
         case .certificate:
             // The same certificate, so iOS accepts it as an update.
             guard let certificate = certificates.first(where: { $0.id == record.certificateID && !$0.isExpired })

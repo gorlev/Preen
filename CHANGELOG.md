@@ -9,6 +9,12 @@ version is 0, minor versions may include breaking changes.
 ## [Unreleased]
 
 ### Added
+- **Update and Keep Data:** an app that is on the device under another signature of the same
+  team can be updated in place. Preen signs it with the Apple ID under the App ID of the
+  installed copy, so iOS accepts it as an update and its data stays; renewals do the same.
+  This includes copies signed with a wildcard profile.
+  With an Apple ID every install works this way, also on further devices and from Shortcuts;
+  "Install as a separate app" adds a second copy instead.
 - **Tweak repositories:** Add Source also takes the address of a Cydia or Sileo repository. Its
   free tweaks are listed under Tweaks in the sidebar; "Add to App…" downloads one with the
   packages it depends on, checks the files against the repository's list, says when it is made
@@ -39,6 +45,12 @@ version is 0, minor versions may include breaking changes.
 - Source pages can be sorted by name, last update or size, and filtered by category.
 
 ### Changed
+- **Simpler install sheet:** it shows the app, the version, the device and one line that says what
+  will happen; the button reads Update, Install or Install Separately to match. Signing, further
+  devices, JIT and the advanced options are under Options, which names the signature in use.
+- **Library:** an app's page starts with its installs, one row per device with the date its
+  signature runs out. Refresh Now, automatic refresh, Open with JIT and Forget Record are in the
+  row's menu, and the other details open on request.
 - Tweaks no longer need a separately added hooking library: Preen adds ElleKit to iOS apps
   when an injected file needs one and the app does not have it yet.
 - Preen leaves the Dock when its last window closes and keeps running in the menu bar. Opened
@@ -52,6 +64,25 @@ version is 0, minor versions may include breaking changes.
   one launch, and the header marks the section being read. In all five languages.
 
 ### Fixed
+- Signing in with an Apple ID failed with "wrong e-mail address or password" although both were
+  right: since late December 2026 Apple refuses sign-in requests that do not name the app they
+  come from. The first sign-in after this update may ask for a verification code again.
+- Usage on the Apple ID page kept loading forever after Preen was opened again. The page now
+  signs in when it has to, and says why when the details cannot be loaded.
+- When macOS does not let Preen read a saved password, Preen says so and what to choose. It used
+  to say that no Apple ID was signed in, sign with an empty certificate password, or leave the
+  certificate out of a backup without a word.
+- The install sheet said that an app had to be removed first whenever another certificate was
+  chosen. It now compares what iOS compares, the application identifier, with the copy on the
+  device; certificates that share it update the app directly, and an install iOS would refuse
+  cannot be started. Renewals no longer pick a
+  certificate iOS would refuse.
+- The install sheet found no device until the Devices page had been opened. It now looks for
+  devices itself, and selects the last used one as soon as it answers.
+- An app that was just installed was missing from the device's app list until the list was
+  loaded again by hand.
+- An app deleted on the device stayed among its installs in the Library and could be put back
+  by an automatic renewal. Preen now forgets such installs once the device has listed its apps.
 - An IPA that still has the App Store's encryption is recognized before signing, with an
   explanation, instead of being installed as an app that does not open.
 - A finished job names the libraries an injected tweak needs and the app does not have.

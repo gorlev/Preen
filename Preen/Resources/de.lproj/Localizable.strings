@@ -307,7 +307,6 @@
 /* App platform */
 "Platform" = "Plattform";
 "Bilinmiyor" = "Unbekannt";
-"Belirleniyor…" = "Wird ermittelt…";
 "Bağlı Apple TV yok" = "Kein Apple TV verbunden";
 "Bağlı iPhone veya iPad yok" = "Kein iPhone oder iPad verbunden";
 "Uygun sertifika yok" = "Kein passendes Zertifikat";
@@ -420,11 +419,9 @@
 "Preen'den Çık" = "Preen beenden";
 "süresi doldu" = "abgelaufen";
 "Kurulumlar" = "Installationen";
-"Otomatik yenileme, süre dolmadan önce uygulamayı daha uzun süreli bir sertifikayla yeniden imzalayıp kurar. Bunun için yeni bir sertifika veya profil içe aktarılmış olmalıdır." = "Die automatische Erneuerung signiert die App vor Ablauf erneut mit einem länger gültigen Zertifikat und installiert sie. Dafür muss ein neueres Zertifikat oder Profil importiert worden sein.";
 "Ad-hoc imzalı; süresi dolmaz" = "Ad hoc signiert; läuft nicht ab";
 "Kendi imzasıyla kuruldu" = "Mit eigener Signatur installiert";
 "Süresi %@ doluyor" = "Läuft %@ ab";
-"Otomatik yenile" = "Automatisch erneuern";
 "Şimdi Yenile" = "Jetzt erneuern";
 "Kaydı Unut" = "Eintrag vergessen";
 "Yenileme" = "Erneuerung";
@@ -737,7 +734,6 @@
 /* Opening with JIT from the install sheet and the Library */
 "JIT ile Açma" = "Mit JIT öffnen";
 "JIT, emülatörler ve sanal makineler gibi kodu çalışırken derleyen uygulamaların hızlı çalışmasını sağlar. Preen uygulamayı cihazda açar ve JIT'i etkinleştirir. JIT yalnızca o açılış için geçerlidir: uygulamayı ana ekrandan açarsanız JIT olmaz, bu yüzden her seferinde Preen'den açın." = "JIT lässt Apps, die beim Ausführen Code kompilieren, etwa Emulatoren und virtuelle Maschinen, schnell laufen. Preen öffnet die App auf dem Gerät und aktiviert JIT. JIT gilt nur für diesen Start: Wenn Sie die App über den Home-Bildschirm öffnen, läuft sie ohne JIT. Öffnen Sie sie deshalb jedes Mal über Preen.";
-"Emülatör ve sanal makineler için" = "Für Emulatoren und virtuelle Maschinen";
 "Kurduktan sonra JIT ile aç" = "Nach der Installation mit JIT öffnen";
 "Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için." = "Damit Apps wie Emulatoren und virtuelle Maschinen schnell laufen.";
 "Ad-hoc imzalı uygulamalar JIT ile açılamaz." = "Ad-hoc signierte Apps lassen sich nicht mit JIT öffnen.";
@@ -748,10 +744,8 @@
 "JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır." = "JIT funktioniert nur bei Apps, die mit einer Apple-ID oder einem Zertifikat mit Entwicklungsprofil signiert sind.";
 "JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT gilt nur für diesen Start; wenn Sie die App über den Home-Bildschirm öffnen, läuft sie ohne JIT.";
 "Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "Das Gerät muss verbunden und entsperrt sein, der Entwicklermodus muss aktiviert sein.";
-"%@ bu cihazda başka bir sertifikayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ ist auf diesem Gerät mit einem anderen Zertifikat installiert (%@). iOS lässt nicht zu, dass eine anders signierte Kopie sie ersetzt.";
 "Ya da verilerini silerek" = "Oder, unter Löschen ihrer Daten";
 "Önce Mevcut Sürümü Kaldır" = "Installierte Version zuerst entfernen";
-"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Önceki sertifikayla imzalayın ya da “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Signieren Sie mit dem vorherigen Zertifikat oder aktivieren Sie „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
 
 /* Menu bar panel, Dock icon and notifications */
 "Güncellemek için tıklayın." = "Zum Aktualisieren klicken.";
@@ -821,13 +815,11 @@
 "Verileri…" = "Daten …";
 "Uygulamanın verilerini yedekle veya geri yükle" = "App-Daten sichern oder wiederherstellen";
 "“%@” verileri" = "Daten von „%@“";
-"Ya da yeniden kurarak" = "Oder durch Neuinstallation";
 "Yalnızca %@ için geçerlidir." = "Gilt nur für %@.";
 "Uygulama verilerini koru" = "App-Daten behalten";
 "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir." = "Dafür ist eine Apple-ID oder ein Zertifikat mit Entwicklungsprofil nötig. Mit dieser Signatur werden die Daten gelöscht.";
 "Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz." = "Dateien und Einstellungen werden zuerst auf dem Mac gesichert und nach der Installation zurückgespielt. Schlägt die Sicherung fehl, wird nichts gelöscht. Anmeldungen im Schlüsselbund werden nicht übernommen.";
 "Son kurulumdaki seçenekler kullanılıyor." = "Die Optionen der letzten Installation werden verwendet.";
-"Bu cihazlara da kur" = "Auch installieren auf";
 "Burada başka bir imzayla kurulu; üzerine kurulamayabilir." = "Hier mit einer anderen Signatur installiert; das Überschreiben kann fehlschlagen.";
 "Bu Sürümü Atla" = "Diese Version überspringen";
 "Tümünü Güncelle" = "Alle aktualisieren";
@@ -871,3 +863,42 @@
 "Sil…" = "Löschen …";
 "Yedeği sil" = "Sicherung löschen";
 "yalnızca belgeler" = "nur Dokumente";
+
+/* Updating an installed copy without deleting its data */
+"Verileri Koruyarak Güncelle" = "Aktualisieren und Daten behalten";
+"Apple ID ile silmeden" = "Mit der Apple-ID, ohne zu löschen";
+"Preen, cihazdaki kopyanın App ID'si için Apple'dan profil alır." = "Preen holt bei Apple ein Profil für die App-ID der Kopie auf dem Gerät.";
+"Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi." = "Die App-ID der Kopie auf dem Gerät ist nicht beim Team dieser Apple-ID registriert. Es wurde nichts geändert.";
+"%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ ist auf diesem Gerät mit einer anderen Signatur installiert (%@). iOS lässt nicht zu, dass eine anders signierte Kopie sie ersetzt.";
+"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Wenn das Installationsfenster „Aktualisieren und Daten behalten“ anbietet, verwenden Sie das, oder signieren Sie mit dem vorherigen Zertifikat. Aktivieren Sie nur als letzten Ausweg „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
+"Cihazdaki kopya denetleniyor…" = "Kopie auf dem Gerät wird geprüft…";
+"Ayrı uygulama olarak kur" = "Als separate App installieren";
+"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ auf dem Gerät und ihre Daten bleiben unverändert; diese App wird als zweite daneben installiert.";
+"Güncellenecek kopya" = "Zu aktualisierende Kopie";
+"Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Installation fehlgeschlagen: Die Apps auf dem Gerät konnten nicht gelesen werden. Entsperren Sie das Gerät und versuchen Sie es erneut.";
+"Güncelle" = "Aktualisieren";
+"Ayrı Kur" = "Separat installieren";
+"Seçenekler" = "Optionen";
+"Açık" = "Geöffnet";
+"Kapalı" = "Geschlossen";
+"Apple ID ile imzalanır" = "Mit der Apple-ID signiert";
+"Ad-hoc imzalanır" = "Ad-hoc signiert";
+"Mevcut imza korunur" = "Vorhandene Signatur bleibt";
+"Ayrıca kur: %@" = "Auch installieren auf %@";
+"Uygulama imzalanır ve bir IPA dosyası olarak kaydedilir." = "Die App wird signiert und als IPA-Datei gesichert.";
+"Cihazdaki kopya silinip yeniden kurulur; verileri yedekten geri konur." = "Die Kopie auf dem Gerät wird entfernt und neu installiert; ihre Daten werden aus einem Backup zurückgespielt.";
+"Cihazdaki kopya verileriyle birlikte silinir, sonra yeniden kurulur." = "Die Kopie auf dem Gerät wird samt ihren Daten gelöscht und dann neu installiert.";
+"Cihazda kurulu olan %@ sürümünün üzerine kurulur; verileri silinmez." = "Version %@ auf dem Gerät wird überschrieben; die Daten bleiben erhalten.";
+"Cihazdaki %@ sürümü güncellenir; verileri silinmez." = "Version %@ auf dem Gerät wird aktualisiert; die Daten bleiben erhalten.";
+"Cihazdaki kopyanın yanına ikinci bir uygulama olarak kurulur." = "Wird als zweite App neben der Kopie auf dem Gerät installiert.";
+"Cihazdaki kopya başka bir imzayla kurulu ve güncellenemez. Bu, yanına ikinci bir uygulama olarak kurulur." = "Die Kopie auf dem Gerät hat eine andere Signatur und kann nicht aktualisiert werden. Diese App wird als zweite daneben installiert.";
+"Cihazdaki App Store sürümünün yanına ikinci bir uygulama olarak kurulur." = "Wird als zweite App neben der App-Store-Version auf dem Gerät installiert.";
+"Bu cihazda kurulu değil; yeni kurulur." = "Noch nicht auf diesem Gerät; wird neu installiert.";
+"Diğer İşlemler" = "Weitere Aktionen";
+"Otomatik Yenilemeyi Kapat" = "Automatische Erneuerung ausschalten";
+"Otomatik Yenilemeyi Aç" = "Automatische Erneuerung einschalten";
+"kendiliğinden yenilenir" = "wird automatisch erneuert";
+"otomatik yenilenmez" = "keine automatische Erneuerung";
+"Mac, Preen'in kayıtlı parolayı okumasına izin vermedi. Yeniden deneyin; Mac sorduğunda Mac'inizin parolasını yazıp “Her Zaman İzin Ver”i seçin." = "Der Mac hat Preen nicht erlaubt, das gesicherte Passwort zu lesen. Versuchen Sie es erneut, geben Sie auf Nachfrage das Passwort Ihres Mac ein und wählen Sie „Immer erlauben“.";
+"Alınamadı" = "Nicht verfügbar";
+"Apple ID girişi tamamlanmadı." = "Die Anmeldung mit der Apple-ID wurde nicht abgeschlossen.";

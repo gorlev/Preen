@@ -33,6 +33,12 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     /// The .ipa this install renews from when the Library has moved on to a
     /// version the device cannot run.
     var keptIPAURL: URL?
+    /// The `application-identifier` this install was signed with. Nil in
+    /// records of earlier Preen versions.
+    var applicationIdentifier: String?
+    /// Set when an Apple ID install uses the App ID of the copy it replaced
+    /// (see `InPlaceUpdate`); renewals have to use the same.
+    var inPlaceAppID: String?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

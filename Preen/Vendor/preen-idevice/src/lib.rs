@@ -32,11 +32,14 @@ use mdns_sd::{ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent};
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;
 
+use trace::{note, short};
+
 mod appdata;
 mod appleid;
 mod jit;
 mod pairing;
 mod syslog;
+mod trace;
 mod wifi;
 
 const HOST_LABEL: &str = "Preen";
@@ -148,29 +151,47 @@ fn start_presence_monitor() {
     PRESENCE_MONITOR.call_once(|| {
         let _ = thread::Builder::new()
             .name("preen-appletv-presence".into())
-            .spawn(|| loop {
-                let keys = remote_devices()
-                    .lock()
-                    .map(|devices| {
-                        devices
-                            .values()
-                            .filter_map(|d| {
-                                d.pairing_file.alt_irk.clone().map(|k| (d.udid.clone(), k))
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                if !keys.is_empty() {
-                    if let Ok(found) = scan_remote_presence(&keys) {
-                        let now = Instant::now();
-                        if let Ok(mut seen) = presence().lock() {
-                            for udid in found {
-                                seen.insert(udid, now);
+            .spawn(|| {
+                let mut answered: HashMap<String, bool> = HashMap::new();
+                loop {
+                    let keys = remote_devices()
+                        .lock()
+                        .map(|devices| {
+                            devices
+                                .values()
+                                .filter_map(|d| {
+                                    d.pairing_file.alt_irk.clone().map(|k| (d.udid.clone(), k))
+                                })
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    if !keys.is_empty() {
+                        if let Ok(found) = scan_remote_presence(&keys) {
+                            let now = Instant::now();
+                            // Only changes, or a switched-off TV would fill the log.
+                            for (udid, _) in &keys {
+                                let answers = found.contains(udid);
+                                if answered.insert(udid.clone(), answers) != Some(answers) {
+                                    note(format!(
+                                        "presence: {} {}",
+                                        short(udid),
+                                        if answers {
+                                            "answers"
+                                        } else {
+                                            "does NOT answer"
+                                        }
+                                    ));
+                                }
+                            }
+                            if let Ok(mut seen) = presence().lock() {
+                                for udid in found {
+                                    seen.insert(udid, now);
+                                }
                             }
                         }
                     }
+                    thread::sleep(PRESENCE_INTERVAL);
                 }
-                thread::sleep(PRESENCE_INTERVAL);
             });
     });
 }
@@ -691,12 +712,15 @@ async fn connect(address: SocketAddr) -> Result<TcpStream, String> {
 async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
     let daemon = ServiceDaemon::new().map_err(estr)?;
     let receiver = daemon.browse(REMOTE_PAIRING_SERVICE).map_err(estr)?;
+    let started = Instant::now();
     let deadline = tokio::time::Instant::now() + DISCOVERY_TIMEOUT;
     let mut found = None;
+    let mut others = 0;
 
     loop {
         match tokio::time::timeout_at(deadline, receiver.recv_async()).await {
             Ok(Ok(ServiceEvent::ServiceResolved(service))) => {
+                others += 1;
                 let identifier = service.get_property_val_str("identifier");
                 let auth_tag = service.get_property_val_str("authTag");
                 if let (Some(identifier), Some(auth_tag)) = (identifier, auth_tag) {
@@ -717,6 +741,15 @@ async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
 
     let _ = daemon.stop_browse(REMOTE_PAIRING_SERVICE);
     let _ = daemon.shutdown();
+    note(format!(
+        "wireless look-up: {} after {} ms, {others} answer(s)",
+        if found.is_some() {
+            "found"
+        } else {
+            "NOT found"
+        },
+        started.elapsed().as_millis()
+    ));
     found.ok_or_else(|| "the paired device was not found on the local network".to_string())
 }
 
@@ -752,8 +785,10 @@ async fn open_remote_link_inner(pairing_file: &mut RpPairingFile) -> Result<Remo
     let address = find_remote_pairing(alt_irk).await?;
     let mut control =
         RemotePairingClient::new(RpPairingSocket::new(connect(address).await?), HOST_LABEL);
+    note("wireless link: connected, verifying the pairing");
     control.attempt_pair_verify().await.map_err(estr)?;
     control.validate_pairing(pairing_file).await.map_err(estr)?;
+    note("wireless link: pairing accepted, opening the tunnel");
 
     let tunnel_port = control.create_tcp_listener().await.map_err(estr)?;
     let mut tunnel_address = address;
@@ -773,6 +808,7 @@ async fn open_remote_link_inner(pairing_file: &mut RpPairingFile) -> Result<Remo
     let rsd = RsdHandshake::new(handle.connect(rsd_port).await.map_err(estr)?)
         .await
         .map_err(estr)?;
+    note("wireless link: tunnel ready");
     Ok(RemoteLink {
         handle,
         rsd,
@@ -903,9 +939,18 @@ pub extern "C" fn preen_idevice_install(
 ) -> *mut c_char {
     let udid = from_c(udid);
     let path = from_c(ipa_path);
-    ffi_guard(|| match block_on(|| install(udid, path)) {
-        Ok(()) => "{\"ok\":true}".to_string(),
-        Err(e) => err_json(&e),
+    ffi_guard(|| {
+        note(format!("install: starting on {}", short(&udid)));
+        match block_on(|| install(udid, path)) {
+            Ok(()) => {
+                note("install: done");
+                "{\"ok\":true}".to_string()
+            }
+            Err(e) => {
+                note(format!("install: FAILED: {e}"));
+                err_json(&e)
+            }
+        }
     })
 }
 
@@ -974,7 +1019,8 @@ async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
 /// Returns a JSON array of the user-installed apps on the device with `udid`
 /// (USB and Wi-Fi devices through usbmuxd, paired Apple TVs through the
 /// RemotePairing tunnel): `[{"bundleId","name","version","build",
-/// "sideloaded","teamId"}]`, sorted by name, or `{"error":"..."}`.
+/// "sideloaded","debuggable","teamId","appId"}]`, sorted by name, or
+/// `{"error":"..."}`. "appId" is the signed `application-identifier`.
 #[no_mangle]
 pub extern "C" fn preen_idevice_installed_apps_json(udid: *const c_char) -> *mut c_char {
     let udid = from_c(udid);
@@ -1011,6 +1057,9 @@ struct InstalledApp {
     /// accept a debugger, and so only these can be opened with JIT.
     debuggable: bool,
     team_id: Option<String>,
+    /// The signed `application-identifier`. iOS lets another copy replace this
+    /// one only when it is signed with the same value.
+    app_id: Option<String>,
 }
 
 async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
@@ -1100,6 +1149,11 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
         || signer.starts_with("Apple iPhone OS Application Signing");
     let sideloaded = profile_validated || developer_signer || debuggable || !store_install;
 
+    let app_id = entitlements
+        .and_then(|e| e.get("application-identifier"))
+        .and_then(|value| value.as_string())
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned);
     let team_id = entitlements.and_then(|e| {
         e.get("com.apple.developer.team-identifier")
             .and_then(|value| value.as_string())
@@ -1121,6 +1175,7 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
         sideloaded,
         debuggable,
         team_id,
+        app_id,
     })
 }
 
@@ -1129,7 +1184,7 @@ fn installed_apps_json(apps: &[InstalledApp]) -> String {
         .iter()
         .map(|app| {
             format!(
-                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"debuggable\":{},\"teamId\":{}}}",
+                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"debuggable\":{},\"teamId\":{},\"appId\":{}}}",
                 json_str(&app.bundle_id),
                 json_str(&app.name),
                 json_str(&app.version),
@@ -1137,6 +1192,10 @@ fn installed_apps_json(apps: &[InstalledApp]) -> String {
                 app.sideloaded,
                 app.debuggable,
                 app.team_id
+                    .as_deref()
+                    .map(json_str)
+                    .unwrap_or_else(|| "null".to_string()),
+                app.app_id
                     .as_deref()
                     .map(json_str)
                     .unwrap_or_else(|| "null".to_string()),
@@ -1259,6 +1318,7 @@ async fn install(udid: String, ipa_path: String) -> Result<(), String> {
     // Upload the IPA into the device's public staging area over AFC. The file
     // descriptor must be closed explicitly so AFC commits the upload — dropping
     // it leaves the staged file incomplete and installd rejects it.
+    note(format!("install: uploading {} bytes", bytes.len()));
     let mut afc = AfcClient::connect(&*provider).await.map_err(estr)?;
     let _ = afc.mk_dir("PublicStaging").await; // ignore "already exists"
     let mut fd = afc
@@ -1269,6 +1329,7 @@ async fn install(udid: String, ipa_path: String) -> Result<(), String> {
     fd.close().await.map_err(estr)?;
 
     // Ask installd to install the staged package.
+    note("install: uploaded, asking the device to install");
     let mut inst = InstallationProxyClient::connect(&*provider)
         .await
         .map_err(estr)?;
@@ -1287,6 +1348,7 @@ async fn install_remote(pairing_file: &mut RpPairingFile, ipa_path: &str) -> Res
     let remote = format!("PublicStaging/{file_name}");
     let mut link = open_remote_link(pairing_file).await?;
 
+    note(format!("install: uploading {} bytes", bytes.len()));
     let mut afc = link.service::<AfcClient>().await?;
     let _ = afc.mk_dir("PublicStaging").await;
     let mut fd = afc
@@ -1296,6 +1358,7 @@ async fn install_remote(pairing_file: &mut RpPairingFile, ipa_path: &str) -> Res
     fd.write_entire(&bytes).await.map_err(estr)?;
     fd.close().await.map_err(estr)?;
 
+    note("install: uploaded, asking the device to install");
     let mut inst = link.service::<InstallationProxyClient>().await?;
     inst.install_with_callback(remote, None, |(_progress, _state): (u64, ())| async {}, ())
         .await
@@ -1307,9 +1370,20 @@ async fn install_remote(pairing_file: &mut RpPairingFile, ipa_path: &str) -> Res
 /// even when it also has a record.
 fn remote_device(udid: &str) -> Result<Option<RemoteDevice>, String> {
     if wifi::listed_by_usbmuxd(udid) {
+        note(format!("route to {}: usbmuxd (last listing)", short(udid)));
         return Ok(None);
     }
-    Ok(remote_devices().lock().map_err(estr)?.get(udid).cloned())
+    let device = remote_devices().lock().map_err(estr)?.get(udid).cloned();
+    note(format!(
+        "route to {}: {}",
+        short(udid),
+        if device.is_some() {
+            "wireless pairing"
+        } else {
+            "lockdown over Wi-Fi"
+        }
+    ));
+    Ok(device)
 }
 
 /// How to reach an iPhone or iPad: through usbmuxd (USB, or Wi-Fi where
@@ -1317,11 +1391,26 @@ fn remote_device(udid: &str) -> Result<Option<RemoteDevice>, String> {
 async fn lockdown_provider(udid: &str) -> Result<Box<dyn IdeviceProvider>, String> {
     let mut usbmuxd = UsbmuxdConnection::default().await.map_err(estr)?;
     match usbmuxd.get_device(udid).await {
-        Ok(dev) => Ok(Box::new(dev.to_provider(UsbmuxdAddr::default(), "preen"))),
-        Err(error) => match wifi::device(udid) {
-            Some(device) => Ok(Box::new(device.provider())),
-            None => Err(estr(error)),
-        },
+        Ok(dev) => {
+            note(format!(
+                "usbmuxd has {}: {:?}",
+                short(udid),
+                dev.connection_type
+            ));
+            Ok(Box::new(dev.to_provider(UsbmuxdAddr::default(), "preen")))
+        }
+        Err(error) => {
+            let device = wifi::device(udid);
+            note(format!(
+                "usbmuxd does not have {}: {error}; seen on Wi-Fi: {}",
+                short(udid),
+                device.is_some()
+            ));
+            match device {
+                Some(device) => Ok(Box::new(device.provider())),
+                None => Err(estr(error)),
+            }
+        }
     }
 }
 
@@ -1411,7 +1500,7 @@ mod tests {
         assert_eq!(app.version, "1.2");
         assert_eq!(
             installed_apps_json(&[app]),
-            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"debuggable\":true,\"teamId\":\"A1B2C3D4E5\"}]"
+            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"debuggable\":true,\"teamId\":\"A1B2C3D4E5\",\"appId\":\"A1B2C3D4E5.com.example.app.A1B2C3D4E5\"}]"
         );
     }
 

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import Observation
+import OSLog
 
 /// A running download, sign or install operation, surfaced in the UI with live
 /// progress. Downloads use URLSession, signing uses zsign and installation uses
 /// the idevice backend.
 @Observable
 final class InstallJob: Identifiable {
+    private static let log = Logger(subsystem: "com.preen.Preen", category: "Install")
+
     let id = UUID()
     let appName: String
     let deviceName: String
@@ -75,6 +78,7 @@ final class InstallJob: Identifiable {
         guard stage != .cancelled else { return }
         stage = .failed
         message = reason
+        Self.log.error("Job failed: \(Redactor.redact(reason), privacy: .public)")
     }
 }
 
@@ -94,6 +98,12 @@ struct InstallRequest {
     var options = SigningOptions()
     /// Open the app with JIT once it is installed on the device.
     var openWithJIT = false
+    /// With `.appleID`: sign under the App ID of the copy on the device, so it
+    /// is replaced and keeps its data.
+    var inPlace: InPlaceUpdate?
+    /// With `.appleID`: look on the device for a copy to update before signing,
+    /// so that no second one is added next to it.
+    var findsInstalledCopy = false
     /// Set for jobs that automatic refresh starts.
     var isAutomaticRefresh = false
     /// Signs this file instead of the Library's current one.
@@ -177,7 +187,9 @@ final class AppModel {
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
-    private let certStore = CertificateStore()
+    let certStore = CertificateStore()
+    /// `application-identifier` by profile file, so views need not parse them.
+    @ObservationIgnored var profileIdentifiers: [String: String] = [:]
     private let libraryStore = LibraryStore()
     private let installRecordStore = InstallRecordStore()
 
@@ -209,6 +221,8 @@ final class AppModel {
         didSet { if persistsRecords { UserDefaults.standard.set(appleTeamID, forKey: AppleIDSettings.teamKey) } }
     }
     var appleUsage: AppleAccountUsage?
+    /// Why the account's details could not be loaded, until they are.
+    var appleUsageProblem: String?
     /// Set when Apple asks for a two-factor code, so the window can show the
     /// sign-in sheet even if signing in started in the background.
     var appleCodeNeeded = false
@@ -259,6 +273,7 @@ final class AppModel {
     func start() async {
         guard !hasStarted else { return }
         hasStarted = true
+        BackendLog.start()
         configureAppleID()
         await repairInstallRecords()
         // Devices do not wait for slow or unreachable sources.
@@ -443,7 +458,24 @@ final class AppModel {
                 deleteUnusedIPAs(kept)
             }
             // A device that just came back may have apps waiting for a refresh.
-            if newlyConnected { Task { await refreshDueInstalls() } }
+            if newlyConnected {
+                Task {
+                    await checkInstalls()
+                    await refreshDueInstalls()
+                }
+            }
+        }
+    }
+
+    /// Keeps the device list current until the calling task is cancelled, for
+    /// the views that show or pick devices. Pauses while an install is running
+    /// to avoid concurrent backend calls.
+    func watchDevices() async {
+        while !Task.isCancelled && !SnapshotMode.isActive {
+            if !jobs.contains(where: { !$0.isFinished }) {
+                await refreshDevices(showIndicator: false)
+            }
+            try? await Task.sleep(for: .seconds(3))
         }
     }
 
@@ -994,6 +1026,7 @@ final class AppModel {
         var workFolder: URL?
         var options = request.options
         var appleExpiry: Date?
+        var signedIdentifier: String?
         var appleFolder: URL?
         defer { if let appleFolder { try? FileManager.default.removeItem(at: appleFolder) } }
         switch request.mode {
@@ -1011,15 +1044,26 @@ final class AppModel {
                 job.stage = .signing
                 job.message = String(localized: "Apple'dan sertifika ve profil alınıyor")
                 job.progress = max(job.progress, 0.42)
+                if request.findsInstalledCopy, request.inPlace == nil {
+                    guard let apps = await appsForUpdate(on: device) else {
+                        job.fail(String(localized: "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin.")); return
+                    }
+                    request.inPlace = installedCopy(of: bundleIdentifier, customIdentifier: options.bundleIdentifier,
+                                                    on: device, in: apps)
+                }
                 let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
                 do {
                     let provisioning = try await appleProvisioning(
                         for: device,
-                        bundleIdentifier: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
+                        bundleIdentifier: request.inPlace?.bundleIdentifier
+                            ?? (options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier),
+                        existingAppID: request.inPlace?.appID,
                         appName: options.displayName.isEmpty ? appName : options.displayName)
                     appleFolder = provisioning.p12URL.deletingLastPathComponent()
                     options.bundleIdentifier = provisioning.bundleIdentifier
                     appleExpiry = provisioning.expiresAt
+                    signedIdentifier = CertificateImporter.parseProvisionFile(at: provisioning.profileURL)?
+                        .applicationIdentifier
                     identity = .files(p12: provisioning.p12URL, password: provisioning.p12Password,
                                       profile: provisioning.profileURL)
                 } catch is CancellationError {
@@ -1032,6 +1076,7 @@ final class AppModel {
                     job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
                 }
                 identity = .certificate(certificate, store: certStore)
+                signedIdentifier = applicationIdentifier(of: certificate)
             }
             do {
                 readyURL = try await sign(ipaURL, identity: identity, job: job, options: options)
@@ -1066,7 +1111,13 @@ final class AppModel {
             let installedID = options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier
             recordInstall(libraryID: libraryID, device: device, request: request,
                           bundleIdentifier: installedID, expiresAt: appleExpiry,
-                          version: version, ipaURL: ipaURL)
+                          version: version, ipaURL: ipaURL,
+                          // Custom entitlements may name another one.
+                          applicationIdentifier: options.entitlementsURL == nil ? signedIdentifier : nil)
+            // The device page lists the apps once; show it the new one.
+            if appList(for: device)?.loadedAt != nil {
+                Task { await loadInstalledApps(for: device) }
+            }
             if request.openWithJIT {
                 // Not part of the job: the debugger may wait minutes for the
                 // app, and the next install should not wait for it.
@@ -1256,7 +1307,7 @@ final class AppModel {
             detail = String(raw[raw.index(after: start)..<end])
         }
         if raw.contains("MismatchedApplicationIdentifierEntitlement") {
-            let advice = String(localized: "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Önceki sertifikayla imzalayın ya da “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir).")
+            let advice = String(localized: "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir).")
             return String(localized: "Kurulum başarısız: \(advice)") + "\n\n" + detail
         }
         return String(localized: "Kurulum başarısız: \(detail)")

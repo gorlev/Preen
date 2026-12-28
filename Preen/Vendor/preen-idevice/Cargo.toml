@@ -19,10 +19,10 @@ plist = "1"
 # requires a windows-link version not present in the index.
 chrono = "=0.4.45"
 # Apple ID sign-in, developer portal and anisette (free account signing).
-isideload = { version = "=0.5.2", default-features = false, features = ["install", "tokio-mt"] }
+isideload = { version = "=1.0.2", default-features = false, features = ["install", "tokio-mt"] }
 # Already in the tree through isideload; used directly for its error reports,
 # the TLS crypto provider and the JSON payloads of the Apple ID calls.
-rootcause = "0.12"
+rootcause = "0.13"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }

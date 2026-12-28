@@ -193,27 +193,69 @@ struct LibraryDetail: View {
     @Environment(AppRouter.self) private var router
     let app: LibraryApp
     @State private var pendingRemoval: LibraryApp?
+    @State private var showsInfo = false
+    @State private var platform: AppPlatform?
+
+    private var versionLine: String {
+        guard let version = model.update(for: app)?.version else {
+            return "\(app.version) · \(formatBytes(app.sizeBytes))"
+        }
+        return "\(app.version) → \(version.version) · \(formatBytes(version.sizeBytes))"
+    }
+
+    private var infoSummary: String {
+        [platform?.label ?? app.platform?.label, app.sourceName].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(app.name)
+                .font(.title2)
+                .fontWeight(.semibold)
+                .lineLimit(2)
+                .textSelection(.enabled)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: versionLine)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder private var mainButton: some View {
+        if let update = model.update(for: app) {
+            Button("Güncelle…") { router.presentUpdate(update, for: app, model: model) }
+                .buttonStyle(.borderedProminent)
+        } else {
+            Button("Cihaza Kur…") { router.present(.install(.local(app))) }
+                .buttonStyle(.borderedProminent)
+                .disabled(app.localIPAURL == nil)
+        }
+    }
+
+    /// The button goes below a name that leaves no room next to it.
+    private var header: some View {
+        HStack(spacing: 16) {
+            RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    titles.fixedSize()
+                    Spacer(minLength: 0)
+                    mainButton.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    titles
+                    mainButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.vertical, 4)
+    }
 
     var body: some View {
         Form {
             Section {
-                DetailHeader(title: app.name, subtitle: app.developerName) {
-                    RemoteIcon(url: app.iconURL, symbol: app.iconSymbol, tintHex: app.tintHex, size: 64)
-                } actions: {
-                    if let update = model.update(for: app) {
-                        Button("Güncelle…") { router.presentUpdate(update, for: app, model: model) }
-                            .buttonStyle(.borderedProminent)
-                        Button("Cihaza Kur…") { router.present(.install(.local(app))) }
-                            .disabled(app.localIPAURL == nil)
-                    } else {
-                        Button("Cihaza Kur…") { router.present(.install(.local(app))) }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(app.localIPAURL == nil)
-                    }
-                    if let url = app.localIPAURL {
-                        Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                    }
-                }
+                header
             }
 
             if let update = model.update(for: app) {
@@ -236,55 +278,18 @@ struct LibraryDetail: View {
                 }
             }
 
-            Section("Bilgiler") {
-                LabeledContent("Durum") {
-                    Label(app.state.label, systemImage: app.state.symbol)
-                }
-                PlatformRow(id: app.id) { await model.platform(of: app) }
-                LabeledContent("Sürüm", value: app.version)
-                LabeledContent("Boyut", value: formatBytes(app.sizeBytes))
-                LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
-                if let source = app.sourceName {
-                    LabeledContent("Kaynak", value: source)
-                    Toggle("Güncellemeleri göster", isOn: Binding(
-                        get: { app.ignoresUpdates != true },
-                        set: { model.setIgnoresUpdates(!$0, for: app) }))
-                    if let skipped = app.skippedVersion, AppModel.isNewer(skipped, than: app.version),
-                       app.ignoresUpdates != true {
-                        LabeledContent("Atlanan sürüm") {
-                            HStack {
-                                Text(verbatim: skipped)
-                                Button("Geri Al") { model.unskipUpdate(for: app) }
-                                    .controlSize(.small)
-                            }
-                        }
-                    }
-                }
-                if let cert = app.signedWithCertificate {
-                    LabeledContent("İmzalayan sertifika", value: cert)
-                }
-                if let url = app.localIPAURL {
-                    LabeledContent("Dosya") {
-                        Text(url.lastPathComponent)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .textSelection(.enabled)
-                            .help(url.lastPathComponent)
+            let records = model.records(for: app)
+            if !records.isEmpty {
+                Section("Kurulumlar") {
+                    ForEach(records) { record in
+                        InstallRecordRow(record: record)
                     }
                 }
             }
 
-            let records = model.records(for: app)
-            if !records.isEmpty {
-                Section {
-                    ForEach(records) { record in
-                        InstallRecordRow(record: record)
-                    }
-                } header: {
-                    Text("Kurulumlar")
-                } footer: {
-                    Text("Otomatik yenileme, süre dolmadan önce uygulamayı daha uzun süreli bir sertifikayla yeniden imzalayıp kurar. Bunun için yeni bir sertifika veya profil içe aktarılmış olmalıdır.")
-                }
+            Section {
+                DisclosureRow(title: "Bilgiler", summary: infoSummary, isOpen: $showsInfo)
+                if showsInfo { infoRows }
             }
 
             Section {
@@ -294,6 +299,52 @@ struct LibraryDetail: View {
         .formStyle(.grouped)
         .navigationTitle(app.name)
         .confirmLibraryRemoval($pendingRemoval)
+        .task(id: app.id) {
+            platform = nil
+            platform = await model.platform(of: app)
+        }
+        .task(id: app.id) { await model.watchInstalls(of: app) }
+    }
+
+    @ViewBuilder private var infoRows: some View {
+        LabeledContent("Durum") {
+            Label(app.state.label, systemImage: app.state.symbol)
+        }
+        LabeledContent("Geliştirici", value: app.developerName)
+        PlatformRow(id: app.id) { await model.platform(of: app) }
+        LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
+        if let source = app.sourceName {
+            LabeledContent("Kaynak", value: source)
+            Toggle("Güncellemeleri göster", isOn: Binding(
+                get: { app.ignoresUpdates != true },
+                set: { model.setIgnoresUpdates(!$0, for: app) }))
+            if let skipped = app.skippedVersion, AppModel.isNewer(skipped, than: app.version),
+               app.ignoresUpdates != true {
+                LabeledContent("Atlanan sürüm") {
+                    HStack {
+                        Text(verbatim: skipped)
+                        Button("Geri Al") { model.unskipUpdate(for: app) }
+                            .controlSize(.small)
+                    }
+                }
+            }
+        }
+        if let cert = app.signedWithCertificate {
+            LabeledContent("İmzalayan sertifika", value: cert)
+        }
+        if let url = app.localIPAURL {
+            LabeledContent("Dosya") {
+                HStack {
+                    Text(url.lastPathComponent)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                        .help(url.lastPathComponent)
+                    Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                        .controlSize(.small)
+                }
+            }
+        }
     }
 }
 
@@ -332,7 +383,7 @@ private struct LibraryRemovalConfirmation: ViewModifier {
 }
 
 /// One device an app is installed on: when its signature runs out, the
-/// automatic refresh switch, and a manual refresh.
+/// automatic refresh, and a menu with what can be done about it.
 private struct InstallRecordRow: View {
     @Environment(AppModel.self) private var model
     let record: InstallRecord
@@ -347,83 +398,93 @@ private struct InstallRecordRow: View {
         model.devices.contains { $0.udid == record.deviceUDID && $0.isConnected }
     }
 
+    private var renewsItself: Bool { record.autoRefresh && AutoRefreshSettings.isEnabled }
+
+    private var problem: String? {
+        record.canRefresh ? manualProblem ?? record.refreshProblem : nil
+    }
+
     private var statusText: String {
         guard let expiry = record.expiresAt else {
             return record.mode == .adhoc ? String(localized: "Ad-hoc imzalı; süresi dolmaz")
                                          : String(localized: "Kendi imzasıyla kuruldu")
         }
         if expiry < Date() { return String(localized: "Süresi doldu") }
-        return String(localized: "Süresi \(expiry.formatted(.relative(presentation: .named))) doluyor")
+        let status = String(localized: "Süresi \(expiry.formatted(.relative(presentation: .named))) doluyor")
+        // What it waits for is said below.
+        guard record.canRefresh, problem == nil || !renewsItself else { return status }
+        return status + " · " + (renewsItself ? String(localized: "kendiliğinden yenilenir")
+                                              : String(localized: "otomatik yenilenmez"))
+    }
+
+    /// Orange when it runs out soon and nothing will renew it by itself.
+    private var statusColor: Color {
+        if record.isExpired { return .red }
+        guard let expiry = record.expiresAt, expiry.timeIntervalSinceNow < 14 * 86_400,
+              problem != nil || !renewsItself else { return .secondary }
+        return .orange
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(record.deviceName, systemImage: record.deviceKind.symbol)
-                if let version = record.installedVersion, version != libraryVersion {
-                    Text("\(version) kurulu").foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            Image(systemName: record.deviceKind.symbol)
+                .font(.title3)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(record.deviceName)
+                    if let version = record.installedVersion, version != libraryVersion {
+                        Text("\(version) kurulu").foregroundStyle(.secondary)
+                    }
                 }
-                Spacer()
-                Text(statusText)
-                    .foregroundStyle(record.isExpired ? Color.red : Color.secondary)
+                Group {
+                    if let stage = model.jitStage(for: record) {
+                        Text(verbatim: stage.label).foregroundStyle(.secondary)
+                    } else {
+                        Text(statusText).foregroundStyle(statusColor)
+                        if let problem { Text(problem).foregroundStyle(.secondary) }
+                    }
+                }
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
-            if isConnected && model.supportsJIT(record) && !record.isExpired {
-                jitRow
+            Spacer(minLength: 0)
+            if model.jitStage(for: record) != nil {
+                ProgressView().controlSize(.small)
+                Button("Durdur") { model.stopJIT() }
+                    .help("Beklemeyi durdur; uygulama açık kalır")
+            } else if model.isRefreshQueued(record) {
+                ProgressView().controlSize(.small)
+                    .accessibilityLabel(Text("Yenileme sırada"))
             }
-            if record.canRefresh {
-                HStack {
-                    Toggle("Otomatik yenile", isOn: Binding(
-                        get: { record.autoRefresh },
-                        set: { model.setAutoRefresh($0, for: record) }))
-                        .toggleStyle(.checkbox)
-                    Spacer()
-                    if model.isRefreshQueued(record) {
-                        ProgressView().controlSize(.small)
-                            .accessibilityLabel(Text("Yenileme sırada"))
-                    }
-                    Button("Şimdi Yenile") {
-                        manualProblem = model.refresh(record, manual: true)
-                    }
-                    .disabled(model.isRefreshQueued(record))
-                }
-                if let problem = manualProblem ?? record.refreshProblem {
-                    Label(problem, systemImage: "info.circle")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            Menu { actions } label: {
+                Label("Diğer İşlemler", systemImage: "ellipsis").labelStyle(.iconOnly)
             }
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Diğer İşlemler")
         }
         .padding(.vertical, 2)
-        .contextMenu {
-            Button("Kaydı Unut") { model.forgetInstall(record) }
-        }
+        .contextMenu { actions }
         .jitIntro($jitRequest)
     }
 
-    /// Opening the app on this device with JIT, or how far that has come.
-    @ViewBuilder private var jitRow: some View {
-        HStack {
-            if let stage = model.jitStage(for: record) {
-                ProgressView().controlSize(.small)
-                Text(verbatim: stage.label)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                Spacer()
-                Button("Durdur") { model.stopJIT() }
-                    .help("Beklemeyi durdur; uygulama açık kalır")
-            } else {
-                Text("Emülatör ve sanal makineler için")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("JIT ile Aç", systemImage: "bolt") { openWithJIT() }
-                    .disabled(model.jitSession != nil)
-                    .help("Uygulamayı cihazda JIT etkin olarak aç")
+    @ViewBuilder private var actions: some View {
+        if record.canRefresh {
+            Button("Şimdi Yenile") { manualProblem = model.refresh(record, manual: true) }
+                .disabled(model.isRefreshQueued(record))
+            Button(record.autoRefresh ? "Otomatik Yenilemeyi Kapat" : "Otomatik Yenilemeyi Aç") {
+                model.setAutoRefresh(!record.autoRefresh, for: record)
             }
         }
+        if isConnected && model.supportsJIT(record) && !record.isExpired {
+            Button("JIT ile Aç") { openWithJIT() }
+                .disabled(model.jitSession != nil)
+        }
+        Divider()
+        Button("Kaydı Unut") { model.forgetInstall(record) }
     }
 
     private func openWithJIT() {

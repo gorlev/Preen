@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import OSLog
+
+/// Forwards the device library's log lines to the system log (Console, and
+/// Help > Export Diagnostics).
+enum BackendLog {
+    private static let log = Logger(subsystem: "com.preen.Preen", category: "Backend")
+
+    /// Call once at launch.
+    static func start() {
+        preen_set_log_handler { message in
+            guard let message else { return }
+            let line = Redactor.redact(String(cString: message))
+            BackendLog.log.notice("\(line, privacy: .public)")
+        }
+    }
+}
 
 enum DeviceServiceError: LocalizedError {
     case backend(String)

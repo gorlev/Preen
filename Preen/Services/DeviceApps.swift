@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import OSLog
 
 /// The apps installed on a device: listing them, telling which ones Preen
 /// installed, removing them, opening them with JIT, and how much of a free
 /// account's per-device limit they use.
 extension AppModel {
+    private static let appsLog = Logger(subsystem: "com.preen.Preen", category: "Install")
 
     /// How many apps signed with a free Apple ID can be on one device at once.
     static let freeAccountAppLimit = 3
@@ -14,7 +16,8 @@ extension AppModel {
     }
 
     /// Lists the device's apps again. The previous list stays visible while
-    /// loading and after a failure.
+    /// loading and after a failure. Installs that were deleted on the device are
+    /// forgotten, so they are not renewed and so put back.
     func loadInstalledApps(for device: Device) async {
         let udid = device.udid
         guard deviceApps[udid]?.isLoading != true else { return }
@@ -22,6 +25,7 @@ extension AppModel {
         list.isLoading = true
         list.error = nil
         deviceApps[udid] = list
+        let started = Date()
         do {
             let apps: [DeviceApp]
             if SnapshotMode.isActive {
@@ -33,11 +37,83 @@ extension AppModel {
             }
             list.apps = apps
             list.loadedAt = Date()
+            forgetMissingInstalls(from: apps, on: udid, listedAt: started)
         } catch {
             list.error = describe(error)
         }
         list.isLoading = false
         deviceApps[udid] = list
+    }
+
+    private func forgetMissingInstalls(from apps: [DeviceApp], on udid: String, listedAt date: Date) {
+        // A running job may have removed the old copy and not installed the
+        // new one yet.
+        guard persistsRecords, activeJobCount == 0 else { return }
+        for record in InstallHistory.missing(from: apps, on: udid, listedAt: date, in: installRecords) {
+            Self.appsLog.notice("Forgetting \(record.bundleIdentifier, privacy: .public): no longer on the device")
+            forgetInstall(record)
+        }
+    }
+
+    /// Whether the device's app list is at most `age` seconds old, after
+    /// loading it when it is not. False when the device did not answer.
+    func hasCurrentApps(for device: Device, age: TimeInterval) async -> Bool {
+        func isCurrent() -> Bool {
+            guard let list = deviceApps[device.udid], list.error == nil, let date = list.loadedAt else { return false }
+            return Date().timeIntervalSince(date) <= age
+        }
+        while deviceApps[device.udid]?.isLoading == true, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        if isCurrent() { return true }
+        await loadInstalledApps(for: device)
+        return isCurrent()
+    }
+
+    /// The apps on the device, to find the copy an install should update. Asks
+    /// again when a device on Wi-Fi misses the first request.
+    func appsForUpdate(on device: Device) async -> [DeviceApp]? {
+        for attempt in 1...3 where !Task.isCancelled {
+            if await hasCurrentApps(for: device, age: 60) { break }
+            if attempt < 3 { try? await Task.sleep(for: .seconds(2)) }
+        }
+        return deviceApps[device.udid].flatMap { $0.loadedAt == nil ? nil : $0.apps }
+    }
+
+    /// The copy of an app that signing with the Apple ID should update instead
+    /// of adding a second one.
+    func installedCopy(of bundleIdentifier: String, customIdentifier: String, on device: Device,
+                       in apps: [DeviceApp]) -> InPlaceUpdate? {
+        let base = customIdentifier.isEmpty ? bundleIdentifier : customIdentifier
+        let record = lastInstall(of: bundleIdentifier, on: device.udid)
+        let team = appleSigningTeamID
+        guard let copy = InPlaceUpdate.find(base, isCustom: !customIdentifier.isEmpty, record: record,
+                                            in: apps, team: team),
+              copy.isPreferred(for: base, record: record, in: apps, team: team) else { return nil }
+        return copy
+    }
+
+    /// Lists the apps of connected devices that have installs, so that ones
+    /// deleted there are forgotten. Lists up to `age` seconds old are good enough.
+    func checkInstalls(age: TimeInterval = 600) async {
+        guard persistsRecords, activeJobCount == 0 else { return }
+        let udids = Set(installRecords.map(\.deviceUDID))
+        for device in devices where device.isConnected && udids.contains(device.udid) {
+            _ = await hasCurrentApps(for: device, age: age)
+        }
+    }
+
+    /// Keeps the installs of `app` true to its devices until the calling task
+    /// is cancelled, for the page that shows them. A device may answer only a
+    /// while after launch, or miss a request over Wi-Fi, so it keeps asking.
+    func watchInstalls(of app: LibraryApp) async {
+        while !Task.isCancelled && !SnapshotMode.isActive && !records(for: app).isEmpty {
+            if activeJobCount == 0 {
+                await refreshDevices(showIndicator: false)
+                await checkInstalls(age: 60)
+            }
+            try? await Task.sleep(for: .seconds(5))
+        }
     }
 
     /// True when Preen installed this app on this device: it has an install

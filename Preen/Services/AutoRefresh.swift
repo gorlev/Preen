@@ -53,7 +53,7 @@ extension AppModel {
     /// Remembers a successful device install so it can be renewed later.
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
                        bundleIdentifier: String, expiresAt: Date? = nil,
-                       version: String?, ipaURL: URL) {
+                       version: String?, ipaURL: URL, applicationIdentifier: String? = nil) {
         let expiry: Date? = switch request.mode {
         case .certificate: request.certificate?.expirationDate
         case .appleID: expiresAt
@@ -80,7 +80,9 @@ extension AppModel {
             autoRefresh: request.mode == .certificate || request.mode == .appleID,
             installedVersion: request.keptIPAURL == nil ? version : previous?.installedVersion,
             deviceOSVersion: device.osVersion.isEmpty ? nil : device.osVersion,
-            keptIPAURL: request.keptIPAURL
+            keptIPAURL: request.keptIPAURL,
+            applicationIdentifier: applicationIdentifier,
+            inPlaceAppID: request.mode == .appleID ? request.inPlace?.appID : nil
         )
         // The Library moved on during the install to a version this device
         // cannot run, or to an older one: keep the file just installed.
@@ -176,10 +178,17 @@ extension AppModel {
     }
 
     /// Renews every due install whose device is reachable and for which a
-    /// newer certificate exists.
+    /// newer certificate exists. The device is asked first whether it still
+    /// has the app: renewing one that was deleted there would put it back.
     func refreshDueInstalls() async {
         guard AutoRefreshSettings.isEnabled, persistsRecords else { return }
+        let due = Set(installRecords.filter { $0.autoRefresh && isDue($0) }.map(\.deviceUDID))
+        var unanswered: Set<String> = []
+        for device in devices where device.isConnected && due.contains(device.udid) {
+            if await !hasCurrentApps(for: device, age: 60) { unanswered.insert(device.udid) }
+        }
         for record in installRecords where record.autoRefresh && isDue(record) {
+            if unanswered.contains(record.deviceUDID) { continue }
             if let failure = refreshFailures[record.id], !failure.allowsRetry() { continue }
             _ = refresh(record, manual: false)
         }
@@ -231,6 +240,7 @@ extension AppModel {
         }
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                       removeExisting: false, options: record.options,
+                                                      inPlace: InPlaceUpdate(repeating: record),
                                                       isAutomaticRefresh: !manual,
                                                       keptIPAURL: record.keptIPAURL)).recordID = record.id
         return nil
@@ -261,12 +271,18 @@ extension AppModel {
 
     /// The certificate to renew with: valid, with a profile for the device's
     /// platform, preferring the one that lasts longest. An automatic refresh
-    /// needs one that lasts longer than the current install.
+    /// needs one that lasts longer than the current install. One that iOS would
+    /// refuse as an update of the installed copy is not used.
     func refreshCertificate(for record: InstallRecord, manual: Bool) -> SigningCertificate? {
         let current = record.expiresAt ?? .distantPast
+        let installed = applicationIdentifier(of: record)
         return certificates
             .filter { !$0.isExpired && $0.hasProvisioningProfile && $0.supports(record.deviceKind) }
             .filter { manual || $0.expirationDate > current.addingTimeInterval(3_600) }
+            .filter { certificate in
+                guard let installed, let new = applicationIdentifier(of: certificate) else { return true }
+                return installed == new
+            }
             .max { $0.expirationDate < $1.expirationDate }
     }
 

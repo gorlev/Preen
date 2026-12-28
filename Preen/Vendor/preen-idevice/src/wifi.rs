@@ -27,6 +27,8 @@ use idevice::{
 };
 use mdns_sd::{ScopedIp, ServiceDaemon, ServiceEvent};
 
+use crate::trace::{note, short};
+
 const WIFI_SYNC_SERVICE: &str = "_apple-mobdev2._tcp.local.";
 const BROWSE_WINDOW: Duration = Duration::from_secs(3);
 const SCAN_INTERVAL: Duration = Duration::from_secs(10);
@@ -112,7 +114,14 @@ fn is_udid(value: &str) -> bool {
 /// use, and need no Wi-Fi path while usbmuxd reaches them.
 pub(crate) fn note_usbmuxd_devices(udids: &[String]) {
     if let Ok(mut current) = via_usbmuxd().lock() {
-        *current = udids.iter().cloned().collect();
+        let listed: HashSet<String> = udids.iter().cloned().collect();
+        for udid in listed.difference(&current).filter(|u| is_udid(u)) {
+            note(format!("usbmuxd now lists {}", short(udid)));
+        }
+        for udid in current.difference(&listed).filter(|u| is_udid(u)) {
+            note(format!("usbmuxd no longer lists {}", short(udid)));
+        }
+        *current = listed;
     }
     let mut changed = false;
     if let Ok(mut set) = known().lock() {

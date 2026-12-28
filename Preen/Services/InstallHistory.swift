@@ -117,6 +117,18 @@ enum InstallHistory {
         }
     }
 
+    /// Records of apps that are no longer on the device, going by the `apps` it
+    /// listed at `date`. An empty list is not taken as proof, and installs
+    /// newer than the list are left alone.
+    static func missing(from apps: [DeviceApp], on udid: String, listedAt date: Date,
+                        in records: [InstallRecord]) -> [InstallRecord] {
+        guard !apps.isEmpty else { return [] }
+        let present = Set(apps.map(\.bundleIdentifier))
+        return records.filter {
+            $0.deviceUDID == udid && $0.installedAt < date && !present.contains($0.bundleIdentifier)
+        }
+    }
+
     /// The options the next install of an app starts with. A custom version
     /// number belongs to the version it was written for.
     static func options(from record: InstallRecord?, installing version: String?) -> SigningOptions {
@@ -127,7 +139,84 @@ enum InstallHistory {
     }
 }
 
+/// Replacing an installed copy while its data stays. iOS allows that only when
+/// both copies are signed with the same `application-identifier`: the team and
+/// the App ID of the profile. The certificate itself does not matter.
+///
+/// When the copy's App ID belongs to the team of the signed-in Apple ID, Preen
+/// can get a profile for that App ID and sign under it.
+struct InPlaceUpdate: Hashable, Sendable {
+    /// The bundle id of the copy on the device; it stays as it is.
+    var bundleIdentifier: String
+    /// The App ID without the team, for example "com.example.app". "*" when the
+    /// copy was signed with a wildcard profile: the signer writes the profile's
+    /// identifier into the app as it is, so the next copy has the same one.
+    var appID: String
+
+    init(bundleIdentifier: String, appID: String) {
+        self.bundleIdentifier = bundleIdentifier
+        self.appID = appID
+    }
+
+    /// Nil when the copy is signed by another team.
+    init?(replacing app: DeviceApp, team: String?) {
+        guard app.isSideloaded, let team, !team.isEmpty, let identifier = app.applicationIdentifier,
+              identifier.hasPrefix(team + ".") else { return nil }
+        let appID = String(identifier.dropFirst(team.count + 1))
+        guard !appID.isEmpty else { return nil }
+        self.init(bundleIdentifier: app.bundleIdentifier, appID: appID)
+    }
+
+    /// The one an Apple ID install used before.
+    init?(repeating record: InstallRecord) {
+        guard record.mode == .appleID, let appID = record.inPlaceAppID else { return nil }
+        self.init(bundleIdentifier: record.bundleIdentifier, appID: appID)
+    }
+
+    /// The bundle id Apple ID signing gives an app: the team id is added.
+    static func ownBundleIdentifier(for bundleIdentifier: String, team: String?) -> String {
+        guard let team, !team.isEmpty, !bundleIdentifier.hasSuffix(".\(team)") else { return bundleIdentifier }
+        return "\(bundleIdentifier).\(team)"
+    }
+
+    /// The copy among `apps` that Apple ID signing would otherwise put a second
+    /// app next to. `record` is the last install of the app on that device; a
+    /// bundle id the user chose (`isCustom`) is only looked for as it is.
+    static func find(_ bundleIdentifier: String, isCustom: Bool = false, record: InstallRecord?,
+                     in apps: [DeviceApp], team: String?) -> InPlaceUpdate? {
+        let own = ownBundleIdentifier(for: bundleIdentifier, team: team)
+        return [bundleIdentifier, isCustom ? nil : record?.bundleIdentifier].lazy
+            .compactMap { id in apps.first { $0.bundleIdentifier == id && id != own } }
+            .compactMap { InPlaceUpdate(replacing: $0, team: team) }
+            .first
+    }
+
+    /// Whether this copy is the one to update. Only in question when the app is
+    /// there a second time, as Apple ID signing installs it: then it is the one
+    /// installed last.
+    func isPreferred(for bundleIdentifier: String, record: InstallRecord?, in apps: [DeviceApp], team: String?) -> Bool {
+        let own = Self.ownBundleIdentifier(for: bundleIdentifier, team: team)
+        return !apps.contains { $0.bundleIdentifier == own } || record?.bundleIdentifier == self.bundleIdentifier
+    }
+}
+
 extension AppModel {
+    /// The `application-identifier` apps signed with this certificate get.
+    func applicationIdentifier(of certificate: SigningCertificate) -> String? {
+        guard let name = certificate.provisionFileName else { return nil }
+        if let known = profileIdentifiers[name] { return known }
+        let found = CertificateImporter.parseProvisionFile(at: certStore.fileURL(name))?.applicationIdentifier
+        profileIdentifiers[name] = found
+        return found
+    }
+
+    /// The `application-identifier` a recorded install has, from the record or
+    /// from the certificate it was signed with.
+    func applicationIdentifier(of record: InstallRecord) -> String? {
+        record.applicationIdentifier ?? (record.mode == .certificate
+            ? certificates.first { $0.id == record.certificateID }.flatMap(applicationIdentifier(of:)) : nil)
+    }
+
     /// The newest install of an app by Preen, on one device or on any. Finds
     /// copies under a custom bundle id through their Library entry.
     func lastInstall(of bundleIdentifier: String, on udid: String?) -> InstallRecord? {

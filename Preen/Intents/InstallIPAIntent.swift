@@ -146,7 +146,7 @@ struct InstallIPAIntent: AppIntent {
             }
         }
         guard mode == .certificate else {
-            return InstallRequest(mode: .appleID, destination: .device, device: device)
+            return InstallRequest(mode: .appleID, destination: .device, device: device, findsInstalledCopy: true)
         }
         let compatible = model.certificates.filter { $0.supports(device.kind) }
         guard let certificate = compatible.first(where: { $0.id == last?.certificateID && !$0.isExpired })

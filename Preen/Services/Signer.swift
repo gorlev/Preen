@@ -38,7 +38,7 @@ enum Signer {
             guard let p12Name = certificate.p12FileName else { throw SignerError.missingMaterial }
             bridgeOptions.p12Path = store.fileURL(p12Name).path
             bridgeOptions.provisionPath = certificate.provisionFileName.map { store.fileURL($0).path }
-            bridgeOptions.password = Keychain.password(for: certificate.id) ?? ""
+            bridgeOptions.password = try Keychain.password(for: certificate.id) ?? ""
         case .adhoc:
             bridgeOptions.adhoc = true
         case .files(let p12, let password, let profile):

@@ -26,7 +26,7 @@ enum AppleIDLoginState: Equatable, Sendable {
 
 struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
     enum Kind: String, Codable, Sendable {
-        case wrongPassword, wrongCode, anisette, locked, appIDLimit, certificateLimit, network, other
+        case wrongPassword, wrongCode, anisette, locked, appIDLimit, appIDMissing, certificateLimit, network, other
     }
 
     var kind: Kind
@@ -47,6 +47,8 @@ struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
             return String(localized: "Apple ID hesabınız güvenlik nedeniyle kilitlendi. Kilidi iforgot.apple.com adresinden açtıktan sonra yeniden deneyin.")
         case .appIDLimit:
             return String(localized: "Ücretsiz hesaplar 7 gün içinde en fazla 10 App ID oluşturabilir ve bu sınıra ulaşıldı. Birkaç gün sonra yeniden deneyin veya daha önce imzaladığınız bir uygulamayı yeniden imzalayın.")
+        case .appIDMissing:
+            return String(localized: "Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi.")
         case .certificateLimit:
             return String(localized: "Bu hesabın geliştirme sertifikası sınırı doldu. Kullanmadığınız bir sertifikayı iptal edip yeniden deneyin.")
         case .network:
@@ -227,7 +229,8 @@ enum AppleIDService {
     /// certificate and App ID (+ app group), downloads the profile, writes the
     /// .p12 and .mobileprovision into a fresh temp folder.
     static func provision(teamID: String, deviceUDID: String, deviceName: String, deviceKind: Device.Kind,
-                          bundleIdentifier: String, appName: String) throws -> AppleProvisioning {
+                          bundleIdentifier: String, existingAppID: String? = nil,
+                          appName: String) throws -> AppleProvisioning {
         let fileManager = FileManager.default
         let folder = fileManager.temporaryDirectory
             .appendingPathComponent("Preen-AppleID-\(UUID().uuidString)", isDirectory: true)
@@ -241,7 +244,8 @@ enum AppleIDService {
         let kind = deviceKind.rawValue
         do {
             let response = call {
-                preen_appleid_provision(teamID, deviceUDID, deviceName, kind, bundleIdentifier, appName, output)
+                preen_appleid_provision(teamID, deviceUDID, deviceName, kind, bundleIdentifier,
+                                        existingAppID ?? "", appName, output)
             }
             let dto: ProvisionDTO = try decode(response)
             return AppleProvisioning(p12URL: URL(fileURLWithPath: dto.p12Path),

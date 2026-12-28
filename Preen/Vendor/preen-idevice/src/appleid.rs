@@ -41,7 +41,10 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::oneshot;
 
-use crate::{ffi_guard, from_c, panic_message};
+use crate::{
+    ffi_guard, from_c, panic_message,
+    trace::{note, short},
+};
 
 /// Name shown next to the development certificate in Apple's portal.
 const MACHINE_NAME: &str = "Preen";
@@ -76,6 +79,7 @@ enum Kind {
     Anisette,
     Locked,
     AppIdLimit,
+    AppIdMissing,
     CertificateLimit,
     Network,
     Other,
@@ -89,6 +93,7 @@ impl Kind {
             Kind::Anisette => "anisette",
             Kind::Locked => "locked",
             Kind::AppIdLimit => "appIDLimit",
+            Kind::AppIdMissing => "appIDMissing",
             Kind::CertificateLimit => "certificateLimit",
             Kind::Network => "network",
             Kind::Other => "other",
@@ -452,10 +457,10 @@ impl SideloadingStorage for FileStorage {
         }
     }
 
-    fn delete(&self, key: &str) -> Result<(), Report> {
+    fn delete(&self, key: &str) -> Result<bool, Report> {
         match std::fs::remove_file(self.path(key)) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
             Err(error) => Err(report!(error)
                 .context("Failed to delete Apple ID storage file")
                 .into()),
@@ -588,6 +593,15 @@ fn is_valid_bundle_id(bundle_id: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
 }
 
+/// Like a bundle id, or a wildcard: "*" or "com.example.*".
+fn is_valid_app_id(app_id: &str) -> bool {
+    match app_id.strip_suffix('*') {
+        Some("") => true,
+        Some(prefix) => prefix.strip_suffix('.').is_some_and(is_valid_bundle_id),
+        None => is_valid_bundle_id(app_id),
+    }
+}
+
 /// Free accounts cannot register someone else's identifier, so the app is
 /// signed as `<original>.<TEAMID>` (left alone if it already ends that way).
 fn rewritten_bundle_id(bundle_id: &str, team_id: &str) -> String {
@@ -708,6 +722,15 @@ fn start_login(email: String, password: String) -> Result<(), Failure> {
     Ok(())
 }
 
+fn note_failure(step: &str, failure: &Failure) {
+    note(format!(
+        "{step}: FAILED ({}, code {:?}): {}",
+        failure.kind.as_str(),
+        failure.code,
+        failure.message
+    ));
+}
+
 /// Tries each anisette server in order. Only anisette failures move on to
 /// the next server; a wrong password or code never resends the credentials.
 async fn login_flow(
@@ -718,7 +741,13 @@ async fn login_flow(
 ) -> Result<Account, Failure> {
     let mut last_failure = None;
     for (index, server) in config.servers.iter().enumerate() {
-        match login_with_server(email, password, server, &config.storage, generation).await {
+        note(format!("sign-in: starting with {server}"));
+        let result = login_with_server(email, password, server, &config.storage, generation).await;
+        match &result {
+            Ok(account) => note(format!("sign-in: done, {} team(s)", account.teams.len())),
+            Err(failure) => note_failure("sign-in", failure),
+        }
+        match result {
             Ok(account) => return Ok(account),
             Err(failure) if failure.kind == Kind::Anisette && index + 1 < config.servers.len() => {
                 let mut session = login_session();
@@ -812,6 +841,7 @@ fn two_factor_callback(
 ) -> impl Fn(TwoFactorCallbackParams) -> TwoFactorFuture + Send + Sync {
     move |params: TwoFactorCallbackParams| -> TwoFactorFuture {
         Box::pin(async move {
+            note("sign-in: Apple asks for a verification code");
             let (sender, receiver) = oneshot::channel();
             {
                 let mut session = login_session();
@@ -1125,6 +1155,9 @@ struct ProvisionRequest {
     device_name: String,
     device_type: DeveloperDeviceType,
     bundle_id: String,
+    /// Sign under this App ID, which the team already has, and leave the
+    /// bundle id as it is. Without it the app gets an App ID of its own.
+    existing_app_id: Option<String>,
     app_name: String,
     output: PathBuf,
 }
@@ -1144,6 +1177,11 @@ struct Provisioned {
 /// writes the .p12 and .mobileprovision into `output_dir` (which must exist).
 /// Extensions are meant to be signed with the same profile ("reuse main"),
 /// so each app uses a single App ID.
+///
+/// With `existing_app_id` (may be NULL or empty) the profile is for that App
+/// ID and the bundle id stays as given. A copy signed under the same App ID is
+/// then replaced in place, with its data. The App ID itself is never created
+/// or changed here: changing it would invalidate the team's other profiles.
 #[no_mangle]
 pub extern "C" fn preen_appleid_provision(
     team_id: *const c_char,
@@ -1151,6 +1189,7 @@ pub extern "C" fn preen_appleid_provision(
     device_name: *const c_char,
     device_kind: *const c_char,
     bundle_id: *const c_char,
+    existing_app_id: *const c_char,
     app_name: *const c_char,
     output_dir: *const c_char,
 ) -> *mut c_char {
@@ -1159,6 +1198,8 @@ pub extern "C" fn preen_appleid_provision(
     let device_name = from_c(device_name);
     let device_kind = from_c(device_kind);
     let bundle_id = from_c(bundle_id).trim().to_string();
+    let existing_app_id =
+        Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
     let app_name = from_c(app_name);
     let output = PathBuf::from(from_c(output_dir));
     ffi_guard(move || {
@@ -1168,7 +1209,11 @@ pub extern "C" fn preen_appleid_provision(
             if udid.is_empty() || !udid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
                 return Err(Failure::other("invalid device identifier"));
             }
-            if !is_valid_bundle_id(&bundle_id) {
+            if !is_valid_bundle_id(&bundle_id)
+                || existing_app_id
+                    .as_deref()
+                    .is_some_and(|id| !is_valid_app_id(id))
+            {
                 return Err(Failure::other("invalid bundle identifier"));
             }
             if !output.is_dir() {
@@ -1188,6 +1233,7 @@ pub extern "C" fn preen_appleid_provision(
                     DeveloperDeviceType::Ios
                 },
                 bundle_id: bundle_id.clone(),
+                existing_app_id: existing_app_id.clone(),
                 app_name: if app_name.trim().is_empty() {
                     bundle_id.clone()
                 } else {
@@ -1214,7 +1260,10 @@ pub extern "C" fn preen_appleid_provision(
                 "certificateSerial": done.certificate_serial,
             })
             .to_string(),
-            Err(failure) => failure.to_error_json(),
+            Err(failure) => {
+                note_failure("provisioning", &failure);
+                failure.to_error_json()
+            }
         }
     })
 }
@@ -1227,6 +1276,10 @@ async fn provision(
 ) -> Result<Provisioned, Report> {
     let team = &request.team;
     let device_type = &request.device_type;
+    note(format!(
+        "provisioning: registering {}",
+        short(&request.udid)
+    ));
     developer
         .ensure_device_registered(
             team,
@@ -1237,6 +1290,7 @@ async fn provision(
         .await?;
 
     let key_storage = FileStorage::new(storage, "certificate-");
+    note("provisioning: certificate");
     // A full certificate list is an error the UI resolves by letting the
     // user revoke one; nothing is revoked automatically.
     let identity = CertificateIdentity::retrieve(
@@ -1249,23 +1303,15 @@ async fn provision(
     )
     .await?;
 
-    let identifier = rewritten_bundle_id(&request.bundle_id, &team.team_id);
-    let mut app_id = ensure_app_id(
-        &mut developer,
-        team,
-        &request.app_name,
-        &identifier,
-        device_type,
-    )
-    .await?;
-    ensure_app_group_feature(&mut developer, team, &mut app_id, device_type).await?;
-    let app_group_id = format!("group.{identifier}");
-    let group = developer
-        .ensure_app_group(team, &request.app_name, &app_group_id, device_type.clone())
-        .await?;
-    developer
-        .assign_app_group(team, &group, &app_id, device_type.clone())
-        .await?;
+    let (app_id, identifier, app_group_id) = match &request.existing_app_id {
+        Some(existing) => {
+            note("provisioning: the App ID of the installed copy");
+            let app_id = find_app_id(&mut developer, team, existing, device_type).await?;
+            (app_id, request.bundle_id.clone(), String::new())
+        }
+        None => own_app_id(&mut developer, request).await?,
+    };
+    note("provisioning: profile");
     let profile = developer
         .download_team_provisioning_profile(team, &app_id, device_type.clone())
         .await?;
@@ -1281,6 +1327,7 @@ async fn provision(
         .context("Failed to write the provisioning profile")?;
 
     let expires: SystemTime = profile.date_expire.into();
+    note("provisioning: done");
     Ok(Provisioned {
         p12_path,
         p12_password: password,
@@ -1294,6 +1341,51 @@ async fn provision(
         team_id: team.team_id.clone(),
         certificate_serial: identity.get_serial_number(),
     })
+}
+
+/// The App ID an app gets for itself, with its app group: returns it with the
+/// bundle id to sign and the group's identifier.
+async fn own_app_id(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+) -> Result<(AppId, String, String), Report> {
+    let team = &request.team;
+    let device_type = &request.device_type;
+    let identifier = rewritten_bundle_id(&request.bundle_id, &team.team_id);
+    note("provisioning: App ID and app group");
+    let mut app_id =
+        ensure_app_id(developer, team, &request.app_name, &identifier, device_type).await?;
+    ensure_app_group_feature(developer, team, &mut app_id, device_type).await?;
+    let app_group_id = format!("group.{identifier}");
+    let group = developer
+        .ensure_app_group(team, &request.app_name, &app_group_id, device_type.clone())
+        .await?;
+    developer
+        .assign_app_group(team, &group, &app_id, device_type.clone())
+        .await?;
+    Ok((app_id, identifier, app_group_id))
+}
+
+/// An App ID the team already has. It is only looked up, never created.
+async fn find_app_id(
+    developer: &mut DeveloperSession,
+    team: &DeveloperTeam,
+    identifier: &str,
+    device_type: &DeveloperDeviceType,
+) -> Result<AppId, Report> {
+    developer
+        .list_app_ids(team, device_type.clone())
+        .await?
+        .app_ids
+        .into_iter()
+        .find(|app_id| app_id.identifier == identifier)
+        .ok_or_else(|| {
+            local(Failure::new(
+                Kind::AppIdMissing,
+                None,
+                format!("the App ID {identifier} is not registered with this team"),
+            ))
+        })
 }
 
 async fn ensure_app_id(
@@ -1487,7 +1579,9 @@ mod tests {
     use super::*;
 
     fn membership(name: &str) -> MembershipRecord {
-        MembershipRecord { name: Some(name.to_string()) }
+        MembershipRecord {
+            name: Some(name.to_string()),
+        }
     }
 
     #[test]
@@ -1497,7 +1591,10 @@ mod tests {
         let paid = [membership("Apple Developer Program")];
         assert!(!is_free_team(Some("Individual"), &paid));
         // A paid account that also lists the free program is still paid.
-        let both = [membership("Apple Developer Program"), membership("Xcode Free Provisioning Program")];
+        let both = [
+            membership("Apple Developer Program"),
+            membership("Xcode Free Provisioning Program"),
+        ];
         assert!(!is_free_team(Some("Individual"), &both));
         assert!(!is_free_team(Some("Company/Organization"), &free));
         assert!(is_free_team(Some("Individual"), &[]));
@@ -1531,6 +1628,13 @@ mod tests {
         assert!(!is_valid_bundle_id("com..example"));
         assert!(!is_valid_bundle_id("com.example/../x"));
         assert!(!is_valid_bundle_id(""));
+        assert!(!is_valid_bundle_id("*"));
+        for app_id in ["*", "com.example.*", "com.example.app"] {
+            assert!(is_valid_app_id(app_id), "{app_id}");
+        }
+        for app_id in ["", "**", ".*", "com.example*", "com.*.app", "com..*"] {
+            assert!(!is_valid_app_id(app_id), "{app_id}");
+        }
     }
 
     #[test]

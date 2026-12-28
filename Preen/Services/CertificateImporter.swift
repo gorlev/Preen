@@ -40,6 +40,8 @@ struct ProvisionInfo {
     var provisionsAllDevices: Bool = false
     /// DER bytes of every certificate the profile authorizes.
     var developerCertificates: [Data] = []
+    /// The `application-identifier` apps signed with this profile get.
+    var applicationIdentifier: String?
 
     var hasProvisionedDevices: Bool { !provisionedDevices.isEmpty }
 
@@ -138,7 +140,8 @@ enum CertificateImporter {
             provisionedDevices: devices,
             platforms: dict["Platform"] as? [String] ?? [],
             provisionsAllDevices: dict["ProvisionsAllDevices"] as? Bool ?? false,
-            developerCertificates: dict["DeveloperCertificates"] as? [Data] ?? []
+            developerCertificates: dict["DeveloperCertificates"] as? [Data] ?? [],
+            applicationIdentifier: entitlements?["application-identifier"] as? String
         )
     }
 

@@ -71,11 +71,22 @@ struct InstallSheet: View {
     @State private var selectedVersionID: UUID?
     @State private var selectedCertID: UUID?
     @State private var selectedDeviceID: UUID?
+    /// The device the user picked here, by UDID. It is selected again when it
+    /// was out of reach for a moment.
+    @State private var pickedDeviceUDID: String?
+    /// The first look-ups after the sheet opens; a device on Wi-Fi takes a
+    /// few seconds to answer.
+    @State private var isSearchingDevices = !SnapshotMode.isActive
     @State private var mode: SigningMode = .certificate
     @State private var destination: SigningDestination = .device
     @State private var removeExisting = false
     @State private var keepsData = true
     @State private var openWithJIT = false
+    /// Sign with the Apple ID under the App ID of the installed copy, so it is
+    /// updated and keeps its data. Nil, unless the user decides, means yes.
+    @State private var updatesInPlace: Bool?
+    /// The apps on the device are being read, to see which copy is there.
+    @State private var isCheckingDevice = !SnapshotMode.isActive
     @State private var options = SigningOptions()
     /// The options taken from the last install, while the user has not
     /// changed them.
@@ -84,6 +95,7 @@ struct InstallSheet: View {
     @State private var addedTweaks: [URL] = []
     /// Further devices to install on, by UDID.
     @State private var extraDevices: Set<String> = []
+    @State private var showsOptions = false
     @State private var showAdvanced = false
     @State private var showAppleSignIn = false
     @State private var didChooseDefaultMode = false
@@ -174,8 +186,16 @@ struct InstallSheet: View {
         guard mode == .certificate else { return nil }
         let certs = compatibleCertificates
         return certs.first { $0.id == selectedCertID }
+            ?? certs.first { !$0.isExpired && fitsInstalledCopy($0) }
             ?? certs.first { $0.id == model.defaultCertificate?.id }
             ?? certs.first
+    }
+
+    /// Whether an app signed with this certificate updates the installed copy.
+    private func fitsInstalledCopy(_ certificate: SigningCertificate) -> Bool {
+        guard let installed = installedApps?.first(where: { $0.bundleIdentifier == baseBundleIdentifier })?
+            .applicationIdentifier else { return false }
+        return model.applicationIdentifier(of: certificate) == installed
     }
 
     private var canStart: Bool {
@@ -184,15 +204,15 @@ struct InstallSheet: View {
         if mode == .certificate && selectedCert == nil { return false }
         if mode == .appleID && !model.isSignedInWithAppleID { return false }
         if destination == .device && (selectedDevice == nil || systemProblem(on: selectedDevice) != nil) { return false }
+        if isRefusedByDevice || waitsForDevice { return false }
         return true
     }
 
     private var startTitle: LocalizedStringKey {
-        switch (mode, destination) {
-        case (.keepSignature, _): return "Kur"
-        case (_, .file): return "İmzala ve Kaydet…"
-        case (_, .device): return "İmzala ve Kur"
-        }
+        if destination == .file { return "İmzala ve Kaydet…" }
+        if mode == .keepSignature || removeExisting { return "Kur" }
+        if updatesInstalledCopy { return "Güncelle" }
+        return otherCopy == nil ? "Kur" : "Ayrı Kur"
     }
 
     /// The newest install of this app on `device` by Preen, whatever it was
@@ -208,20 +228,116 @@ struct InstallSheet: View {
     /// installed copy and adding a second one.
     private var plannedBundleIdentifier: String {
         if mode == .keepSignature { return target.bundleIdentifier }
-        let base = options.bundleIdentifier.isEmpty ? target.bundleIdentifier : options.bundleIdentifier
-        if mode == .appleID, let team = model.appleTeam?.id, !base.hasSuffix(".\(team)") {
-            return "\(base).\(team)"
-        }
-        return base
+        if let inPlace { return inPlace.bundleIdentifier }
+        return mode == .appleID ? appleBundleIdentifier : baseBundleIdentifier
     }
 
-    /// Whether this install signs with another identity than `record` did.
-    /// The bundle id can match while the profile's application-identifier
-    /// differs, and iOS then refuses the upgrade.
-    private func signsDifferently(from record: InstallRecord) -> Bool {
+    private var baseBundleIdentifier: String {
+        options.bundleIdentifier.isEmpty ? target.bundleIdentifier : options.bundleIdentifier
+    }
+
+    /// The bundle id Apple ID signing gives the app: the team id is added.
+    private var appleBundleIdentifier: String {
+        InPlaceUpdate.ownBundleIdentifier(for: baseBundleIdentifier, team: model.appleSigningTeamID)
+    }
+
+    /// The apps on the chosen device, once it has listed them.
+    private var installedApps: [DeviceApp]? {
+        guard destination == .device, let device = selectedDevice, let list = model.appList(for: device),
+              list.loadedAt != nil else { return nil }
+        return list.apps
+    }
+
+    /// The copy this install would replace, as the device reports it.
+    private var replacedApp: DeviceApp? {
+        installedApps?.first { $0.bundleIdentifier == plannedBundleIdentifier }
+    }
+
+    /// How a copy that has another bundle id than Apple ID signing would give
+    /// it can be updated with the signed-in Apple ID, if it can.
+    private var possibleInPlace: InPlaceUpdate? {
+        guard destination == .device, model.isSignedInWithAppleID, let device = selectedDevice else { return nil }
+        let record = existingInstall(on: device)
+        guard let apps = installedApps else { return record.flatMap(InPlaceUpdate.init(repeating:)) }
+        return InPlaceUpdate.find(baseBundleIdentifier, isCustom: !options.bundleIdentifier.isEmpty,
+                                  record: record, in: apps, team: model.appleSigningTeamID)
+    }
+
+    /// The app is on the device twice: as it was, and as Apple ID signing
+    /// installs it. Either one can be updated.
+    private var hasTwoCopies: Bool {
+        possibleInPlace != nil && (installedApps ?? []).contains { $0.bundleIdentifier == appleBundleIdentifier }
+    }
+
+    /// Updating the copy that is there is what an install does unless the user
+    /// asks for a separate app.
+    private var prefersInPlace: Bool {
+        updatesInPlace ?? possibleInPlace?.isPreferred(
+            for: baseBundleIdentifier, record: existingInstall(on: selectedDevice),
+            in: installedApps ?? [], team: model.appleSigningTeamID) ?? true
+    }
+
+    private var inPlace: InPlaceUpdate? {
+        mode == .appleID && prefersInPlace ? possibleInPlace : nil
+    }
+
+    /// The `application-identifier` this install gets, when it is known.
+    private var plannedIdentifier: String? {
+        guard options.entitlementsURL == nil else { return nil }
+        switch mode {
+        case .appleID:
+            return model.appleSigningTeamID.map { "\($0).\(inPlace?.appID ?? plannedBundleIdentifier)" }
+        case .certificate: return selectedCert.flatMap(model.applicationIdentifier(of:))
+        case .adhoc, .keepSignature: return nil
+        }
+    }
+
+    /// Whether iOS will refuse this install as an update of the copy that is
+    /// there. It compares the application-identifier; two certificates of a
+    /// team can share one. Without it, another method or certificate counts
+    /// as different.
+    private func signsDifferently(from record: InstallRecord?) -> Bool {
         guard mode != .keepSignature else { return false }
+        let installed = replacedApp?.applicationIdentifier ?? record.flatMap(model.applicationIdentifier(of:))
+        if let installed, let plannedIdentifier { return installed != plannedIdentifier }
+        guard let record else { return false }
         if record.mode != mode { return true }
         return mode == .certificate && record.certificateID != selectedCert?.id
+    }
+
+    /// The copy on the device has the identity this install gets, so it is
+    /// updated and there is no reason to remove it.
+    private var updatesInstalledCopy: Bool {
+        guard let installed = replacedApp?.applicationIdentifier else { return false }
+        return installed == plannedIdentifier
+    }
+
+    /// Removing the installed copy only makes sense when there is one that this
+    /// install cannot update, or when that is not known.
+    private var offersRemoval: Bool {
+        if removeExisting { return true }
+        if isCheckingDevice || updatesInstalledCopy { return false }
+        return installedApps == nil || replacedApp != nil
+    }
+
+    /// Whether iOS may refuse this install on one of the further devices.
+    private func mayRefuse(_ record: InstallRecord) -> Bool {
+        let installed = model.applicationIdentifier(of: record)
+        if mode == .appleID {
+            // Any copy of the team is updated under its own App ID.
+            guard let installed, let team = model.appleSigningTeamID else { return record.mode != .appleID }
+            return !installed.hasPrefix(team + ".")
+        }
+        if let installed, let plannedIdentifier { return installed != plannedIdentifier }
+        return record.mode != mode || (mode == .certificate && record.certificateID != selectedCert?.id)
+    }
+
+    /// The device has a copy that iOS will not let this install replace, so
+    /// there is no point in uploading it.
+    private var isRefusedByDevice: Bool {
+        guard !removeExisting, let installed = replacedApp?.applicationIdentifier,
+              let plannedIdentifier else { return false }
+        return installed != plannedIdentifier
     }
 
     /// Whether the method of `record` can still be chosen (its certificate
@@ -235,6 +351,7 @@ struct InstallSheet: View {
     /// on this device before, so installing again replaces that copy.
     private func useMethod(of record: InstallRecord) {
         mode = record.mode
+        updatesInPlace = nil
         if record.mode == .certificate, let id = record.certificateID,
            model.certificates.contains(where: { $0.id == id }) {
             selectedCertID = id
@@ -272,12 +389,38 @@ struct InstallSheet: View {
         return String(localized: "Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için.")
     }
 
-    /// Restores the last-used device when it can run this app.
+    /// Selects the device picked in this sheet, or else the last-used one, as
+    /// soon as it is connected and can run this app.
     private func restoreSelection() {
-        if selectedDeviceID == nil || !compatibleDevices.contains(where: { $0.id == selectedDeviceID }) {
-            selectedDeviceID = compatibleDevices.first(where: { $0.udid == lastDeviceUDID })?.id
-                ?? compatibleDevices.first?.id
+        let preferred = pickedDeviceUDID ?? lastDeviceUDID
+        if let device = compatibleDevices.first(where: { $0.udid == preferred }) {
+            selectedDeviceID = device.id
+        } else if !compatibleDevices.contains(where: { $0.id == selectedDeviceID }) {
+            selectedDeviceID = compatibleDevices.first?.id
         }
+    }
+
+    /// Reads the apps on the chosen device again. A device on Wi-Fi may miss
+    /// the first request, so it is asked a few times.
+    private func checkInstalledApps() async {
+        guard !SnapshotMode.isActive, let device = selectedDevice else { return }
+        isCheckingDevice = true
+        for attempt in 1...4 where !Task.isCancelled {
+            await model.loadInstalledApps(for: device)
+            // Another page may be reading the list at this moment.
+            while model.appList(for: device)?.isLoading == true, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            if model.appList(for: device)?.error == nil { break }
+            if attempt < 4 { try? await Task.sleep(for: .seconds(3)) }
+        }
+        if !Task.isCancelled { isCheckingDevice = false }
+    }
+
+    /// Preen installed this app on the device before, and how to sign it now
+    /// depends on what is there.
+    private var waitsForDevice: Bool {
+        destination == .device && mode != .keepSignature && isCheckingDevice && existingInstall(on: selectedDevice) != nil
     }
 
     private func detectPlatform() async {
@@ -305,8 +448,8 @@ struct InstallSheet: View {
             Form {
                 Section { header }
 
-                if target.versions != nil {
-                    Section {
+                Section {
+                    if target.versions != nil {
                         Picker("Sürüm", selection: Binding(
                             get: { selectedVersion?.id },
                             set: { selectedVersionID = $0 })) {
@@ -314,83 +457,14 @@ struct InstallSheet: View {
                                 Text(verbatim: versionTitle(v)).tag(Optional(v.id))
                             }
                         }
-                        if let minOS = selectedVersion?.minOSVersion {
-                            LabeledContent("En düşük sistem", value: minOS)
-                        }
                     }
+                    if destination == .device { deviceRow }
+                } footer: {
+                    outcomeLabel
                 }
 
-                signingSection
-                targetSection
-                otherDevicesSection
-
-                if destination == .device, let record = existingInstall(on: selectedDevice),
-                   record.bundleIdentifier != plannedBundleIdentifier {
-                    Section {
-                        Label {
-                            Text("\(target.name) bu cihazda başka bir imzayla kurulu (\(record.bundleIdentifier)). Bu seçenekle ikinci bir kopya olarak kurulur.")
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "square.on.square").foregroundStyle(.orange)
-                        }
-                        if record.mode != .keepSignature {
-                            LabeledContent("Mevcut kopyayı güncellemek için") {
-                                Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
-                            }
-                        }
-                    }
-                }
-
-                if destination == .device, let record = existingInstall(on: selectedDevice),
-                   record.bundleIdentifier == plannedBundleIdentifier, signsDifferently(from: record),
-                   !removeExisting {
-                    Section {
-                        Label {
-                            Text("\(target.name) bu cihazda başka bir sertifikayla kurulu (\(record.certificateName ?? (record.mode == .appleID ? "Apple ID" : record.bundleIdentifier))). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez.")
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        }
-                        if record.mode != .keepSignature, canUseMethod(of: record) {
-                            LabeledContent("Mevcut kopyayı güncellemek için") {
-                                Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
-                            }
-                        }
-                        LabeledContent("Ya da yeniden kurarak") {
-                            Button("Önce Mevcut Sürümü Kaldır") { removeExisting = true }
-                        }
-                    }
-                }
-
-                if destination == .device && mode != .keepSignature {
-                    Section {
-                        Toggle(isOn: $removeExisting) {
-                            Text("Önce cihazdaki mevcut sürümü kaldır")
-                            Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
-                            if let device = selectedDevice, !chosenExtraDevices.isEmpty {
-                                Text("Yalnızca \(device.name) için geçerlidir.")
-                            }
-                        }
-                        if removeExisting {
-                            // iOS lets data be written back only to an app
-                            // signed for development, as with JIT.
-                            Toggle(isOn: Binding(
-                                get: { keepsData && signatureAllowsJIT }, set: { keepsData = $0 })) {
-                                Text("Uygulama verilerini koru")
-                                Text(!signatureAllowsJIT
-                                     ? "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir."
-                                     : "Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz.")
-                            }
-                            .disabled(!signatureAllowsJIT)
-                        }
-                        Toggle(isOn: Binding(
-                            get: { openWithJIT && signatureAllowsJIT }, set: { openWithJIT = $0 })) {
-                            Text("Kurduktan sonra JIT ile aç")
-                            Text(jitNote)
-                        }
-                        .disabled(!signatureAllowsJIT)
-                    }
-                }
+                missingSignerSection
+                installedCopySection
 
                 if !options.injections.isEmpty {
                     Section {
@@ -404,29 +478,31 @@ struct InstallSheet: View {
                     }
                 }
 
-                if mode != .keepSignature {
-                    Section {
-                        LabeledContent("Gelişmiş Seçenekler") {
-                            HStack {
-                                if options.changeCount > 0 {
-                                    Text("\(options.changeCount) değişiklik").foregroundStyle(.secondary)
-                                }
-                                Button("Düzenle…") { showAdvanced = true }
-                            }
-                        }
-                    } footer: {
-                        if options.changeCount > 0 && options == savedOptions {
-                            Label("Son kurulumdaki seçenekler kullanılıyor.", systemImage: "clock.arrow.circlepath")
-                                .foregroundStyle(.secondary)
-                        }
+                Section {
+                    optionsHeader
+                    if showsOptions {
+                        signingRows
+                        targetRows
+                        if destination == .device && mode != .keepSignature { installRows }
+                        if mode != .keepSignature { advancedRow }
                     }
                 }
             }
             .formStyle(.grouped)
-            // Grows with its content up to a height that fits a small window,
-            // then scrolls.
-            .frame(minHeight: 380, idealHeight: 600, maxHeight: 600)
+            // As tall as what it shows, up to a height that fits a small window;
+            // then it scrolls.
+            .frame(minHeight: min(formHeight, 380), idealHeight: formHeight, maxHeight: formHeight)
             .task(id: selectedVersion?.id) { await detectPlatform() }
+            // Devices are otherwise only looked for on the Devices page.
+            .task { await model.watchDevices() }
+            // What is on the device decides whether this install can update it.
+            .task(id: selectedDevice?.udid) {
+                await checkInstalledApps()
+            }
+            .task {
+                try? await Task.sleep(for: .seconds(12))
+                isSearchingDevices = false
+            }
             .onAppear { if SnapshotMode.page == "installAdvanced" { showAdvanced = true } }
             .onChange(of: model.devices) { restoreSelection() }
             .onChange(of: selectedDevice?.udid) { applySavedOptions() }
@@ -467,7 +543,7 @@ struct InstallSheet: View {
             }
             .padding(20)
         }
-        .frame(width: 540)
+        .frame(width: 480)
         .noInitialFocus()
         .sheet(isPresented: $showAppleSignIn) { AppleSignInSheet() }
         .sheet(isPresented: $showAdvanced) {
@@ -484,27 +560,61 @@ struct InstallSheet: View {
 
     // MARK: Sections
 
-    @ViewBuilder private var signingSection: some View {
-        Section {
-            Picker("İmza", selection: $mode) {
-                Text("Apple ID ile imzala").tag(SigningMode.appleID)
-                Text("Sertifikayla imzala").tag(SigningMode.certificate)
-                Text("Ad-hoc imzala").tag(SigningMode.adhoc)
-                Text("Mevcut imzayı koru").tag(SigningMode.keepSignature)
-            }
+    private var formHeight: CGFloat {
+        if showsOptions { return 600 }
+        var height: CGFloat = target.versions == nil ? 245 : 285
+        if needsSigner { height += 80 }
+        switch installedCopyIssue {
+        case .refused: height += 190
+        case .second: height += 80
+        case nil: break
+        }
+        if !options.injections.isEmpty { height += 60 }
+        return height
+    }
 
-            if mode == .appleID {
-                if let email = model.appleEmail {
-                    LabeledContent("Apple ID", value: email)
-                } else {
+    /// Opens and closes everything that usually stays as it is, and names the
+    /// choices that matter while it is closed.
+    private var optionsHeader: some View {
+        DisclosureRow(title: "Seçenekler", summary: optionsSummary, isOpen: $showsOptions)
+    }
+
+    private var optionsSummary: String {
+        var parts: [String]
+        switch mode {
+        case .appleID: parts = [String(localized: "Apple ID ile imzalanır")]
+        case .certificate: parts = [selectedCert?.name ?? String(localized: "Sertifika yok")]
+        case .adhoc: parts = [String(localized: "Ad-hoc imzalanır")]
+        case .keepSignature: parts = [String(localized: "Mevcut imza korunur")]
+        }
+        if destination == .device {
+            if openWithJIT && signatureAllowsJIT { parts.append("JIT") }
+            parts += chosenExtraDevices.map { "+ \($0.name)" }
+        }
+        if mode != .keepSignature, options.changeCount > 0 {
+            parts.append(String(localized: "\(options.changeCount) değişiklik"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The chosen method cannot sign yet: nobody is signed in, or there is no
+    /// certificate for this device.
+    private var needsSigner: Bool {
+        switch mode {
+        case .appleID: return !model.isSignedInWithAppleID
+        case .certificate: return compatibleCertificates.isEmpty
+        case .adhoc, .keepSignature: return false
+        }
+    }
+
+    @ViewBuilder private var missingSignerSection: some View {
+        if needsSigner {
+            Section {
+                if mode == .appleID {
                     LabeledContent("Apple ID") {
                         Button("Giriş Yap…") { showAppleSignIn = true }
                     }
-                }
-            }
-
-            if mode == .certificate {
-                if model.certificates.isEmpty || compatibleCertificates.isEmpty {
+                } else {
                     LabeledContent("Sertifika") {
                         HStack {
                             if !model.certificates.isEmpty {
@@ -513,78 +623,157 @@ struct InstallSheet: View {
                             Button("Sertifika İçe Aktar…") { router.present(.importCertificate) }
                         }
                     }
-                } else {
-                    Picker("Sertifika", selection: Binding(
-                        get: { selectedCert?.id },
-                        set: { selectedCertID = $0 })) {
-                        ForEach(compatibleCertificates) { cert in
-                            Text(cert.name).tag(Optional(cert.id))
-                        }
-                    }
                 }
-            }
-        } header: {
-            Text("İmzalama")
-        } footer: {
-            if let note = signingNote {
-                Label(note.text, systemImage: note.symbol)
-                    .foregroundStyle(note.color)
+            } footer: {
+                if mode == .appleID, let note = signingNote {
+                    Label(note.text, systemImage: note.symbol).foregroundStyle(note.color)
+                }
             }
         }
     }
 
-    @ViewBuilder private var targetSection: some View {
-        Section {
-            Picker("Hedef", selection: $destination) {
-                Text("Cihaza kur").tag(SigningDestination.device)
-                Text("IPA olarak kaydet").tag(SigningDestination.file)
-            }
-            .pickerStyle(.segmented)
-            .disabled(mode == .keepSignature || mode == .appleID)
-
-            LabeledContent("Platform") {
-                if isDetectingPlatform {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Belirleniyor…").foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                } else if let appPlatform {
-                    Text(verbatim: appPlatform.label)
-                } else {
-                    Text("Bilinmiyor").foregroundStyle(.secondary)
+    @ViewBuilder private var signingRows: some View {
+        Picker("İmza", selection: $mode) {
+            Text("Apple ID ile imzala").tag(SigningMode.appleID)
+            Text("Sertifikayla imzala").tag(SigningMode.certificate)
+            Text("Ad-hoc imzala").tag(SigningMode.adhoc)
+            Text("Mevcut imzayı koru").tag(SigningMode.keepSignature)
+        }
+        if mode == .appleID, let email = model.appleEmail {
+            LabeledContent("Apple ID", value: email)
+        }
+        if mode == .certificate, !compatibleCertificates.isEmpty {
+            Picker("Sertifika", selection: Binding(
+                get: { selectedCert?.id },
+                set: { selectedCertID = $0 })) {
+                ForEach(compatibleCertificates) { cert in
+                    Text(cert.name).tag(Optional(cert.id))
                 }
-            }
-
-            if destination == .device {
-                if connectedDevices.isEmpty {
-                    LabeledContent("Cihaz") {
-                        Text("Bağlı cihaz yok").foregroundStyle(.secondary)
-                    }
-                } else if compatibleDevices.isEmpty {
-                    LabeledContent("Cihaz") {
-                        Text(appPlatform == .tvos ? "Bağlı Apple TV yok" : "Bağlı iPhone veya iPad yok")
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Picker("Cihaz", selection: Binding(
-                        get: { selectedDevice?.id },
-                        set: { selectedDeviceID = $0 })) {
-                        ForEach(compatibleDevices) { device in
-                            Text(verbatim: device.osVersion.isEmpty
-                                 ? device.name
-                                 : "\(device.name) · \(device.kind.osName) \(device.osVersion)")
-                                .tag(Optional(device.id))
-                        }
-                    }
-                }
-            }
-        } footer: {
-            if let note = targetNote {
-                Label(note.text, systemImage: note.symbol)
-                    .foregroundStyle(note.color)
             }
         }
+        if !needsSigner, let note = signingNote, !note.isProblem {
+            Label(note.text, systemImage: note.symbol)
+                .font(.subheadline)
+                .foregroundStyle(note.color)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var targetRows: some View {
+        Picker("Hedef", selection: $destination) {
+            Text("Cihaza kur").tag(SigningDestination.device)
+            Text("IPA olarak kaydet").tag(SigningDestination.file)
+        }
+        .pickerStyle(.segmented)
+        .disabled(mode == .keepSignature || mode == .appleID)
+
+        ForEach(otherDevices) { device in
+            let problem = systemProblem(on: device)
+            Toggle(isOn: Binding(
+                get: { problem == nil && extraDevices.contains(device.udid) },
+                set: { if $0 { extraDevices.insert(device.udid) } else { extraDevices.remove(device.udid) } })) {
+                Text("Ayrıca kur: \(deviceTitle(device))")
+                if let problem {
+                    Text(problem)
+                } else if let record = existingInstall(on: device), mode != .keepSignature, mayRefuse(record) {
+                    Text("Burada başka bir imzayla kurulu; üzerine kurulamayabilir.")
+                }
+            }
+            .disabled(problem != nil)
+        }
+    }
+
+    @ViewBuilder private var installRows: some View {
+        if hasTwoCopies, mode == .appleID, let update = possibleInPlace {
+            Picker("Güncellenecek kopya", selection: Binding(
+                get: { prefersInPlace }, set: { updatesInPlace = $0 })) {
+                Text(verbatim: update.bundleIdentifier).tag(true)
+                Text(verbatim: appleBundleIdentifier).tag(false)
+            }
+        }
+        if offersRemoval {
+            Toggle(isOn: $removeExisting) {
+                Text("Önce cihazdaki mevcut sürümü kaldır")
+                Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
+                firstDeviceOnlyNote
+            }
+        }
+        if removeExisting {
+            // iOS lets data be written back only to an app signed for
+            // development, as with JIT.
+            Toggle(isOn: Binding(
+                get: { keepsData && signatureAllowsJIT }, set: { keepsData = $0 })) {
+                Text("Uygulama verilerini koru")
+                Text(!signatureAllowsJIT
+                     ? "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir."
+                     : "Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz.")
+            }
+            .disabled(!signatureAllowsJIT)
+        }
+        Toggle(isOn: Binding(
+            get: { openWithJIT && signatureAllowsJIT }, set: { openWithJIT = $0 })) {
+            Text("Kurduktan sonra JIT ile aç")
+            Text(jitNote)
+        }
+        .disabled(!signatureAllowsJIT)
+        if mode == .appleID, !removeExisting, !hasTwoCopies, let update = possibleInPlace {
+            Toggle(isOn: Binding(get: { !prefersInPlace }, set: { updatesInPlace = !$0 })) {
+                Text("Ayrı uygulama olarak kur")
+                Text("Cihazdaki \(update.bundleIdentifier) ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur.")
+                firstDeviceOnlyNote
+            }
+        }
+    }
+
+    @ViewBuilder private var firstDeviceOnlyNote: some View {
+        if let device = selectedDevice, !chosenExtraDevices.isEmpty {
+            Text("Yalnızca \(device.name) için geçerlidir.")
+        }
+    }
+
+    @ViewBuilder private var advancedRow: some View {
+        LabeledContent {
+            HStack {
+                if options.changeCount > 0 {
+                    Text("\(options.changeCount) değişiklik").foregroundStyle(.secondary)
+                }
+                Button("Düzenle…") { showAdvanced = true }
+            }
+        } label: {
+            Text("Gelişmiş Seçenekler")
+            if options.changeCount > 0 && options == savedOptions {
+                Text("Son kurulumdaki seçenekler kullanılıyor.")
+            }
+        }
+    }
+
+    @ViewBuilder private var deviceRow: some View {
+        if connectedDevices.isEmpty {
+            LabeledContent("Cihaz") {
+                Text(isSearchingDevices ? "Cihazlar aranıyor…" : "Bağlı cihaz yok")
+                    .foregroundStyle(.secondary)
+            }
+        } else if compatibleDevices.isEmpty {
+            LabeledContent("Cihaz") {
+                Text(appPlatform == .tvos ? "Bağlı Apple TV yok" : "Bağlı iPhone veya iPad yok")
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Picker("Cihaz", selection: Binding(
+                get: { selectedDevice?.id },
+                set: { id in
+                    selectedDeviceID = id
+                    pickedDeviceUDID = compatibleDevices.first { $0.id == id }?.udid
+                })) {
+                ForEach(compatibleDevices) { device in
+                    Text(verbatim: deviceTitle(device)).tag(Optional(device.id))
+                }
+            }
+        }
+    }
+
+    private func deviceTitle(_ device: Device) -> String {
+        device.osVersion.isEmpty ? device.name : "\(device.name) · \(device.kind.osName) \(device.osVersion)"
     }
 
     private func versionTitle(_ version: AppVersion) -> String {
@@ -594,77 +783,129 @@ struct InstallSheet: View {
         return "\(title) · \(device.kind.osName) \(minimum)+"
     }
 
-    /// The other connected devices the app fits, each with its own job.
-    @ViewBuilder private var otherDevicesSection: some View {
-        if selectedDevice != nil && !otherDevices.isEmpty {
-            Section("Bu cihazlara da kur") {
-                ForEach(otherDevices) { device in
-                    let problem = systemProblem(on: device)
-                    Toggle(isOn: Binding(
-                        get: { problem == nil && extraDevices.contains(device.udid) },
-                        set: { if $0 { extraDevices.insert(device.udid) } else { extraDevices.remove(device.udid) } })) {
-                        Text(verbatim: device.osVersion.isEmpty
-                             ? device.name : "\(device.name) · \(device.kind.osName) \(device.osVersion)")
-                        if let problem {
-                            Text(problem)
-                        } else if let record = existingInstall(on: device), signsDifferently(from: record) {
-                            Text("Burada başka bir imzayla kurulu; üzerine kurulamayabilir.")
-                        }
-                    }
-                    .disabled(problem != nil)
-                }
-            }
+    private struct Note {
+        var text: String
+        var symbol: String
+        var color: Color
+        /// Something to act on, rather than background.
+        var isProblem: Bool { color != .secondary }
+
+        init(_ text: String, _ symbol: String, _ color: Color) {
+            self.text = text
+            self.symbol = symbol
+            self.color = color
         }
     }
 
-    private typealias Note = (text: String, symbol: String, color: Color)
+    /// A copy on the device that this install does not touch, so that it adds
+    /// a second app next to it.
+    private var otherCopy: DeviceApp? {
+        guard mode == .appleID, inPlace == nil, let apps = installedApps, replacedApp == nil else { return nil }
+        return apps.first { $0.bundleIdentifier == baseBundleIdentifier }
+    }
+
+    /// What the button will do, or what keeps it from working: the one line
+    /// that is always shown.
+    private var outcome: Note? {
+        if let note = signingNote, note.isProblem { return note }
+        if let note = targetNote, note.isProblem { return note }
+        if destination == .file {
+            return Note(String(localized: "Uygulama imzalanır ve bir IPA dosyası olarak kaydedilir."), "doc", .secondary)
+        }
+        guard selectedDevice != nil, !needsSigner else { return nil }
+        if mode == .adhoc || mode == .keepSignature { return signingNote }
+        if removeExisting {
+            return keepsData && signatureAllowsJIT
+                ? Note(String(localized: "Cihazdaki kopya silinip yeniden kurulur; verileri yedekten geri konur."),
+                       "arrow.triangle.2.circlepath", .secondary)
+                : Note(String(localized: "Cihazdaki kopya verileriyle birlikte silinir, sonra yeniden kurulur."),
+                       "trash", .orange)
+        }
+        // The section below says it.
+        if installedCopyIssue != nil { return nil }
+        if updatesInstalledCopy, let copy = replacedApp {
+            return Note(copy.version == versionPlaceholder
+                        ? String(localized: "Cihazda kurulu olan \(copy.version) sürümünün üzerine kurulur; verileri silinmez.")
+                        : String(localized: "Cihazdaki \(copy.version) sürümü güncellenir; verileri silinmez."),
+                        "checkmark.circle", .secondary)
+        }
+        if let copy = otherCopy {
+            if possibleInPlace != nil {
+                return Note(String(localized: "Cihazdaki kopyanın yanına ikinci bir uygulama olarak kurulur."),
+                            "square.on.square", .secondary)
+            }
+            return copy.isSideloaded
+                ? Note(String(localized: "Cihazdaki kopya başka bir imzayla kurulu ve güncellenemez. Bu, yanına ikinci bir uygulama olarak kurulur."),
+                       "square.on.square", .orange)
+                : Note(String(localized: "Cihazdaki App Store sürümünün yanına ikinci bir uygulama olarak kurulur."),
+                       "square.on.square", .secondary)
+        }
+        if installedApps != nil, replacedApp == nil {
+            return Note(String(localized: "Bu cihazda kurulu değil; yeni kurulur."), "arrow.down.circle", .secondary)
+        }
+        return targetNote
+    }
+
+    @ViewBuilder private var outcomeLabel: some View {
+        if isCheckingDevice, destination == .device, selectedDevice != nil, mode != .keepSignature, installedApps == nil {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Cihazdaki kopya denetleniyor…")
+            }
+            .foregroundStyle(.secondary)
+        } else if let note = outcome {
+            Label(note.text, systemImage: note.symbol)
+                .foregroundStyle(note.color)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
     /// The most important thing to know about the chosen signing.
     private var signingNote: Note? {
         if isEncrypted && mode != .keepSignature {
-            return (IPAError.encrypted.localizedDescription, "lock.fill", .orange)
+            return Note(IPAError.encrypted.localizedDescription, "lock.fill", .orange)
         }
         switch mode {
         case .appleID:
             guard model.isSignedInWithAppleID else {
-                return (String(localized: "Developer hesabı gerekmez: ücretsiz bir Apple ID yeterlidir. Preen sertifikayı ve profili sizin için oluşturur."),
+                return Note(String(localized: "Developer hesabı gerekmez: ücretsiz bir Apple ID yeterlidir. Preen sertifikayı ve profili sizin için oluşturur."),
                         "info.circle", .secondary)
             }
             if model.appleTeam?.isFree ?? true {
-                return (String(localized: "Ücretsiz hesapla imza 7 gün geçerlidir; Preen süresi dolmadan yeniler. Bundle ID'nin sonuna takım kimliği eklenir."),
+                return Note(String(localized: "Ücretsiz hesapla imza 7 gün geçerlidir; Preen süresi dolmadan yeniler. Bundle ID'nin sonuna takım kimliği eklenir."),
                         "info.circle", .secondary)
             }
             return nil
         case .adhoc:
-            return (String(localized: "Ad-hoc imzalı uygulamalar yalnızca imza denetimini atlayan cihazlarda (jailbreak, TrollStore) çalışır."),
+            return Note(String(localized: "Ad-hoc imzalı uygulamalar yalnızca imza denetimini atlayan cihazlarda (jailbreak, TrollStore) çalışır."),
                     "info.circle", .secondary)
         case .keepSignature:
-            return (String(localized: "Uygulama olduğu gibi kurulur; bu cihaz için zaten imzalanmış olmalıdır."),
+            return Note(String(localized: "Uygulama olduğu gibi kurulur; bu cihaz için zaten imzalanmış olmalıdır."),
                     "info.circle", .secondary)
         case .certificate:
             break
         }
         if isDetectingPlatform || mode != .certificate { return nil }
         if !model.certificates.isEmpty && compatibleCertificates.isEmpty {
-            return (String(localized: "Bu cihaz için \(profileOSName) profili içeren bir sertifika gerekir."),
+            return Note(String(localized: "Bu cihaz için \(profileOSName) profili içeren bir sertifika gerekir."),
                     "exclamationmark.triangle.fill", .orange)
         }
         if let cert = selectedCert {
             if cert.isExpired {
-                return (String(localized: "Bu sertifikanın süresi dolmuş; imzalanan uygulama açılmaz."),
+                return Note(String(localized: "Bu sertifikanın süresi dolmuş; imzalanan uygulama açılmaz."),
                         "xmark.octagon.fill", .red)
             }
             if !cert.hasProvisioningProfile {
-                return (String(localized: "Bu sertifikanın provizyon profili yok; cihaza kurulum başarısız olur."),
+                return Note(String(localized: "Bu sertifikanın provizyon profili yok; cihaza kurulum başarısız olur."),
                         "exclamationmark.triangle.fill", .orange)
             }
             if cert.isExpiringSoon {
-                return (String(localized: "Sertifika \(cert.daysUntilExpiration) gün içinde dolacak."),
+                return Note(String(localized: "Sertifika \(cert.daysUntilExpiration) gün içinde dolacak."),
                         "clock.badge.exclamationmark", .orange)
             }
         }
         if compatibleCertificates.count < model.certificates.count {
-            return (String(localized: "Yalnızca \(profileOSName) profili olan sertifikalar listeleniyor."),
+            return Note(String(localized: "Yalnızca \(profileOSName) profili olan sertifikalar listeleniyor."),
                     "line.3.horizontal.decrease.circle", .secondary)
         }
         return nil
@@ -675,19 +916,86 @@ struct InstallSheet: View {
         if isDetectingPlatform || destination == .file { return nil }
         if !connectedDevices.isEmpty && compatibleDevices.isEmpty, let appPlatform {
             return appPlatform == .tvos
-                ? (String(localized: "Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin."),
+                ? Note(String(localized: "Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin."),
                    "appletv", .orange)
-                : (String(localized: "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın."),
+                : Note(String(localized: "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın."),
                    "iphone", .orange)
         }
         if let problem = systemProblem(on: selectedDevice) {
-            return (problem, "exclamationmark.triangle.fill", .orange)
+            return Note(problem, "exclamationmark.triangle.fill", .orange)
         }
         if appPlatform == nil, case .store = target {
-            return (String(localized: "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir."),
+            return Note(String(localized: "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir."),
                     "info.circle", .secondary)
         }
         return nil
+    }
+
+    private enum CopyIssue { case refused, second }
+
+    /// A copy on the device that needs a decision: iOS refuses to replace it,
+    /// or another method would update it instead of adding a second app.
+    private var installedCopyIssue: CopyIssue? {
+        guard destination == .device, mode != .keepSignature, !removeExisting, !needsSigner else { return nil }
+        if mode == .appleID, possibleInPlace != nil { return nil }
+        let record = existingInstall(on: selectedDevice)
+        if replacedApp != nil || (installedApps == nil && record?.bundleIdentifier == plannedBundleIdentifier) {
+            return signsDifferently(from: record) ? .refused : nil
+        }
+        guard let record, record.mode != .keepSignature, canUseMethod(of: record),
+              installedApps?.contains(where: { $0.bundleIdentifier == record.bundleIdentifier }) ?? true else { return nil }
+        return .second
+    }
+
+    /// What to do about the copy of this app that is on the device already.
+    @ViewBuilder private var installedCopySection: some View {
+        let record = existingInstall(on: selectedDevice)
+        switch installedCopyIssue {
+        case .refused:
+            copySection(symbol: "exclamationmark.triangle.fill", record: record, canRemove: true) {
+                Text("\(target.name) bu cihazda başka bir imzayla kurulu (\(replacedApp?.applicationIdentifier ?? record?.certificateName ?? plannedBundleIdentifier)). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez.")
+            }
+        case .second:
+            copySection(symbol: "square.on.square", record: record, canRemove: false) {
+                Text("\(target.name) bu cihazda başka bir imzayla kurulu (\(record?.bundleIdentifier ?? "")). Bu seçenekle ikinci bir kopya olarak kurulur.")
+            }
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func copySection(symbol: String, record: InstallRecord?, canRemove: Bool,
+                             text: () -> Text) -> some View {
+        Section {
+            Label { text().fixedSize(horizontal: false, vertical: true) } icon: {
+                Image(systemName: symbol).foregroundStyle(.orange)
+            }
+            if possibleInPlace != nil {
+                LabeledContent {
+                    Button("Verileri Koruyarak Güncelle") {
+                        mode = .appleID
+                        updatesInPlace = true
+                    }
+                } label: {
+                    Text("Apple ID ile silmeden")
+                    Text("Preen, cihazdaki kopyanın App ID'si için Apple'dan profil alır.")
+                }
+            }
+            if let record, record.mode != .keepSignature, canUseMethod(of: record) {
+                LabeledContent("Mevcut kopyayı güncellemek için") {
+                    Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
+                }
+            }
+            if canRemove {
+                LabeledContent("Ya da verilerini silerek") {
+                    Button("Önce Mevcut Sürümü Kaldır") {
+                        removeExisting = true
+                        // The switch for keeping its data is there.
+                        showsOptions = true
+                    }
+                }
+            }
+        }
     }
 
     private var header: some View {
@@ -696,7 +1004,6 @@ struct InstallSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(target.name).font(.headline)
                 Text(target.developerName).foregroundStyle(.secondary)
-                Text(target.bundleIdentifier).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
         }
@@ -710,6 +1017,8 @@ struct InstallSheet: View {
                                      certificate: selectedCert, device: selectedDevice,
                                      removeExisting: removeExisting, keepsData: removeExisting && keepsData && signatureAllowsJIT,
                                      options: mode == .keepSignature ? .none : options)
+        request.inPlace = inPlace
+        request.findsInstalledCopy = mode == .appleID && inPlace == nil && installedApps == nil
         if destination == .device && signatureAllowsJIT {
             request.openWithJIT = openWithJIT
             model.setOpensWithJIT(openWithJIT, for: target.bundleIdentifier)
@@ -724,12 +1033,14 @@ struct InstallSheet: View {
             request.exportURL = url
         }
         if let device = request.device { lastDeviceUDID = device.udid }
-        // Removing the old copy and JIT were chosen for the first device only.
+        // Removing or updating the old copy and JIT were chosen for the first device only.
         let requests = [request] + chosenExtraDevices.map { device in
             var other = request
             other.device = device
             other.removeExisting = false
             other.openWithJIT = false
+            other.inPlace = nil
+            other.findsInstalledCopy = mode == .appleID
             return other
         }
         switch target {

@@ -58,6 +58,10 @@ struct RootView: View {
             Button("Tamam", role: .cancel) {}
         } message: { Text(importError ?? "") }
         .modifier(JITReportAlert())
+        .alert(router.batchReport?.title ?? "", isPresented: Binding(
+            get: { router.batchReport != nil }, set: { if !$0 { router.batchReport = nil } })) {
+            Button("Tamam", role: .cancel) {}
+        } message: { Text(router.batchReport?.skipped.joined(separator: "\n") ?? "") }
         .alert("Kaynak", isPresented: Binding(
             get: { incomingMessage != nil }, set: { if !$0 { incomingMessage = nil } })) {
             Button("Tamam", role: .cancel) {}

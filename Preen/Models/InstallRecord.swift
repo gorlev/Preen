@@ -26,6 +26,13 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     var autoRefresh: Bool
     /// Why the last automatic refresh could not run, for the Library pane.
     var refreshProblem: String?
+    /// The app version on the device. Nil in records of earlier Preen versions.
+    var installedVersion: String?
+    /// The system version of the device when it was last seen.
+    var deviceOSVersion: String?
+    /// The .ipa this install renews from when the Library has moved on to a
+    /// version the device cannot run.
+    var keptIPAURL: URL?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

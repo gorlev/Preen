@@ -42,6 +42,7 @@ stays invites people to quit an app that should keep running. At login Preen ope
 | Add Device… | File | ⇧⌘N |
 | Library / All Apps / Certificates / Devices | View | ⌘1 – ⌘4 |
 | Refresh (sources or devices) | View | ⌘R |
+| Update All Apps / Refresh All Signatures | View | — |
 | Show/Hide Sidebar | View | ⌃⌘S |
 | Remove selection | Edit › Delete | ⌫ |
 | Signing Guide | Help | — |

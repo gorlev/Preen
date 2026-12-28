@@ -19,6 +19,22 @@
   Library apps in sources. Snapshot mode never starts the updater. Releasing an
   update is described in [RELEASING.md](RELEASING.md).
 
+## Library entries and installs
+
+An `InstallRecord` points to its Library app by id, so an entry keeps its id when its file is
+replaced. `Services/InstallHistory.swift` holds these rules as plain functions: replacing an
+entry, connecting records that lost theirs, keeping the old `.ipa` for a device that cannot run
+the new version, and the options the next install starts with. Change the Library through
+`upsertLibraryApp`, never by inserting an app.
+
+Files next to the Library in `~/Library/Application Support/Preen`:
+
+- `SigningFiles/<content hash>/<name>`: copies of tweaks, icons and entitlements that installs
+  use (`SigningFileStore.swift`). Unused ones are deleted at launch.
+- `AppData/<id>/`: app data backups (`AppDataStore.swift`); `data/` is written by the Rust
+  crate (`appdata.rs`), `backup.json` last. They are not encrypted and not part of a
+  `.preenbackup`.
+
 ## Running without a window
 
 `App/PreenAppDelegate.swift` starts the background work (`AppModel.start()`), so nothing may
@@ -60,7 +76,7 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
 `addSource`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
-`restore`, `restoreSummary`, `settingsRefresh`, `menuBar`. Capture the
+`restore`, `restoreSummary`, `settingsRefresh`, `menuBar`, `appData`. Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
 ## Tests
@@ -70,7 +86,8 @@ break: version comparison and update matching, source parsing, platform detectio
 from Info.plist, certificate and device filtering, diagnostics redaction, the
 `.preenbackup` format (round trip, wrong passwords, edited, reordered and cut-off
 files) and its merge rules, device app classification, the results of opening an app
-with JIT, `preen://` links and signing options. The Rust crate has its own tests
+with JIT, `preen://` links, signing options, system version checks, install records across
+updates, and the stored signing files. The Rust crate has its own tests
 (`cargo test --release` in `Preen/Vendor/preen-idevice`), including the debugger's side
 of the JIT requests against a scripted debug server. Run them with:
 

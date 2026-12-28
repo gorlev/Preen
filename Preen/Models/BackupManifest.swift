@@ -16,6 +16,9 @@ struct BackupManifest: Codable, Equatable {
     var certificates: [BackupCertificate]
     var installRecords: [InstallRecord]
     var library: [BackupLibraryApp]
+    /// Tweaks, icons and entitlements the install records use. Missing in
+    /// backups of earlier versions.
+    var signingFiles: [BackupSigningFile]?
 
     var includesIPAFiles: Bool { library.contains { $0.ipaEntry != nil } }
 
@@ -51,6 +54,12 @@ struct BackupCertificate: Codable, Equatable {
     static func hash(of p12: Data) -> String {
         SHA256.hash(data: p12).map { String(format: "%02x", $0) }.joined()
     }
+}
+
+struct BackupSigningFile: Codable, Equatable {
+    var entry: String
+    /// Below the folder of `SigningFileStore`.
+    var path: String
 }
 
 struct BackupLibraryApp: Codable, Equatable {
@@ -183,6 +192,8 @@ enum BackupMerge {
             if taken.contains(copy.id) { copy.id = UUID() }
             taken.insert(copy.id)
             copy.libraryAppID = libraryIDs[record.libraryAppID] ?? record.libraryAppID
+            // A path on the other Mac; the Library's file is used here.
+            copy.keptIPAURL = nil
             copy.certificateID = record.certificateID.map { certificateIDs[$0] ?? $0 }
             result.append(copy)
         }
@@ -192,9 +203,8 @@ enum BackupMerge {
 
 extension LibraryApp {
     func withID(_ id: UUID) -> LibraryApp {
-        LibraryApp(id: id, name: name, bundleIdentifier: bundleIdentifier, version: version,
-                   developerName: developerName, iconSymbol: iconSymbol, iconURL: iconURL, tintHex: tintHex,
-                   sizeBytes: sizeBytes, state: state, signedWithCertificate: signedWithCertificate,
-                   sourceName: sourceName, localIPAURL: localIPAURL, platform: platform, downloadURL: downloadURL)
+        var copy = self
+        copy.id = id
+        return copy
     }
 }

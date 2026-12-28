@@ -80,6 +80,9 @@ extension AppModel {
             return item
         }
 
+        let signingFiles = SigningFileStore.standard.files(usedBy: installRecords.map(\.options))
+            .enumerated().map { (entry: "signing/\($0.offset)", path: $0.element.path, url: $0.element.url) }
+
         let manifest = BackupManifest(
             createdAt: Date(),
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
@@ -87,9 +90,10 @@ extension AppModel {
             settings: BackupSettings.capture(from: .standard),
             certificates: backupCertificates,
             installRecords: installRecords,
-            library: backupLibrary)
+            library: backupLibrary,
+            signingFiles: signingFiles.map { BackupSigningFile(entry: $0.entry, path: $0.path) })
 
-        let files = certificateFiles + ipaFiles
+        let files = certificateFiles + signingFiles.map { ($0.entry, $0.url) } + ipaFiles
         try await Task.detached(priority: .userInitiated) {
             var manifestData = try manifest.encoded()
             defer { manifestData.wipe() }
@@ -174,6 +178,16 @@ extension AppModel {
             if let entry = item.ipaEntry { ipaNames[entry] = item.ipaFileName ?? "\(item.app.id.uuidString).ipa" }
         }
         let wantedIPANames = ipaNames
+        let signingStore = SigningFileStore.standard
+        var signingTargets: [String: URL] = [:]
+        if selection.installs {
+            for file in manifest.signingFiles ?? [] {
+                guard let target = signingStore.destination(forBackupPath: file.path),
+                      !FileManager.default.fileExists(atPath: target.path) else { continue }
+                signingTargets[file.entry] = target
+            }
+        }
+        let wantedSigningFiles = signingTargets
         let downloads = DownloadManager.downloadsDirectory()
         let totalBytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Double.init) ?? 1
 
@@ -186,6 +200,7 @@ extension AppModel {
             let reader = try BackupReader(source: BackupFileSource(handle), password: password)
             var certFiles: [String: Data] = [:]
             var ipaURLs: [String: URL] = [:]
+            var written: [URL] = []
             var done = 0.0
             do {
                 while let entry = try reader.nextEntry() {
@@ -202,6 +217,14 @@ extension AppModel {
                             done += Double(count)
                             progress(min(1, done / totalBytes))
                         }
+                    } else if let target = wantedSigningFiles[entry.name] {
+                        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(),
+                                                                withIntermediateDirectories: true)
+                        FileManager.default.createFile(atPath: target.path, contents: nil)
+                        written.append(target)
+                        let out = try FileHandle(forWritingTo: target)
+                        defer { try? out.close() }
+                        try reader.copyEntry(to: BackupFileSink(out)) { _ in }
                     } else {
                         try reader.skipEntry()
                     }
@@ -209,6 +232,7 @@ extension AppModel {
                     progress(min(1, done / totalBytes))
                 }
             } catch {
+                for url in written { try? FileManager.default.removeItem(at: url) }
                 for url in ipaURLs.values { try? FileManager.default.removeItem(at: url) }
                 for key in certFiles.keys { certFiles[key]?.wipe() }
                 throw error
@@ -258,6 +282,11 @@ extension AppModel {
         if selection.installs {
             let added = BackupMerge.newInstallRecords(backup: manifest.installRecords, existing: installRecords,
                                                       libraryIDs: libraryIDs, certificateIDs: certificateIDs)
+                .map { record in
+                    var copy = record
+                    copy.options = signingStore.relocating(record.options)
+                    return copy
+                }
             if !added.isEmpty { installRecords += added }
             result.installs = added.count
         }

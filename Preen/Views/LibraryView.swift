@@ -47,6 +47,9 @@ struct LibraryList: View {
             if let warning = model.certificateWarning {
                 CertificateWarningBar(text: warning)
             }
+            if model.updateCount > 1 && router.searchText.isEmpty {
+                UpdateAllBar()
+            }
         }
         .navigationTitle("Kütüphane")
         .navigationSubtitle(router.searchText.isEmpty ? "" : String(localized: "\(filtered.count) sonuç"))
@@ -67,6 +70,7 @@ struct LibraryList: View {
             Button("\(update.version.version) Sürümüne Güncelle…") {
                 router.presentUpdate(update, for: app, model: model)
             }
+            Button("Bu Sürümü Atla") { model.skipUpdate(for: app) }
         }
         Button("Cihaza Kur…") { router.present(.install(.local(app))) }
         if let url = app.localIPAURL {
@@ -83,7 +87,7 @@ struct LibraryRow: View {
     var update: AvailableUpdate?
 
     private var versionText: String {
-        update.map { "\(app.version) → \($0.version.version)" } ?? app.version
+        update.map { "\($0.installedVersion ?? app.version) → \($0.version.version)" } ?? app.version
     }
 
     var body: some View {
@@ -150,6 +154,27 @@ private struct CertificateWarningBar: View {
     }
 }
 
+/// Shown while several updates wait, so they need not be started one by one.
+private struct UpdateAllBar: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Label("\(model.updateCount) güncelleme var", systemImage: "arrow.up.circle.fill")
+                .font(.callout)
+            Spacer(minLength: 4)
+            Button("Tümünü Güncelle") { router.show(model.updateAll()) }
+                .controlSize(.small)
+                .help("Her uygulamayı kurulu olduğu bağlı cihazlarda, son kurulumdaki imza ve seçeneklerle günceller")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
 struct LibraryDetailContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
@@ -202,6 +227,8 @@ struct LibraryDetail: View {
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Button("Bu Sürümü Atla") { model.skipUpdate(for: app) }
+                        .help("Bu sürüm bir daha önerilmez; sonraki sürüm önerilir")
                 } header: {
                     Label("Güncelleme var", systemImage: "arrow.up.circle.fill")
                 } footer: {
@@ -219,6 +246,19 @@ struct LibraryDetail: View {
                 LabeledContent("Bundle ID") { CopyableValue(value: app.bundleIdentifier) }
                 if let source = app.sourceName {
                     LabeledContent("Kaynak", value: source)
+                    Toggle("Güncellemeleri göster", isOn: Binding(
+                        get: { app.ignoresUpdates != true },
+                        set: { model.setIgnoresUpdates(!$0, for: app) }))
+                    if let skipped = app.skippedVersion, AppModel.isNewer(skipped, than: app.version),
+                       app.ignoresUpdates != true {
+                        LabeledContent("Atlanan sürüm") {
+                            HStack {
+                                Text(verbatim: skipped)
+                                Button("Geri Al") { model.unskipUpdate(for: app) }
+                                    .controlSize(.small)
+                            }
+                        }
+                    }
                 }
                 if let cert = app.signedWithCertificate {
                     LabeledContent("İmzalayan sertifika", value: cert)
@@ -282,7 +322,11 @@ private struct LibraryRemovalConfirmation: ViewModifier {
             }
             Button("Vazgeç", role: .cancel) {}
         } message: { _ in
-            Text("İndirilen ve imzalanan IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama etkilenmez.")
+            if let pending, model.records(for: pending).contains(where: \.autoRefresh) {
+                Text("İndirilen IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama kalır, ancak Preen onu artık yenileyemez.")
+            } else {
+                Text("İndirilen ve imzalanan IPA dosyaları diskten silinir. Cihazlara kurulmuş uygulama etkilenmez.")
+            }
         }
     }
 }
@@ -294,6 +338,10 @@ private struct InstallRecordRow: View {
     let record: InstallRecord
     @State private var manualProblem: String?
     @State private var jitRequest: JITIntro.Request?
+
+    private var libraryVersion: String? {
+        model.library.first { $0.id == record.libraryAppID }?.version
+    }
 
     private var isConnected: Bool {
         model.devices.contains { $0.udid == record.deviceUDID && $0.isConnected }
@@ -312,6 +360,9 @@ private struct InstallRecordRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Label(record.deviceName, systemImage: record.deviceKind.symbol)
+                if let version = record.installedVersion, version != libraryVersion {
+                    Text("\(version) kurulu").foregroundStyle(.secondary)
+                }
                 Spacer()
                 Text(statusText)
                     .foregroundStyle(record.isExpired ? Color.red : Color.secondary)

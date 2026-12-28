@@ -3,7 +3,7 @@ import Foundation
 
 /// An app the user has downloaded and/or installed through Preen.
 struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
-    let id: UUID
+    var id: UUID
     var name: String
     var bundleIdentifier: String
     var version: String
@@ -22,6 +22,12 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
     var platform: AppPlatform?
     /// Where a source download came from; used to reuse the file later.
     var downloadURL: URL?
+    /// The oldest system the app runs on, read from the .ipa.
+    var minOSVersion: String?
+    /// A version the user does not want; later ones are offered again.
+    var skippedVersion: String?
+    /// Set when the user wants to stay on the current version.
+    var ignoresUpdates: Bool?
 
     enum State: String, CaseIterable, Codable, Sendable {
         case downloaded   // IPA on disk, not yet signed
@@ -49,7 +55,7 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
          developerName: String, iconSymbol: String, iconURL: URL? = nil, tintHex: String,
          sizeBytes: Int64, state: State, signedWithCertificate: String? = nil,
          sourceName: String? = nil, localIPAURL: URL? = nil, platform: AppPlatform? = nil,
-         downloadURL: URL? = nil) {
+         downloadURL: URL? = nil, minOSVersion: String? = nil) {
         self.id = id
         self.name = name
         self.bundleIdentifier = bundleIdentifier
@@ -65,5 +71,6 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
         self.localIPAURL = localIPAURL
         self.platform = platform
         self.downloadURL = downloadURL
+        self.minOSVersion = minOSVersion
     }
 }

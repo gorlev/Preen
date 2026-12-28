@@ -223,6 +223,57 @@ enum DeviceService {
             ?? String(localized: "Kurulum başarısız oldu."))
     }
 
+    // MARK: - App data
+
+    struct AppDataResult: Decodable, Sendable {
+        /// "container" for everything, "documents" for the Documents folder.
+        var scope: String
+        var bytes: Int64
+    }
+
+    private struct AppDataProgressDTO: Decodable {
+        var phase: String
+        var bytes: Int64
+        var totalBytes: Int64
+    }
+
+    /// Copies an app's data into `folder`, which must be empty. Takes ffiLock,
+    /// so the app is not replaced meanwhile. Blocking; call off the main actor.
+    static func exportAppData(udid: String, bundleId: String, to folder: URL) throws -> AppDataResult {
+        configureRemotePairingStorage()
+        guard let response = callBackend({ preen_idevice_app_data_export(udid, bundleId, folder.path) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if let message = errorMessage(from: response) { throw DeviceServiceError.backend(message) }
+        guard let result = try? JSONDecoder().decode(AppDataResult.self, from: Data(response.utf8)) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        return result
+    }
+
+    /// Writes data saved by `exportAppData` over the app's current files.
+    static func restoreAppData(udid: String, bundleId: String, from folder: URL) throws {
+        configureRemotePairingStorage()
+        guard let response = callBackend({ preen_idevice_app_data_restore(udid, bundleId, folder.path) }) else {
+            throw DeviceServiceError.backend(String(localized: "Cihaz backend'i yanıt vermedi."))
+        }
+        if response.contains("\"ok\":true") { return }
+        throw DeviceServiceError.backend(errorMessage(from: response)
+            ?? String(localized: "Cihaz backend'i yanıt vermedi."))
+    }
+
+    /// How far the running call is (0...1), or nil when none runs.
+    static func appDataProgress() -> Double? {
+        guard let response = callUnlocked({ preen_idevice_app_data_status_json() }),
+              let status = try? JSONDecoder().decode(AppDataProgressDTO.self, from: Data(response.utf8)),
+              status.phase != "idle", status.totalBytes > 0 else { return nil }
+        return min(1, Double(status.bytes) / Double(status.totalBytes))
+    }
+
+    static func cancelAppData() {
+        _ = callUnlocked { preen_idevice_app_data_cancel() }
+    }
+
     // MARK: - JIT
     //
     // Like the log calls, these skip ffiLock: opening an app with JIT can stay

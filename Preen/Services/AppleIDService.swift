@@ -95,6 +95,17 @@ struct AppleAccountUsage: Sendable {
     var appIDsUsed: Int
     var devices: Int
     var certificates: [AppleCertificateInfo]
+    /// The account's App IDs, the one that expires next first.
+    var appIDs: [AppleAppID] = []
+}
+
+struct AppleAppID: Identifiable, Hashable, Sendable {
+    var identifier: String
+    var name: String
+    /// When a free account's App ID expires and frees its place.
+    var expires: Date?
+
+    var id: String { identifier }
 }
 
 /// Swift front-end for the Apple ID part of the Rust backend: sign-in with
@@ -258,6 +269,10 @@ enum AppleIDService {
             certificates: dto.certificates.map {
                 AppleCertificateInfo(id: $0.serial, name: $0.name, machineName: $0.machineName,
                                      expires: $0.expires.map(Date.init(timeIntervalSince1970:)))
+            },
+            appIDs: (dto.appIDs ?? []).map {
+                AppleAppID(identifier: $0.identifier, name: $0.name,
+                           expires: $0.expires.map(Date.init(timeIntervalSince1970:)))
             })
     }
 
@@ -307,10 +322,16 @@ enum AppleIDService {
             var machineName: String?
             var expires: Double?
         }
+        struct AppID: Decodable {
+            var identifier: String
+            var name: String
+            var expires: Double?
+        }
         var appIDsAvailable: Int?
         var appIDsUsed: Int
         var devices: Int
         var certificates: [Certificate]
+        var appIDs: [AppID]?
     }
 
     /// The note shown with the code field: Apple's "incorrect code" becomes the Turkish

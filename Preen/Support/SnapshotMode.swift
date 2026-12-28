@@ -8,7 +8,7 @@ import AppKit
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
-///                    backup|restore|restoreSummary|settingsRefresh|menuBar
+///                    backup|restore|restoreSummary|settingsRefresh|menuBar|appData
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -72,7 +72,7 @@ enum SnapshotMode {
         case "allApps": router.sidebar = .allApps
         case "source": router.sidebar = model.sources.first.map { .source($0.sourceURL) }
         case "certificates": router.sidebar = .certificates
-        case "devices": router.sidebar = .devices
+        case "devices", "appData": router.sidebar = .devices
         case "install", "installAdvanced":
             router.sidebar = .allApps
             if let source = model.sources.first, var app = source.apps.first {

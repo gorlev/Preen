@@ -52,13 +52,18 @@ extension AppModel {
 
     /// Remembers a successful device install so it can be renewed later.
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
-                       bundleIdentifier: String, expiresAt: Date? = nil) {
+                       bundleIdentifier: String, expiresAt: Date? = nil,
+                       version: String?, ipaURL: URL) {
         let expiry: Date? = switch request.mode {
         case .certificate: request.certificate?.expirationDate
         case .appleID: expiresAt
         default: nil
         }
-        let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
+        let app = library.first { $0.id == libraryID }
+        let appName = app?.name ?? bundleIdentifier
+        let previous = installRecords.first {
+            $0.bundleIdentifier == bundleIdentifier && $0.deviceUDID == device.udid
+        }
         var record = InstallRecord(
             libraryAppID: libraryID,
             appName: request.options.displayName.isEmpty ? appName : request.options.displayName,
@@ -72,8 +77,16 @@ extension AppModel {
             certificateName: request.mode == .appleID ? appleEmail : request.certificate?.name,
             mode: request.mode,
             options: request.options,
-            autoRefresh: request.mode == .certificate || request.mode == .appleID
+            autoRefresh: request.mode == .certificate || request.mode == .appleID,
+            installedVersion: request.keptIPAURL == nil ? version : previous?.installedVersion,
+            deviceOSVersion: device.osVersion.isEmpty ? nil : device.osVersion,
+            keptIPAURL: request.keptIPAURL
         )
+        // The Library moved on during the install to a version this device
+        // cannot run, or to an older one: keep the file just installed.
+        if record.keptIPAURL == nil, let app, app.version != version, !InstallHistory.accepts(app, record) {
+            record.keptIPAURL = ipaURL
+        }
         // One record per app and device; a reinstall replaces it but keeps the
         // user's auto-refresh choice.
         if let index = installRecords.firstIndex(where: {
@@ -85,6 +98,8 @@ extension AppModel {
         } else {
             installRecords.append(record)
         }
+        if let kept = previous?.keptIPAURL { deleteUnusedIPAs([kept]) }
+        Task { await findUpdates() }
         // The first renewable install is when background notifications start
         // to matter; the system asks only once.
         if record.autoRefresh && AutoRefreshSettings.isEnabled { requestRefreshNotifications() }
@@ -103,6 +118,7 @@ extension AppModel {
 
     func forgetInstall(_ record: InstallRecord) {
         installRecords.removeAll { $0.id == record.id }
+        if let kept = record.keptIPAURL { deleteUnusedIPAs([kept]) }
     }
 
     /// Installs that renew soonest, for the menu bar.
@@ -197,7 +213,7 @@ extension AppModel {
         let request = InstallRequest(mode: .certificate, destination: .device,
                                      certificate: certificate, device: device,
                                      removeExisting: false, options: record.options,
-                                     isAutomaticRefresh: !manual)
+                                     isAutomaticRefresh: !manual, keptIPAURL: record.keptIPAURL)
         installLibraryApp(app, request: request).recordID = record.id
         return nil
     }
@@ -207,8 +223,7 @@ extension AppModel {
         guard isSignedInWithAppleID else {
             return String(localized: "Yenilemek için Apple ID ile giriş yapın.")
         }
-        guard let app = library.first(where: { $0.id == record.libraryAppID }),
-              let url = app.localIPAURL, FileManager.default.fileExists(atPath: url.path) else {
+        guard let app = library.first(where: { $0.id == record.libraryAppID }), ipaURL(for: record) != nil else {
             return String(localized: "IPA dosyası artık kütüphanede yok.")
         }
         guard let device = devices.first(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
@@ -216,22 +231,21 @@ extension AppModel {
         }
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                       removeExisting: false, options: record.options,
-                                                      isAutomaticRefresh: !manual)).recordID = record.id
+                                                      isAutomaticRefresh: !manual,
+                                                      keptIPAURL: record.keptIPAURL)).recordID = record.id
         return nil
     }
 
     /// True while a job for this app and device is waiting or running.
     func isRefreshQueued(_ record: InstallRecord) -> Bool {
-        guard let app = library.first(where: { $0.id == record.libraryAppID }) else { return false }
-        return jobs.contains { !$0.isFinished && $0.appName == app.name && $0.deviceName == record.deviceName }
+        jobs.contains { !$0.isFinished && $0.installs(record) }
     }
 
     private func refreshProblem(_ record: InstallRecord, manual: Bool) -> String? {
         guard record.canRefresh else {
             return String(localized: "Yalnızca sertifikayla yapılan kurulumlar yenilenebilir.")
         }
-        guard let app = library.first(where: { $0.id == record.libraryAppID }),
-              let url = app.localIPAURL, FileManager.default.fileExists(atPath: url.path) else {
+        guard ipaURL(for: record) != nil else {
             return String(localized: "IPA dosyası artık kütüphanede yok.")
         }
         guard devices.contains(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
@@ -248,7 +262,7 @@ extension AppModel {
     /// The certificate to renew with: valid, with a profile for the device's
     /// platform, preferring the one that lasts longest. An automatic refresh
     /// needs one that lasts longer than the current install.
-    private func refreshCertificate(for record: InstallRecord, manual: Bool) -> SigningCertificate? {
+    func refreshCertificate(for record: InstallRecord, manual: Bool) -> SigningCertificate? {
         let current = record.expiresAt ?? .distantPast
         return certificates
             .filter { !$0.isExpired && $0.hasProvisioningProfile && $0.supports(record.deviceKind) }

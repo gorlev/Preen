@@ -143,6 +143,7 @@ struct AppleAccountDetail: View {
     @Environment(AppRouter.self) private var router
     @State private var pendingRevoke: AppleCertificateInfo?
     @State private var revokeError: String?
+    @State private var showsAppIDs = true
 
     var body: some View {
         Form {
@@ -189,6 +190,21 @@ struct AppleAccountDetail: View {
             } footer: {
                 if model.appleTeam?.isFree ?? true {
                     Text("Ücretsiz hesapta imzalar 7 gün geçerlidir ve Preen bunları otomatik yeniler. Her cihazda aynı anda en fazla 3 uygulama çalışabilir ve 7 günde en fazla 10 yeni App ID oluşturulabilir.")
+                }
+            }
+
+            if let appIDs = model.appleUsage?.appIDs, !appIDs.isEmpty {
+                Section {
+                    // A paid account can have hundreds.
+                    DisclosureGroup("\(appIDs.count) App ID", isExpanded: $showsAppIDs) {
+                        ForEach(appIDs) { appID in AppIDRow(appID: appID) }
+                    }
+                } header: {
+                    Text("App ID'ler")
+                } footer: {
+                    if model.appleTeam?.isFree ?? true {
+                        Text("Kurduğunuz her uygulama bir App ID kullanır. Uygulamayı kaldırmak yer açmaz; App ID'nin süresi dolunca yeri boşalır.")
+                    }
                 }
             }
 
@@ -261,5 +277,40 @@ struct AppleAccountDetail: View {
         default:
             EmptyView()
         }
+    }
+}
+
+/// One App ID: the Library app that uses it, and when its place is free again.
+private struct AppIDRow: View {
+    @Environment(AppModel.self) private var model
+    let appID: AppleAppID
+
+    private var title: String {
+        model.library.first { InstallHistory.isSameBundle(appID.identifier, as: $0.bundleIdentifier) }?.name
+            ?? appID.name
+    }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).lineLimit(1)
+                Text(verbatim: appID.identifier)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(appID.identifier)
+            }
+            Spacer(minLength: 8)
+            if let expires = appID.expires {
+                Text(expires < Date() ? String(localized: "Süresi doldu")
+                     : String(localized: "\(expires.formatted(.relative(presentation: .named))) boşalır"))
+                    .foregroundStyle(.secondary)
+                    .help(expires.formatted(date: .long, time: .shortened))
+            }
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+        .contextMenu { Button("Bundle ID'yi Kopyala") { copyToPasteboard(appID.identifier) } }
     }
 }

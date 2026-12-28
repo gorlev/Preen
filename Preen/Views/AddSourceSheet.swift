@@ -11,8 +11,7 @@ struct AddSourceSheet: View {
 
     private let suggestions: [(name: String, url: String)] = [
         ("AltStore", "https://apps.altstore.io"),
-        ("UTM", "https://alt.getutm.app"),
-        ("PoomSmart (tweak)", "https://poomsmart.github.io/repo/")
+        ("UTM", "https://alt.getutm.app")
     ]
 
     private var trimmed: String { urlString.trimmingCharacters(in: .whitespacesAndNewlines) }

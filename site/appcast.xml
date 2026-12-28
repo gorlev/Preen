@@ -7,6 +7,40 @@
     <language>en</language>
     <!-- Releases, newest first. Entries are added by scripts/release-appcast.sh; see docs/RELEASING.md. -->
     <item>
+      <title>Preen 0.5.1</title>
+      <pubDate>Mon, 28 Dec 2026 14:51:56 +0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:fullReleaseNotesLink>https://github.com/gorlev/Preen/releases/tag/v0.5.1</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[
+### Added
+- **Website:** the features section shows what 0.5 added (updates that keep app data, tweak
+  repositories, app data backup and the menu bar panel), and the FAQ answers whether tweaks
+  need a jailbreak. In all five languages.
+- **Website:** structured data for search engines, and `llms.txt`, a plain text summary of
+  Preen. Both are built from the page's own text.
+
+### Changed
+- **German, Spanish and French reviewed:** about 190 texts in the app were corrected, among
+  them literal translations, typos and wrong agreement. Pairing a device, renewing a
+  signature and backups now have one name each, and buttons and settings of macOS and iOS are
+  called what Apple calls them. The website's texts were reviewed the same way.
+- **Libraries updated,** among them the ones that find devices on the network (mdns-sd), run
+  the connections (tokio) and encrypt them (rustls).
+
+### Fixed
+- In German and Spanish, the button that reloads sources and devices was named like the one
+  that renews signatures.
+- The website's release notes no longer scroll sideways on phones, and the header, the
+  language menu and the announcement fit narrow screens.
+- The Turkish website called Preen "not approved by a notary". It now says that macOS blocks
+  the first launch, and why.
+]]></description>
+      <enclosure url="https://github.com/gorlev/Preen/releases/download/v0.5.1/Preen-0.5.1.dmg" type="application/octet-stream" sparkle:edSignature="yOdJ/6j+xSSJclcn3vocIMx2m9yNhIk5IoO9bMW3OJFBLEmpget0uga+RzfZGlPTjp1/zHGXQokZPFoqlmk1DQ==" length="9963016"/>
+    </item>
+    <item>
       <title>Preen 0.5.0</title>
       <pubDate>Mon, 28 Dec 2026 12:51:30 +0000</pubDate>
       <sparkle:version>5</sparkle:version>

@@ -8,6 +8,8 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 - **Update and Keep Data:** an app that is on the device under another signature of the same
   team can be updated in place. Preen signs it with the Apple ID under the App ID of the
@@ -257,7 +259,8 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.4.0...HEAD
+[Unreleased]: ../../compare/v0.5.0...HEAD
+[0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0

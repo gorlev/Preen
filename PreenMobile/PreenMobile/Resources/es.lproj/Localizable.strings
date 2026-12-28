@@ -348,3 +348,8 @@
 "Sil" = "Eliminar";
 "Sırayı değiştirmek için basılı tutup sürükleyin." = "Mantén pulsada una fuente y arrástrala para cambiar el orden.";
 "“%@” silinsin mi?" = "¿Eliminar “%@”?";
+"Bu Sürümü Atla" = "Omitir esta versión";
+"Güncellemeleri göster" = "Mostrar actualizaciones";
+"Atlanan sürüm" = "Versión omitida";
+"Geri Al" = "Deshacer";
+"Yeni sürüm" = "Nueva versión";

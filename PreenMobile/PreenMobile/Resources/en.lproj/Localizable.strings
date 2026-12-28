@@ -348,3 +348,8 @@
 "Sil" = "Delete";
 "Sırayı değiştirmek için basılı tutup sürükleyin." = "Touch and hold, then drag to change the order.";
 "“%@” silinsin mi?" = "Delete “%@”?";
+"Bu Sürümü Atla" = "Skip This Version";
+"Güncellemeleri göster" = "Show updates";
+"Atlanan sürüm" = "Skipped version";
+"Geri Al" = "Undo";
+"Yeni sürüm" = "New version";

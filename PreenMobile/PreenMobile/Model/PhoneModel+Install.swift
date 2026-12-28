@@ -235,7 +235,8 @@ extension PhoneModel {
         let known = state.origins?.first { $0.installedBundleIdentifier == id }
         var origin = AppOrigin(installedBundleIdentifier: id, bundleIdentifier: app.bundleIdentifier,
                                sourceURL: known?.sourceURL, iconURL: app.iconURL ?? known?.iconURL,
-                               skippedVersion: known?.skippedVersion, ignoresUpdates: known?.ignoresUpdates)
+                               skippedVersion: known?.skippedVersion, ignoresUpdates: known?.ignoresUpdates,
+                               choiceChangedAt: known?.choiceChangedAt)
         if case .download(_, let source?) = app.origin { (origin.sourceURL, origin.name) = (source, app.name) }
 
         state.records = state.records.filter { $0.bundleIdentifier != id } + [record]
@@ -295,6 +296,7 @@ extension PhoneModel {
         try store.updatePhoneState { changes in
             changes.installs?.removeAll { $0.bundleIdentifier == id }
             changes.renewals.removeAll { $0.bundleIdentifier == id }
+            changes.updateChoices?.removeAll { $0.installedBundleIdentifier == id }
             changes.removed = (changes.removed ?? []).filter { $0 != id } + [id]
         }
     }

@@ -7,7 +7,7 @@ import SwiftUI
 enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
-    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet
+    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, skipped
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -52,7 +52,7 @@ enum SampleData {
                                  origins: origins(of: apps))
         model.remindersAllowed = true
         if [.settings, .certificates, .addcertificate, .installchoice].contains(screen) { model.certificates = certificates(now: now) }
-        if screen != .nosources { showSources(on: model, withUpdate: [.update, .sources, .source, .many].contains(screen)) }
+        if screen != .nosources { showSources(on: model, withUpdate: [.update, .sources, .source, .many, .skipped].contains(screen)) }
         model.phase = .ready
         return await finish(screen, on: model, now: now)
     }
@@ -92,6 +92,9 @@ enum SampleData {
         case .settings:
             await model.checkConnection()
         case .app: return .app(ids[1])
+        case .skipped:
+            model.skipUpdate(for: ids[2])
+            return .app(ids[2])
         case .preenupdate, .preenupdatesheet:
             model.state?.macRelease = PhoneAppRelease(version: "99", build: "1")
             return screen == .preenupdatesheet ? model.apps.first(where: \.isPreen).map { .app($0.id) } : nil
@@ -99,6 +102,7 @@ enum SampleData {
             model.incoming = IncomingApp(origin: .download(download, source: address), name: "Not Defteri",
                                          bundleIdentifier: "org.example.notes", version: "3.1",
                                          iconURL: SampleIcon.notes.url, changes: changes, replaces: ids[2])
+            model.incoming?.requested = ids[2]
         case .install, .full: model.incoming = film
         case .installchoice:
             var app = film

@@ -292,8 +292,15 @@ extension AppModel {
         adopt(state, from: udid)
     }
 
-    /// Takes over the phone's renewals, installs and removals.
+    /// Takes over the phone's renewals, installs, removals and choices about
+    /// updates.
     func adopt(_ state: PhoneState, from udid: String) {
+        // First, so that the next transfer has them.
+        let chosen = PhoneClient.applying(state.updateChoices ?? [], to: library, records: installRecords, on: udid)
+        if chosen != library {
+            library = chosen
+            Task { await findUpdates() }
+        }
         let old = installRecords
         let merged = PhoneClient.merging(state, into: old, on: udid, sentAt: phoneSync[udid]?.mark?.date)
         guard merged != old else { return }

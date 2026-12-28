@@ -95,7 +95,7 @@ struct HomeView: View {
 
     private func rows(_ entries: [HomePlan.Entry]) -> some View {
         ForEach(entries) { entry in
-            AppRow(entry: entry, open: show)
+            AppRow(entry: entry) { local = .app($0.id) }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     if case .app(let app) = entry, !app.isPreen, !model.isBusy {
                         Button("Kaldır", systemImage: "trash") { removing = app }.tint(.danger)
@@ -108,15 +108,6 @@ struct HomeView: View {
                     }
                 }
         }
-    }
-
-    /// An app with a new version opens on it; everything else is there too.
-    private func show(_ app: ManagedApp) {
-        if !model.isBusy {
-            model.offerUpdate(for: app.id)
-            if model.incoming != nil { return }
-        }
-        local = .app(app.id)
     }
 }
 

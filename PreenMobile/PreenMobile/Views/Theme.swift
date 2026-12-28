@@ -57,6 +57,7 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(color)
             .padding(.horizontal, 16)
             .frame(minHeight: 36)

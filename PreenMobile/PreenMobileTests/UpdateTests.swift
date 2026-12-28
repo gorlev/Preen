@@ -125,6 +125,51 @@ struct UpdateTests {
         #expect(model.sources.updates.count == 1)
     }
 
+    @Test func skippedAndIgnoredVersionsAreNotOffered() async throws {
+        let reminders = AnnouncingReminders(), model = try model(reminders)
+        let address = "https://\(UUID().uuidString.lowercased()).example.com/a.json"
+        SourceServer.set(SourceServer.json("S", [("A", "com.a", "2"), ("B", "com.b", "2")]), at: address)
+        model.sources.merge([URL(string: address)!])
+        model.state = model.store.load()
+        model.apps = model.managedApps(from: model.state?.records ?? [])
+        await model.sources.reload()
+        model.findUpdates()
+        let (a, b) = (model.apps[0].id, model.apps[1].id)
+        #expect(model.updatableApps.count == 2)
+        #expect(model.offersUpdateChoices(for: model.apps[0]))
+
+        model.skipUpdate(for: a)
+        model.setIgnoresUpdates(true, for: b)
+        #expect(model.updatableApps.isEmpty)
+        #expect(model.skippedVersion(of: model.apps[0]) == "2")
+        #expect(model.store.load()?.origins?.count == 2)
+        #expect(model.store.load()?.origins?.first?.bundleIdentifier == "com.a")
+        #expect(model.store.loadPhoneState().updateChoices == [
+            UpdateChoice(installedBundleIdentifier: "com.a", skippedVersion: "2", ignoresUpdates: false, changedAt: Sample.now),
+            UpdateChoice(installedBundleIdentifier: "com.b", skippedVersion: nil, ignoresUpdates: true, changedAt: Sample.now),
+        ])
+        await model.checkForUpdates()
+        #expect(reminders.announced.isEmpty)
+
+        // A later version is offered again.
+        SourceServer.set(SourceServer.json("S", [("A", "com.a", "3"), ("B", "com.b", "3")]), at: address)
+        await model.checkForUpdates()
+        #expect(model.updatableApps.map(\.id) == [a])
+        #expect(reminders.announced.map(\.app) == ["com.a"])
+
+        model.unskipUpdate(for: a)
+        model.setIgnoresUpdates(false, for: b)
+        #expect(model.updatableApps.count == 2)
+        #expect(model.store.loadPhoneState().updateChoices?.count == 2)
+    }
+
+    @Test func noChoicesForPreenOrAppsNoSourceLists() throws {
+        let model = try model(AnnouncingReminders())
+        model.state = model.store.load()
+        #expect(!model.offersUpdateChoices(for: Sample.app("com.a", days: 3)))
+        #expect(!model.offersUpdateChoices(for: Sample.app(Sample.ownID, days: 3)))
+    }
+
     @Test func findsANewerPreen() {
         let running = PhoneAppRelease(version: "0.5.1", build: "202612290100")
         func update(_ mac: PhoneAppRelease?, _ published: String?) -> PreenUpdate? {

@@ -184,6 +184,57 @@ struct TransferTests {
         #expect(old.origins == merged.origins && old.macSources == [url])
     }
 
+    // MARK: Choices about updates
+
+    private func origin(_ skipped: String? = nil, ignores: Bool? = nil, chosen: Double? = nil) -> AppOrigin {
+        AppOrigin(installedBundleIdentifier: "a", bundleIdentifier: "a", skippedVersion: skipped,
+                  ignoresUpdates: ignores, choiceChangedAt: chosen.map(Sample.days))
+    }
+
+    private func choice(_ skipped: String? = "2", ignores: Bool = false) -> UpdateChoice {
+        UpdateChoice(installedBundleIdentifier: "a", skippedVersion: skipped, ignoresUpdates: ignores, changedAt: Sample.days(1))
+    }
+
+    @Test func aChoiceIsSettledOnceTheMacHasItOrALaterOne() {
+        // The Mac does not know the app.
+        #expect(!choice().isSettled(by: nil))
+        #expect(!choice().isSettled(by: origin()))
+        #expect(!choice().isSettled(by: origin(chosen: 0)))
+        #expect(choice().isSettled(by: origin("2")))
+        #expect(choice(nil).isSettled(by: origin(ignores: false)))
+        #expect(!choice(ignores: true).isSettled(by: origin("2")))
+        // Taken over, or changed there since.
+        #expect(choice().isSettled(by: origin("2", chosen: 1)))
+        #expect(choice().isSettled(by: origin(chosen: 2)))
+    }
+
+    private func merge(_ choice: UpdateChoice, _ sent: AppOrigin?) -> (AppOrigin?, [UpdateChoice]?) {
+        let record = Sample.record("a", days: 3)
+        var known = LocalState(deviceUDID: "PHONE", deviceName: "", account: nil, records: [record])
+        known.origins = [origin(choice.skippedVersion, ignores: choice.ignoresUpdates ? true : nil, chosen: 1)]
+        let changes = PhoneState(renewals: [], updateChoices: [choice])
+        let incoming = transfer([record], origins: sent.map { [$0] } ?? [])
+        let state = TransferMerge.state(from: incoming, known: known, changes: changes)
+        return (state.origins?.first, TransferMerge.changes(changes, after: incoming, in: state).updateChoices)
+    }
+
+    @Test func aChoiceMadeHereStaysUntilTheMacHasIt() {
+        // An older transfer, or a Mac that does not read the choices.
+        var (merged, waiting) = merge(choice(ignores: true), origin(chosen: 0))
+        #expect(merged?.skippedVersion == "2" && merged?.ignoresUpdates == true && waiting?.count == 1)
+        (merged, waiting) = merge(choice(nil), origin("2"))
+        #expect(merged?.skippedVersion == nil && waiting?.count == 1)
+        // No Library entry on the Mac.
+        (merged, waiting) = merge(choice(), nil)
+        #expect(merged?.skippedVersion == "2" && waiting?.count == 1)
+        // The Mac has it.
+        (merged, waiting) = merge(choice(), origin("2", chosen: 1))
+        #expect(merged?.skippedVersion == "2" && waiting == nil)
+        // Changed on the Mac later.
+        (merged, waiting) = merge(choice(), origin(chosen: 2))
+        #expect(merged?.skippedVersion == nil && waiting == nil)
+    }
+
     @Test func savingRenewalsKeepsTheRest() throws {
         let store = Sample.store()
         try store.updatePhoneState { ($0.installs, $0.removed) = ([Sample.record("a", days: 3)], ["b"]) }

@@ -107,6 +107,7 @@ extension AppModel {
     private func changeUpdateChoice(for app: LibraryApp, _ change: (inout LibraryApp) -> Void) {
         guard let index = library.firstIndex(where: { $0.id == app.id }) else { return }
         change(&library[index])
+        library[index].updateChoiceChangedAt = Date()
         Task {
             await findUpdates()
             await syncPhones()

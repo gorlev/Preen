@@ -99,6 +99,7 @@ enum TransferMerge {
                                                 known: (known?.records ?? []).filter { !dropped.contains($0.bundleIdentifier) }),
                                checkedAt: known?.checkedAt, remindersEnabled: known?.remindersEnabled)
         state.origins = origins(transfer.origins, known: known?.origins, installs: installs, for: state.records)
+        state.origins = keeping(unsettled(known == nil ? nil : changes.updateChoices, after: transfer), in: state.origins)
         state.macSources = transfer.sources ?? known?.macSources
         state.macRecords = known?.macRecords
         if let mac = transfer.macID?.uuidString {
@@ -170,11 +171,31 @@ enum TransferMerge {
             if installs.contains(where: { $0.bundleIdentifier == id && $0.installedAt >= record.installedAt }) {
                 var latest = own
                 (latest.skippedVersion, latest.ignoresUpdates) = (origin.skippedVersion, origin.ignoresUpdates)
+                latest.choiceChangedAt = origin.choiceChangedAt
                 return latest
             }
             origin.sourceURL = origin.sourceURL ?? own.sourceURL
             origin.iconURL = origin.iconURL ?? own.iconURL
             origin.name = origin.name ?? own.name
+            return origin
+        }
+    }
+
+    /// The choices about updates made here that the Mac does not have yet.
+    static func unsettled(_ choices: [UpdateChoice]?, after transfer: PhoneTransfer) -> [UpdateChoice] {
+        (choices ?? []).filter { choice in
+            !choice.isSettled(by: transfer.origins?.first { $0.installedBundleIdentifier == choice.installedBundleIdentifier })
+        }
+    }
+
+    /// Those stay in force over what the Mac sent.
+    private static func keeping(_ choices: [UpdateChoice], in origins: [AppOrigin]?) -> [AppOrigin]? {
+        origins?.map { origin in
+            guard let choice = choices.first(where: { $0.installedBundleIdentifier == origin.installedBundleIdentifier })
+            else { return origin }
+            var origin = origin
+            (origin.skippedVersion, origin.ignoresUpdates) = (choice.skippedVersion, choice.ignoresUpdates ? true : nil)
+            origin.choiceChangedAt = choice.changedAt
             return origin
         }
     }
@@ -195,6 +216,10 @@ enum TransferMerge {
             return install
         }
         result.installs = installs.isEmpty ? nil : installs
+        let choices = unsettled(changes.updateChoices, after: transfer).filter { choice in
+            state.records.contains { $0.bundleIdentifier == choice.installedBundleIdentifier }
+        }
+        result.updateChoices = choices.isEmpty ? nil : choices
         return result
     }
 

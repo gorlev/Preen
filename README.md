@@ -103,7 +103,7 @@
 - Preen can install a small **Preen for iPhone** from the device's page. It shows how long each
   app still opens, renews apps over Wi-Fi and reminds you before one stops.
 - Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
-  of them when a source has a new version.
+  of them when a source has a new version. You can also skip a version or turn updates off.
 - It signs with a free or paid Apple ID or your own certificate. On the same network, both
   apps keep each other up to date; you can also send your certificates from the Mac.
 - A **Shortcuts** action renews every app.

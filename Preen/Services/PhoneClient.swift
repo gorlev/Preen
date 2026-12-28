@@ -59,8 +59,26 @@ enum PhoneClient {
                              sourceURL: (listing ?? named.first)?.sourceURL,
                              iconURL: app.iconURL ?? entry?.iconURL,
                              skippedVersion: app.skippedVersion, ignoresUpdates: app.ignoresUpdates,
-                             name: app.downloadURL == nil ? nil : app.name)
+                             name: app.downloadURL == nil ? nil : app.name,
+                             choiceChangedAt: app.updateChoiceChangedAt)
         }
+    }
+
+    /// The Library after the choices about updates made on a phone. One that
+    /// was made here since stays.
+    static func applying(_ choices: [UpdateChoice], to library: [LibraryApp], records: [InstallRecord],
+                         on udid: String) -> [LibraryApp] {
+        var library = library
+        for choice in choices.sorted(by: { $0.changedAt < $1.changedAt }) {
+            guard let record = records.first(where: {
+                $0.deviceUDID == udid && $0.bundleIdentifier == choice.installedBundleIdentifier
+            }), let index = library.firstIndex(where: { $0.id == record.libraryAppID }),
+                  choice.changedAt > library[index].updateChoiceChangedAt ?? .distantPast else { continue }
+            library[index].skippedVersion = choice.skippedVersion
+            library[index].ignoresUpdates = choice.ignoresUpdates ? true : nil
+            library[index].updateChoiceChangedAt = choice.changedAt
+        }
+        return library
     }
 
     /// Brings records up to date with what the phone did. Installs come first,

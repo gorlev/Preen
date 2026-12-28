@@ -28,6 +28,8 @@ struct LibraryApp: Identifiable, Hashable, Codable, Sendable {
     var skippedVersion: String?
     /// Set when the user wants to stay on the current version.
     var ignoresUpdates: Bool?
+    /// When one of the two above was last changed, here or on a phone.
+    var updateChoiceChangedAt: Date?
 
     enum State: String, CaseIterable, Codable, Sendable {
         case downloaded   // IPA on disk, not yet signed

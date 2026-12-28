@@ -161,6 +161,12 @@ of its records forward, so an app the phone renewed is not renewed again, then s
 account and the records if they differ from what was last sent. The Apple ID password is never
 sent. Sync failures are only shown for the first transfer and for "Yeniden Eşitle".
 
+A version skipped or updates turned off on the phone go to the Mac in `phone-state.json`, each
+with the time it was chosen (`UpdateChoice`). The Mac takes them into its Library before it
+sends anything, unless the same app was changed there later; the phone keeps a choice until a
+transfer says the same or names a later change (`UpdateChoice.isSettled`), also while the Mac
+has no Library entry for the app.
+
 The phone app also works without a Mac that has Preen. In `PreenMobile/PreenMobile/`:
 
 - `Model/PhoneModel+Setup.swift` and `Services/PairingRecord.swift`: setup from a pairing file

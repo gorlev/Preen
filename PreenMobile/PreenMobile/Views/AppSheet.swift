@@ -18,6 +18,7 @@ struct AppSheet: View {
                 if let failure {
                     ProblemNote(problem: failure, showsDetails: false).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 14)
                 }
+                UpdateChoiceRows(app: app, close: close)
                 AppFacts(app: app, problem: failure)
             } actions: {
                 if app.isRenewable {

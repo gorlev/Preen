@@ -101,6 +101,29 @@ struct AppOrigin: Codable, Hashable, Sendable {
     /// What the source calls it: one source may list several builds of an app
     /// under the same bundle id.
     var name: String?
+    /// When the two choices above were last made. Nil from Macs with an
+    /// earlier Preen.
+    var choiceChangedAt: Date?
+}
+
+/// What the user chose on the phone about the updates of one installed app,
+/// until the Mac has it.
+struct UpdateChoice: Codable, Hashable, Sendable {
+    /// As in `InstallRecord`.
+    var installedBundleIdentifier: String
+    var skippedVersion: String?
+    var ignoresUpdates: Bool
+    /// In whole seconds, which is what the files keep.
+    var changedAt: Date
+
+    /// Whether the Mac needs no telling any more, going by the origin it sent:
+    /// it says the same, or something was chosen there since. Without an origin
+    /// the Mac does not know the app yet.
+    func isSettled(by mac: AppOrigin?) -> Bool {
+        guard let mac else { return false }
+        if let date = mac.choiceChangedAt, date >= changedAt { return true }
+        return mac.skippedVersion == skippedVersion && (mac.ignoresUpdates == true) == ignoresUpdates
+    }
 }
 
 /// What the phone keeps up to date for the Mac to read back, next to the
@@ -124,6 +147,8 @@ struct PhoneState: Codable, Sendable {
     var removed: [String]?
     /// The last `PhoneTransfer.Certificates` this phone took over.
     var certificateRequest: UUID?
+    /// The choices about updates made on the phone that the Mac may not have.
+    var updateChoices: [UpdateChoice]?
 }
 
 extension InstallRecord {

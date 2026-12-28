@@ -348,3 +348,8 @@
 "Sil" = "Supprimer";
 "Sırayı değiştirmek için basılı tutup sürükleyin." = "Touchez de façon prolongée, puis faites glisser pour changer l’ordre.";
 "“%@” silinsin mi?" = "Supprimer « %@ » ?";
+"Bu Sürümü Atla" = "Ignorer cette version";
+"Güncellemeleri göster" = "Afficher les mises à jour";
+"Atlanan sürüm" = "Version ignorée";
+"Geri Al" = "Annuler";
+"Yeni sürüm" = "Nouvelle version";

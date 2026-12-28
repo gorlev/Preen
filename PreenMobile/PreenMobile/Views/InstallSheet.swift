@@ -38,7 +38,14 @@ struct InstallSheet: View {
                     .buttonStyle(MainButtonStyle())
                     .disabled(model.isBusy)
                 }
-                if let installed { otherActions(installed) }
+                if let installed {
+                    // An update opened from the app itself: its page has the rest.
+                    if app.requested == installed.id {
+                        SkipVersionButton(app: installed, version: app.version, close: close)
+                    } else {
+                        otherActions(installed)
+                    }
+                }
             }
         }
     }

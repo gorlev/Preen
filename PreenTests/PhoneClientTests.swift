@@ -333,6 +333,56 @@ struct PhoneClientTests {
         #expect(try PhoneTransferCoding.decode(PhoneState.self, from: Data(#"{"version":1,"renewals":[]}"#.utf8)).installs == nil)
     }
 
+    // MARK: Choices about updates made on the phone
+
+    private func choice(_ bundleID: String, skipped: String? = "2", ignores: Bool = false, at date: Double) -> UpdateChoice {
+        UpdateChoice(installedBundleIdentifier: bundleID, skippedVersion: skipped, ignoresUpdates: ignores,
+                     changedAt: Date(timeIntervalSinceReferenceDate: date))
+    }
+
+    @Test("A choice made on the phone reaches the Library app, unless one here is later")
+    func phoneChoices() {
+        var app = Fixtures.libraryApp("Alpha", bundleID: "com.example.alpha")
+        let installed = Fixtures.installRecord(app, udid: Fixtures.udid, mode: .appleID)
+        func apply(_ choices: [UpdateChoice], to app: LibraryApp, udid: String = Fixtures.udid) -> LibraryApp {
+            PhoneClient.applying(choices, to: [app], records: [installed], on: udid)[0]
+        }
+        let id = installed.bundleIdentifier
+        app = apply([choice(id, ignores: true, at: 200)], to: app)
+        #expect(app.skippedVersion == "2" && app.ignoresUpdates == true)
+        #expect(app.updateChoiceChangedAt == Date(timeIntervalSinceReferenceDate: 200))
+        // Undone here later: the phone's older choice, read again, stays out.
+        (app.skippedVersion, app.ignoresUpdates) = (nil, nil)
+        app.updateChoiceChangedAt = Date(timeIntervalSinceReferenceDate: 300.5)
+        #expect(apply([choice(id, at: 200)], to: app) == app)
+        #expect(apply([choice(id, at: 300)], to: app) == app)
+        #expect(apply([choice(id, skipped: "3", at: 400)], to: app).skippedVersion == "3")
+        #expect(apply([choice(id, at: 400)], to: app, udid: "OTHER") == app)
+        #expect(apply([choice("com.example.unknown", at: 400)], to: app) == app)
+    }
+
+    @Test("The next transfer has the phone's choice, also when no record changed")
+    func adoptsChoices() {
+        let app = Fixtures.libraryApp("Alpha", bundleID: "com.example.alpha")
+        let installed = Fixtures.installRecord(app, udid: Fixtures.udid, mode: .appleID)
+        let model = AppModel(devices: [phone])
+        model.library = [app]
+        model.installRecords = [installed]
+        model.adopt(PhoneState(renewals: [], updateChoices: [choice(installed.bundleIdentifier, at: 200)]), from: Fixtures.udid)
+        let origin = PhoneClient.origins(of: model.installRecords, on: Fixtures.udid, library: model.library, sources: []).first
+        #expect(origin?.skippedVersion == "2" && origin?.choiceChangedAt == Date(timeIntervalSinceReferenceDate: 200))
+        #expect(choice(installed.bundleIdentifier, at: 200).isSettled(by: origin))
+    }
+
+    @Test("The choices survive the file, and an earlier Preen's files have none")
+    func choiceFiles() throws {
+        let state = PhoneState(renewals: [], updateChoices: [choice("com.example.alpha", ignores: true, at: 200)])
+        let read = try PhoneTransferCoding.decode(PhoneState.self, from: PhoneTransferCoding.encode(state))
+        #expect(read.updateChoices == state.updateChoices)
+        let old = Data(#"{"version":1,"renewals":[]}"#.utf8)
+        #expect(try PhoneTransferCoding.decode(PhoneState.self, from: old).updateChoices == nil)
+    }
+
     // MARK: When to send
 
     @Test("Sends again only when something the phone needs has changed")

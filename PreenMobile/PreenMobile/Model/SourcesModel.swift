@@ -229,13 +229,7 @@ final class SourcesModel {
 
     private func update(for app: ManagedApp, origin: AppOrigin?, systemVersion: String) -> Update? {
         guard let current = Self.installedVersion(of: app) else { return nil }
-        let candidates = UpdateRules.candidates(in: sources, named: origin?.name) { entry in
-            if let origin { return entry.bundleIdentifier == origin.bundleIdentifier }
-            return UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
-        } isOwn: { source in
-            origin?.sourceURL.map { SourceAddress.isSame($0, source.sourceURL) } ?? false
-        }
-        return candidates.lazy.compactMap { source, entry -> Update? in
+        return candidates(for: app, origin: origin).lazy.compactMap { source, entry -> Update? in
             UpdateRules.offeredVersion(
                 among: entry.versions, current: current, skipped: origin?.skippedVersion,
                 ignoresUpdates: origin?.ignoresUpdates == true,
@@ -243,6 +237,16 @@ final class SourcesModel {
                                  ignoresMinimumSystem: app.record.options.supportOlderOS)])
                 .map { Update(app: entry, version: $0, source: source) }
         }.first
+    }
+
+    /// The entries of the sources that are this installed app.
+    func candidates(for app: ManagedApp, origin: AppOrigin?) -> [(source: Source, app: StoreApp)] {
+        UpdateRules.candidates(in: sources, named: origin?.name) { entry in
+            if let origin { return entry.bundleIdentifier == origin.bundleIdentifier }
+            return UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
+        } isOwn: { source in
+            origin?.sourceURL.map { SourceAddress.isSame($0, source.sourceURL) } ?? false
+        }
     }
 
     /// The later of what the record and the app itself say: sources often name

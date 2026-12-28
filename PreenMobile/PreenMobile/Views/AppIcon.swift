@@ -25,7 +25,7 @@ struct AppIcon: View {
             } else if let image = image ?? cached {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Color.fill
+                Color.primary.opacity(0.07)
                 Text(verbatim: name.first.map { String($0).localizedUppercase } ?? "")
                     .font(.system(size: size * 0.46, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.muted)

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct CertificateListView: View {
     @Environment(PhoneModel.self) private var model
     @State private var isAdding = false
+    @State private var removing: PhoneCertificate?
 
     var body: some View {
         List {
@@ -18,9 +19,13 @@ struct CertificateListView: View {
                     .frame(minHeight: 44)
                     .accessibilityElement(children: .combine)
                 }
+                .swipeActions(allowsFullSwipe: false) {
+                    if !model.isBusy { Button("Sil", systemImage: "trash") { removing = certificate }.tint(.danger) }
+                }
             }
             .listRowBackground(Color.fill)
         }
+        .confirmsRemoval(of: $removing) { model.removeCertificate($0.id) }
         .quietGroups()
         .overlay {
             if model.certificates.isEmpty {
@@ -66,7 +71,7 @@ private struct CertificateView: View {
     @Environment(PhoneModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var picksProfile = false
-    @State private var confirmsRemoval = false
+    @State private var removing: PhoneCertificate?
     @State private var isRenewed = false
     @State private var problem: PhoneProblem?
 
@@ -105,18 +110,13 @@ private struct CertificateView: View {
         Button("Yeni Profil Ekle") { picksProfile = true }
             .frame(minHeight: 28)
             .disabled(model.isBusy)
-        Button("Sertifikayı Sil", role: .destructive) { confirmsRemoval = true }
+        Button("Sertifikayı Sil", role: .destructive) { removing = model.certificates.first { $0.id == id } }
             .foregroundStyle(Color.danger)
             .frame(minHeight: 28)
             .disabled(model.isBusy)
-            .confirmationDialog("Sertifika silinsin mi?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                Button("Sertifikayı Sil", role: .destructive) {
-                    model.removeCertificate(id)
-                    dismiss()
-                }
-                Button("Vazgeç", role: .cancel) {}
-            } message: {
-                Text("Bu sertifikayla imzalanan uygulamalar süreleri dolana kadar açılır, ama Preen onları yenileyemez.")
+            .confirmsRemoval(of: $removing) {
+                model.removeCertificate($0.id)
+                dismiss()
             }
     }
 
@@ -128,6 +128,19 @@ private struct CertificateView: View {
             isRenewed = true
         } catch {
             problem = .from(error)
+        }
+    }
+}
+
+private extension View {
+    func confirmsRemoval(of certificate: Binding<PhoneCertificate?>, remove: @escaping (PhoneCertificate) -> Void) -> some View {
+        alert("“\(certificate.wrappedValue?.name ?? "")” silinsin mi?",
+              isPresented: Binding(get: { certificate.wrappedValue != nil }, set: { if !$0 { certificate.wrappedValue = nil } }),
+              presenting: certificate.wrappedValue) { certificate in
+            Button("Sertifikayı Sil", role: .destructive) { remove(certificate) }
+            Button("Vazgeç", role: .cancel) {}
+        } message: { _ in
+            Text("Bu sertifikayla imzalanan uygulamalar süreleri dolana kadar açılır, ama Preen onları yenileyemez.")
         }
     }
 }

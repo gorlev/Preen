@@ -199,7 +199,6 @@
 "Yeni Profil Ekle" = "Neues Profil hinzufügen";
 "Yeni profil eklendi. Uygulamaları yenileyince süreleri uzar." = "Neues Profil hinzugefügt. Erneuern Sie Ihre Apps, damit sie sich länger öffnen lassen.";
 "Sertifikayı Sil" = "Zertifikat löschen";
-"Sertifika silinsin mi?" = "Zertifikat löschen?";
 "Bu sertifikayla imzalanan uygulamalar süreleri dolana kadar açılır, ama Preen onları yenileyemez." = "Mit diesem Zertifikat signierte Apps lassen sich bis zu ihrem Ablauf öffnen, aber Preen kann sie nicht erneuern.";
 "Dosyalar ve parola yalnızca bu iPhone'da saklanır." = "Die Dateien und das Passwort werden nur auf diesem iPhone gespeichert.";
 "Sertifika (.p12)" = "Zertifikat (.p12)";
@@ -344,3 +343,8 @@
 "Tümünü Güncelle" = "Alle aktualisieren";
 "%@ sürümü çıktı. Güncellemek için imzalandığı sertifikayı Ayarlar'da yeniden ekleyin." = "Version %@ ist da. Fügen Sie zum Aktualisieren das Zertifikat, mit dem die App signiert wurde, in den Einstellungen erneut hinzu.";
 "%@ sürümü çıktı. Mac'ten güncelleyin ya da burada güncellemek için Mac'teki Preen'de bu iPhone'un sayfasından sertifikanızı gönderin." = "Version %@ ist da. Aktualisieren Sie die App vom Mac aus oder senden Sie Ihr Zertifikat in Preen auf dem Mac über die Seite dieses iPhone, um sie hier zu aktualisieren.";
+"Güncellemeler" = "Updates";
+"Diğerleri" = "Weitere";
+"Sil" = "Löschen";
+"Sırayı değiştirmek için basılı tutup sürükleyin." = "Zum Ändern der Reihenfolge gedrückt halten und ziehen.";
+"“%@” silinsin mi?" = "„%@“ löschen?";

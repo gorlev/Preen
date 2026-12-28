@@ -49,6 +49,8 @@ extension View {
 /// A small capsule at the end of a row.
 struct PillButtonStyle: ButtonStyle {
     var color = Color.accentColor
+    /// In a filled group, where the usual background would not show.
+    var isOnFill = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -58,7 +60,7 @@ struct PillButtonStyle: ButtonStyle {
             .foregroundStyle(color)
             .padding(.horizontal, 16)
             .frame(minHeight: 36)
-            .background(Color.fill, in: .capsule)
+            .background(isOnFill ? color.opacity(0.12) : .fill, in: .capsule)
             .padding(.vertical, 4)
             .contentShape(.rect)
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.45)

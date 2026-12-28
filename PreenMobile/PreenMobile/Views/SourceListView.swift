@@ -89,20 +89,29 @@ struct SourceListView: View {
 
     var body: some View {
         List {
-            ForEach(items) { item in
-                HStack(spacing: 14) {
-                    AppIcon(name: item.name, picture: .remote(item.icon), size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.name)
-                        Text(verbatim: item.note).font(.subheadline).foregroundStyle(item.failed ? Color.warn : .muted)
+            Section {
+                ForEach(items) { item in
+                    HStack(spacing: 14) {
+                        AppIcon(name: item.name, picture: .remote(item.icon), size: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: item.name)
+                            Text(verbatim: item.note).font(.subheadline).foregroundStyle(item.failed ? Color.warn : .muted)
+                        }
                     }
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
                 }
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .combine)
-            }
-            .onDelete { offsets in
-                let urls = offsets.map { items[$0].id }
-                urls.forEach(model.sources.remove)
+                .onDelete { offsets in
+                    let urls = offsets.map { items[$0].id }
+                    urls.forEach(model.sources.remove)
+                }
+                .onMove { from, to in
+                    var urls = items.map(\.id)
+                    urls.move(fromOffsets: from, toOffset: to)
+                    model.sources.order(urls)
+                }
+            } footer: {
+                if items.count > 1 { Text("Sırayı değiştirmek için basılı tutup sürükleyin.").foregroundStyle(Color.muted) }
             }
             .listRowBackground(Color.fill)
         }

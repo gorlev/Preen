@@ -189,6 +189,14 @@ final class SourcesModel {
         save()
     }
 
+    /// The order the user gave them here; the Mac keeps its own.
+    func order(_ urls: [URL]) {
+        restore()
+        list.order(urls)
+        show([])
+        save()
+    }
+
     /// Adds the Mac's sources. One the user removed here stays removed.
     func merge(_ urls: [URL]) {
         restore()
@@ -285,6 +293,7 @@ final class SourcesModel {
 
     #if DEBUG
     func show(sources: [Source], updates: [ManagedApp.ID: Update]) {
+        list.merge(sources.map(\.sourceURL))
         (self.sources, self.updates) = (sources, updates)
         listings = Self.listings(of: sources)
     }

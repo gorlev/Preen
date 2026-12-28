@@ -123,15 +123,33 @@ struct RemoveButton: View {
             }
             .accessibilityLabel(Text("\(app.name), kaldır"))
             .disabled(model.isBusy)
-            .confirmationDialog("\(app.name) kaldırılsın mı?", isPresented: $confirms, titleVisibility: .visible) {
-                Button("Kaldır", role: .destructive) {
-                    close()
-                    Task { await model.uninstall(app.id) }
-                }
-                Button("Vazgeç", role: .cancel) {}
-            } message: {
-                Text("Uygulama ve içindeki veriler bu iPhone'dan silinir.")
+            .confirmsRemoval(of: Binding(get: { confirms ? app : nil }, set: { confirms = $0 != nil }), close: close)
+        }
+    }
+}
+
+extension View {
+    /// Asks before an app goes with its data.
+    func confirmsRemoval(of app: Binding<ManagedApp?>, close: @escaping () -> Void = {}) -> some View {
+        modifier(RemovalDialog(app: app, close: close))
+    }
+}
+
+private struct RemovalDialog: ViewModifier {
+    @Binding var app: ManagedApp?
+    let close: () -> Void
+    @Environment(PhoneModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.alert("\(app?.name ?? "") kaldırılsın mı?",
+                      isPresented: Binding(get: { app != nil }, set: { if !$0 { app = nil } }), presenting: app) { app in
+            Button("Kaldır", role: .destructive) {
+                close()
+                Task { await model.uninstall(app.id) }
             }
+            Button("Vazgeç", role: .cancel) {}
+        } message: { _ in
+            Text("Uygulama ve içindeki veriler bu iPhone'dan silinir.")
         }
     }
 }

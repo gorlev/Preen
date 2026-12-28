@@ -1,22 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// Every app with the time it still opens.
-struct AppListView: View {
-    let plan: HomePlan
-    let open: (ManagedApp) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(plan.entries) { EntryRow(entry: $0, open: open) }
-        }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.15), value: plan)
-    }
-}
-
 /// One app: icon, name and the time left.
-private struct EntryRow: View {
+struct AppRow: View {
     let entry: HomePlan.Entry
     let open: (ManagedApp) -> Void
     @Environment(PhoneModel.self) private var model
@@ -53,6 +39,7 @@ private struct EntryRow: View {
         }
         .frame(minHeight: 48)
         .contentShape(.rect)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in min(iconSize, 72) + 14 }
     }
 
     // MARK: Below the name
@@ -68,6 +55,8 @@ private struct EntryRow: View {
                     Text(verbatim: update.summary).foregroundStyle(Color.accentColor)
                 } else if let update = model.sources.updates[app.id] {
                     Text("\(update.version.version) sürümü çıktı").foregroundStyle(Color.accentColor)
+                    // The button takes the place of the time left.
+                    if isUrgent(app), app.isSignedHere, !typeSize.isAccessibilitySize { timeLeft(app) }
                 } else if let source = app.renewal.source(isUrgent: isUrgent(app)) {
                     Text(verbatim: source).foregroundStyle(Color.muted)
                 }
@@ -98,8 +87,14 @@ private struct EntryRow: View {
                 if model.statuses[app.id] == .renewed {
                     Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
                 }
-                // Below the name in very large text.
-                if !typeSize.isAccessibilitySize { timeLeft(app).font(.body) }
+                if model.updatableApps.contains(where: { $0.id == app.id }) {
+                    Button("Güncelle") { model.offerUpdate(for: app.id) }
+                        .buttonStyle(PillButtonStyle(isOnFill: true))
+                        .disabled(model.isBusy)
+                } else if !typeSize.isAccessibilitySize {
+                    // Below the name in very large text.
+                    timeLeft(app).font(.body)
+                }
             }
         }
     }

@@ -56,6 +56,17 @@ struct SourcesTests {
         SourcesModel(root: root, session: SourceServer.session, now: { date })
     }
 
+    @Test func keepsTheOrderOfTheUser() {
+        let urls = ["a", "b", "c"].map { URL(string: "https://\($0).example.com/apps.json")! }
+        var list = SourceList()
+        list.merge(urls)
+        list.order([urls[2], URL(string: "https://gone.example.com")!, urls[0]])
+        #expect(list.addresses == [urls[2], urls[0], urls[1]])
+        let new = URL(string: "https://d.example.com/apps.json")!
+        list.merge(urls + [new])
+        #expect(list.addresses == [urls[2], urls[0], urls[1], new])
+    }
+
     @Test func readsPastedAddresses() {
         #expect(SourceAddress.parse("  ornek.com/apps.json\n")?.absoluteString == "https://ornek.com/apps.json")
         #expect(SourceAddress.parse("http://ornek.com")?.absoluteString == "https://ornek.com")

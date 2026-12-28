@@ -29,6 +29,12 @@ struct SourceList: Codable, Equatable, Sendable {
         if !removed.contains(where: { SourceAddress.isSame($0, url) }) { removed.append(url) }
     }
 
+    /// Puts these first, in this order. Later additions go to the end.
+    mutating func order(_ urls: [URL]) {
+        let first = urls.filter(addresses.contains)
+        addresses = first + addresses.filter { !first.contains($0) }
+    }
+
     mutating func merge(_ urls: [URL]) {
         for url in urls.compactMap({ SourceAddress.parse($0.absoluteString) })
         where !contains(url) && !removed.contains(where: { SourceAddress.isSame($0, url) }) {

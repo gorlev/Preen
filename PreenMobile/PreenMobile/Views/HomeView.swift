@@ -2,29 +2,26 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The main screen: a headline, the apps and one button.
+/// The main screen: how things stand, new versions and the installed apps.
 struct HomeView: View {
     @Binding var local: LocalSheet?
     let browse: () -> Void
     @Environment(PhoneModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.verticalSizeClass) private var height
     @State private var picksFile = false
     @State private var asksLink = false
     @State private var link = ""
+    @State private var removing: ManagedApp?
 
     private var plan: HomePlan {
         HomePlan(apps: model.apps, installing: model.installation?.app, now: model.now())
     }
 
     var body: some View {
-        let plan = plan
-        Group {
-            if height == .compact, !typeSize.isAccessibilitySize {
-                landscape(plan)
-            } else {
-                portrait(plan)
-            }
+        NavigationStack {
+            content(plan)
+                .navigationTitle("Uygulamalarım")
+                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbar { addMenu }
         }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: [.ipa]) { result in
             guard case .success(let file) = result else { return }
@@ -44,102 +41,73 @@ struct HomeView: View {
         } message: {
             Text(".ipa dosyasının bağlantısını yapıştırın.")
         }
+        .confirmsRemoval(of: $removing)
     }
 
-    private func portrait(_ plan: HomePlan) -> some View {
-        // A headline in very large text would leave no room for the apps.
-        let scrollsHeader = typeSize.isAccessibilitySize
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if scrollsHeader { header(plan) }
-                list(plan).padding(.top, 24)
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
-        }
-        .refreshable { await model.refresh() }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if !scrollsHeader {
-                header(plan)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 4)
-                    .background(Color(.systemBackground))
+    private var addMenu: some View {
+        Menu("Uygulama Ekle", systemImage: "plus") {
+            Button("Dosyalar'dan Seç", systemImage: "doc") { picksFile = true }
+            Button("Bağlantıdan İndir", systemImage: "link") {
+                link = ""
+                asksLink = true
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            MainAction(plan: plan, browse: browse)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(Color(.systemBackground))
-        }
+        .disabled(model.isBusy && model.activity != .reading)
     }
 
-    /// The headline and the button beside the apps.
-    private func landscape(_ plan: HomePlan) -> some View {
-        HStack(alignment: .top, spacing: 32) {
-            VStack(alignment: .leading, spacing: 12) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Headline(plan: plan)
-                        HomeNotes()
+    private func content(_ plan: HomePlan) -> some View {
+        let updatable = model.updatableApps.map(\.id)
+        let updates = plan.entries.filter { updatable.contains($0.id) }
+        let others = plan.entries.filter { !updatable.contains($0.id) }
+        return List {
+            Group {
+                Section { StatusCard(plan: plan) }
+                if !updates.isEmpty {
+                    Section { rows(updates) } header: { UpdatesHeader(count: updates.count) }
+                }
+                if !others.isEmpty {
+                    Section { rows(others) } header: {
+                        if !updates.isEmpty { Text("Diğerleri").foregroundStyle(Color.muted) }
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                MainAction(plan: plan, browse: browse)
+                if ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
             }
-            .frame(maxWidth: 300)
-            ScrollView { list(plan).padding(.bottom, 16) }
-                .refreshable { await model.refresh() }
-            addButton
+            .listRowBackground(Color.fill)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-    }
-
-    private var addButton: some View {
-        AddButton(pickFile: { picksFile = true }, askLink: {
-            link = ""
-            asksLink = true
-        })
-    }
-
-    @ViewBuilder private func header(_ plan: HomePlan) -> some View {
-        let isLarge = typeSize.isAccessibilitySize
-        VStack(alignment: .leading, spacing: 0) {
-            if isLarge {
-                HStack(spacing: 10) {
-                    Spacer()
-                    addButton
-                }
-                .padding(.bottom, 8)
-                Headline(plan: plan)
-            } else {
-                HStack(alignment: .top, spacing: 8) {
-                    Headline(plan: plan)
-                        .padding(.top, 5)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    addButton
-                }
-                .padding(.trailing, -4)
-            }
-            HomeNotes()
+        .quietGroups()
+        .animation(.default, value: plan)
+        .refreshable {
+            await model.refresh()
+            await model.checkForUpdates()
         }
-        .padding(.top, 6)
-    }
-
-    @ViewBuilder private func list(_ plan: HomePlan) -> some View {
-        VStack(alignment: .leading, spacing: 28) {
+        .overlay {
             if plan.entries.isEmpty {
-                Text("Dosyalar'dan, bir bağlantıdan ya da kaynaklardan uygulama kurabilirsiniz.")
-                    .foregroundStyle(Color.muted)
-            } else {
-                UpdateRow()
-                AppListView(plan: plan) { app in show(app) }
+                VStack(spacing: 24) {
+                    SheetText(title: Text("Henüz uygulama yok"),
+                              text: Text("Dosyalar'dan, bir bağlantıdan ya da kaynaklardan uygulama kurabilirsiniz."))
+                    Button("Kaynaklara Göz At", action: browse).buttonStyle(MainButtonStyle()).frame(maxWidth: 260)
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
             }
-            ReminderOffer()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func rows(_ entries: [HomePlan.Entry]) -> some View {
+        ForEach(entries) { entry in
+            AppRow(entry: entry, open: show)
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if case .app(let app) = entry, !app.isPreen, !model.isBusy {
+                        Button("Kaldır", systemImage: "trash") { removing = app }.tint(.danger)
+                    }
+                }
+                .swipeActions(edge: .leading) {
+                    if case .app(let app) = entry, app.isRenewable, !model.isBusy {
+                        Button("Yenile", systemImage: "arrow.clockwise") { Task { await model.renew(only: app.id) } }
+                            .tint(.accentColor)
+                    }
+                }
+        }
     }
 
     /// An app with a new version opens on it; everything else is there too.
@@ -152,21 +120,28 @@ struct HomeView: View {
     }
 }
 
-private struct Headline: View {
+/// What matters most now, how a run is going, and the one button for it.
+private struct StatusCard: View {
     let plan: HomePlan
     @Environment(PhoneModel.self) private var model
-    @ScaledMetric(relativeTo: .title) private var size = 30
 
     var body: some View {
-        Text(verbatim: text)
-            .font(.system(size: min(size, 52), weight: .bold))
-            .tracking(-0.5)
-            .lineLimit(4)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
+        if !plan.entries.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: text)
+                    .font(.title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .accessibilityAddTraits(.isHeader)
+                HomeNotes()
+                if model.activity == .renewing, let progress = model.progress, progress.total > 1 {
+                    ProgressView(value: Double(progress.done), total: Double(progress.total)).padding(.top, 14)
+                }
+                action.padding(.top, 16)
+            }
+            .padding(.vertical, 8)
             .animation(.default, value: text)
-            .accessibilityAddTraits(.isHeader)
+        }
     }
 
     private var text: String {
@@ -177,76 +152,59 @@ private struct Headline: View {
         if model.activity == .renewing { return String(localized: "Yenileniyor") }
         return plan.headline.text
     }
-}
 
-private struct AddButton: View {
-    @Environment(PhoneModel.self) private var model
-    let pickFile: () -> Void
-    let askLink: () -> Void
-
-    var body: some View {
-        Menu {
-            Button("Dosyalar'dan Seç", systemImage: "doc", action: pickFile)
-            Button("Bağlantıdan İndir", systemImage: "link", action: askLink)
-        } label: {
-            RoundSymbol(name: "plus")
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Uygulama Ekle"))
-        .disabled(model.isBusy && model.activity != .reading)
-    }
-}
-
-/// "Tümünü Yenile", or "Durdur" while something runs.
-/// Above the apps while some have new versions to install here.
-private struct UpdateRow: View {
-    @Environment(PhoneModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let apps = model.updatableApps
-        if let first = apps.first, model.installation == nil {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
-            layout {
-                Text("\(apps.count) uygulama için güncelleme var")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Group {
-                    if apps.count == 1 {
-                        Button("Güncelle") { model.offerUpdate(for: first.id) }
-                    } else {
-                        Button("Tümünü Güncelle") { Task { await model.updateAll() } }
-                    }
-                }
-                .buttonStyle(PillButtonStyle())
-                .disabled(model.isBusy)
-            }
-        }
-    }
-}
-
-private struct MainAction: View {
-    let plan: HomePlan
-    let browse: () -> Void
-    @Environment(PhoneModel.self) private var model
-
-    var body: some View {
+    /// "Tümünü Yenile", or "Durdur" while something runs.
+    @ViewBuilder private var action: some View {
         if model.activity == .renewing {
             Button("Durdur") { model.stopRenewing() }
-                .buttonStyle(MainButtonStyle(isQuiet: true))
+                .buttonStyle(CardButtonStyle(isQuiet: true))
                 .disabled(model.isStopping)
         } else if model.installation != nil {
             Button("Durdur") { model.stopInstalling() }
-                .buttonStyle(MainButtonStyle(isQuiet: true))
+                .buttonStyle(CardButtonStyle(isQuiet: true))
                 .disabled(model.isStopping)
         } else if !model.renewableApps.isEmpty {
             Button("Tümünü Yenile") { Task { await model.renew() } }
-                .buttonStyle(MainButtonStyle(isQuiet: !plan.isUrgent))
+                .buttonStyle(CardButtonStyle(isQuiet: !plan.isUrgent))
                 .disabled(model.isBusy)
-        } else if model.apps.isEmpty {
-            Button("Kaynaklara Göz At", action: browse)
-                .buttonStyle(MainButtonStyle())
         }
+    }
+}
+
+/// `MainButtonStyle` on a filled group.
+private struct CardButtonStyle: ButtonStyle {
+    let isQuiet: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(isQuiet ? Color.accentColor : .onAccent)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(isQuiet ? Color.accentColor.opacity(0.12) : .accentColor, in: .capsule)
+            .contentShape(.capsule)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+    }
+}
+
+private struct UpdatesHeader: View {
+    let count: Int
+    @Environment(PhoneModel.self) private var model
+
+    var body: some View {
+        HStack {
+            Text("Güncellemeler").foregroundStyle(Color.muted)
+            Spacer()
+            if count > 1 {
+                Button("Tümünü Güncelle") { Task { await model.updateAll() } }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .disabled(model.isBusy)
+            }
+        }
+        .textCase(nil)
     }
 }
 

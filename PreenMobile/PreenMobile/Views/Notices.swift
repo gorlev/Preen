@@ -77,7 +77,7 @@ struct QuietDisclosure: DisclosureGroupStyle {
     }
 }
 
-/// Under the headline: how the last run ended, or why the dates may be old.
+/// Below the status: how the last run ended, or why the dates may be old.
 struct HomeNotes: View {
     @Environment(PhoneModel.self) private var model
 
@@ -112,9 +112,13 @@ struct HomeNotes: View {
 struct ReminderOffer: View {
     @Environment(PhoneModel.self) private var model
 
+    static func isShown(in model: PhoneModel) -> Bool {
+        model.state?.remindersEnabled == nil && (!model.isBusy || model.activity == .reading)
+            && model.apps.contains { $0.expiresAt != nil }
+    }
+
     var body: some View {
-        if model.state?.remindersEnabled == nil, !model.isBusy || model.activity == .reading,
-           model.apps.contains(where: { $0.expiresAt != nil }) {
+        if Self.isShown(in: model) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Uygulamalar kapanmadan önce haber verilsin mi?")
                     .foregroundStyle(Color.muted)

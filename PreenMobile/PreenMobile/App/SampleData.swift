@@ -51,7 +51,7 @@ enum SampleData {
                                  remindersEnabled: screen == .list ? nil : true,
                                  origins: origins(of: apps))
         model.remindersAllowed = true
-        if [.certificates, .addcertificate, .installchoice].contains(screen) { model.certificates = certificates(now: now) }
+        if [.settings, .certificates, .addcertificate, .installchoice].contains(screen) { model.certificates = certificates(now: now) }
         if screen != .nosources { showSources(on: model, withUpdate: [.update, .sources, .source, .many].contains(screen)) }
         model.phase = .ready
         return await finish(screen, on: model, now: now)

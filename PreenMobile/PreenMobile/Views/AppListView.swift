@@ -21,6 +21,10 @@ struct AppRow: View {
             }
             .buttonStyle(RowButtonStyle())
             .accessibilityLabel(Text(verbatim: spoken(app)))
+            // The label hides the button inside the row.
+            .accessibilityActions {
+                if canUpdate(app), !model.isBusy { Button("Güncelle") { model.offerUpdate(for: app.id) } }
+            }
         }
     }
 
@@ -32,6 +36,7 @@ struct AppRow: View {
                     .font(.body.weight(.medium))
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
                 subtitle
+                if typeSize.isAccessibilitySize, case .app(let app) = entry { updateButton(app).padding(.top, 4) }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
@@ -87,15 +92,23 @@ struct AppRow: View {
                 if model.statuses[app.id] == .renewed {
                     Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
                 }
-                if model.updatableApps.contains(where: { $0.id == app.id }) {
-                    Button("Güncelle") { model.offerUpdate(for: app.id) }
-                        .buttonStyle(PillButtonStyle(isOnFill: true))
-                        .disabled(model.isBusy)
-                } else if !typeSize.isAccessibilitySize {
-                    // Below the name in very large text.
-                    timeLeft(app).font(.body)
+                // Both go below the name in very large text.
+                if !typeSize.isAccessibilitySize {
+                    if canUpdate(app) { updateButton(app) } else { timeLeft(app).font(.body) }
                 }
             }
+        }
+    }
+
+    private func canUpdate(_ app: ManagedApp) -> Bool {
+        stage == nil && model.statuses[app.id] != .renewing && model.updatableApps.contains { $0.id == app.id }
+    }
+
+    @ViewBuilder private func updateButton(_ app: ManagedApp) -> some View {
+        if canUpdate(app) {
+            Button("Güncelle") { model.offerUpdate(for: app.id) }
+                .buttonStyle(PillButtonStyle(isOnFill: true))
+                .disabled(model.isBusy)
         }
     }
 

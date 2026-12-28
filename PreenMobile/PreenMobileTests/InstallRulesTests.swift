@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Testing
+@testable import Preen
+
+struct InstallRulesTests {
+    private let paid = PhoneTransfer.Account(email: "ad@ornek.com", teamID: "PAID", teams: [
+        AppleTeam(id: "TEAM", name: "Ad", isFree: true), AppleTeam(id: "PAID", name: "Ad", isFree: false),
+    ], hasSession: true)
+
+    private func copy(_ id: String, _ identifier: String?) -> InstallRules.Copy {
+        .init(bundleIdentifier: id, applicationIdentifier: identifier, version: "1")
+    }
+
+    private func target(_ id: String, replacing app: ManagedApp? = nil, copies: [InstallRules.Copy] = [],
+                        account: PhoneTransfer.Account = Sample.account) throws -> InstallRules.Target {
+        try InstallRules.target(for: id, replacing: app, copies: copies, account: account, ownBundleIdentifier: Sample.ownID)
+    }
+
+    private func kind(_ body: () throws -> InstallRules.Target) -> PhoneProblem.Kind? {
+        do { _ = try body(); return nil } catch { return (error as? PhoneProblem)?.kind }
+    }
+
+    // MARK: Refusals
+
+    @Test func refusesWhatCannotRun() {
+        func refusal(_ id: String = "a", _ minimum: String? = nil, _ families: [Int] = [1], encrypted: Bool = false,
+                     kind: Device.Kind = .iphone) -> PhoneProblem.Kind? {
+            InstallRules.refusal(bundleIdentifier: id, minOSVersion: minimum, families: families, isEncrypted: encrypted,
+                                 systemVersion: "17.4", kind: kind)?.kind
+        }
+        #expect(refusal() == nil)
+        #expect(refusal(encrypted: true) == .encryptedApp)
+        #expect(refusal("a", nil, [3]) == .otherPlatform)
+        #expect(refusal("a", nil, [2]) == .otherPlatform)
+        #expect(refusal("a", nil, [2], kind: .ipad) == nil)
+        #expect(refusal("a", nil, []) == nil)
+        #expect(refusal("a", "17.4") == nil)
+        #expect(refusal("a", "18.0") == .systemTooOld("18.0"))
+        #expect(refusal(PhoneTransfer.phoneBundleIdentifier) == .isPreen)
+    }
+
+    // MARK: Places
+
+    @Test func countsOnlyAppsOfFreeTeams() {
+        let copies = [copy(Sample.ownID, "TEAM.\(Sample.ownID)"), copy("a", "TEAM.a"), copy("b", "OTHER.b"), copy("c", nil)]
+        #expect(InstallRules.places(for: Sample.account, copies: copies)?.used == 2)
+        #expect(InstallRules.places(for: paid, copies: copies) == nil)
+        #expect(InstallRules.places(for: nil, copies: copies) == nil)
+    }
+
+    @Test func aFullPhoneStillTakesUpdates() throws {
+        let copies = ["x.TEAM", "y.TEAM", Sample.ownID].map { copy($0, "TEAM.\($0)") }
+        #expect(kind { try target("z", copies: copies) } == .noPlace)
+        #expect(try target("x", copies: copies).replaces?.bundleIdentifier == "x.TEAM")
+    }
+
+    // MARK: Targets
+
+    @Test func aNewAppGetsAnIdOfItsOwn() throws {
+        #expect(try target("a") == .init(teamID: "TEAM", bundleIdentifier: "a.TEAM"))
+        #expect(try target("a.TEAM").bundleIdentifier == "a.TEAM")
+    }
+
+    @Test func anUpdateKeepsBundleAndAppID() throws {
+        let own = try target("a", copies: [copy("a.TEAM", "TEAM.a.TEAM")])
+        #expect(own.bundleIdentifier == "a.TEAM" && own.existingAppID == nil)
+        // Signed elsewhere, under a wildcard or another App ID.
+        let inPlace = try target("a", copies: [copy("a", "TEAM.xyz.other")])
+        #expect(inPlace.bundleIdentifier == "a" && inPlace.existingAppID == "xyz.other")
+        // An own App ID that does not follow the naming rule is reused as is.
+        #expect(try target("a", copies: [copy("a", "TEAM.a")]).existingAppID == "a")
+    }
+
+    @Test func leavesAppsOfOtherTeamsAlone() {
+        let app = Sample.app("a", days: 1)
+        #expect(kind { try target("a", replacing: app, copies: [copy("a", "OTHER.a")]) } == .otherTeam)
+        #expect(kind { try target("a", replacing: app, copies: [copy("a", nil)]) } == .unknownApplication)
+    }
+
+    @Test func doesNotLoseTweaks() {
+        var app = Sample.app("a.TEAM", days: 1)
+        app.record.options.injections = [URL(fileURLWithPath: "/tweak.dylib")]
+        #expect(kind { try target("a", replacing: app, copies: [copy("a.TEAM", "TEAM.a.TEAM")]) } == .macFilesNeeded)
+    }
+
+    @Test func neverReplacesPreen() {
+        #expect(kind { try target("com.preen.mobile", copies: [copy(Sample.ownID, "TEAM.\(Sample.ownID)")]) } == .isPreen)
+        #expect(kind { try target("com.preen.mobile") } == .isPreen)
+    }
+
+    // MARK: What is replaced
+
+    @Test func findsTheInstalledApp() {
+        let apps = [Sample.app("a.TEAM", days: 1), Sample.app("renamed", days: 1), Sample.app("c", days: 1)]
+        let origins = [AppOrigin(installedBundleIdentifier: "renamed", bundleIdentifier: "b")]
+        func found(_ id: String) -> String? {
+            InstallRules.installedApp(for: id, in: apps, origins: origins, account: Sample.account)?.record.bundleIdentifier
+        }
+        #expect(found("a") == "a.TEAM")
+        #expect(found("b") == "renamed")
+        #expect(found("c") == "c")
+        #expect(found("d") == nil)
+        #expect(found("") == nil)
+    }
+
+    // MARK: Provisions and outcomes
+
+    private func provision(_ identifier: String = "TEAM.a", serials: [String] = ["AB12"]) -> AppProvision {
+        AppProvision(p12URL: URL(fileURLWithPath: "/a"), p12Password: "", profileURL: URL(fileURLWithPath: "/b"),
+                     bundleIdentifier: "a", applicationIdentifier: identifier, certificateSerial: "00:ab:12",
+                     certificateSerials: serials, expiresAt: Sample.days(7))
+    }
+
+    @Test func refusesProfilesThatWouldLoseData() throws {
+        let target = try target("a", copies: [copy("a", "TEAM.a")])
+        #expect(InstallRules.refusal(of: provision(), for: target) == nil)
+        #expect(InstallRules.refusal(of: provision("TEAM.b"), for: target)?.kind == .otherApplication)
+        #expect(InstallRules.refusal(of: provision(serials: ["CD"]), for: target)?.kind == .otherCertificate)
+    }
+
+    @Test func tellsWhetherAnInstallWorked() {
+        func outcome(_ version: String?, days: Double?) -> InstallRules.Outcome {
+            var app = Sample.deviceApp("a")
+            app.version = version ?? ""
+            return InstallRules.outcome(
+                of: provision(), version: "2", replacing: copy("a", "TEAM.a"), installed: version == nil ? [] : [app],
+                profiles: days.map { [.init(applicationIdentifier: "TEAM.a", expiresAt: Sample.days($0))] } ?? [])
+        }
+        #expect(outcome("2", days: 7) == .installed)
+        #expect(outcome("2", days: 3) == .withoutProfile)
+        #expect(outcome("1", days: 7) == .missing)
+        #expect(outcome(nil, days: 7) == .missing)
+    }
+
+    @Test func aMadeUpVersionNumberIsForOneVersion() {
+        var record = Sample.record("a", days: 1)
+        record.installedVersion = "1"
+        record.options.bundleVersion = "99"
+        record.options.displayName = "Benim"
+        #expect(InstallRules.options(for: "1", replacing: record).bundleVersion == "99")
+        let next = InstallRules.options(for: "2", replacing: record)
+        #expect(next.bundleVersion.isEmpty && next.displayName == "Benim")
+    }
+
+    @Test func installerErrorsAreExplained() {
+        func kind(_ details: String) -> PhoneProblem.Kind { PhoneProblem(.device, details: details).asInstallProblem.kind }
+        #expect(kind("Application verification failed: This device has reached the maximum number of installed apps") == .noPlace)
+        #expect(kind("unknown error `MismatchedApplicationIdentifierEntitlement` returned from device") == .otherTeam)
+        #expect(kind("unknown error `X` returned from device") == .installRefused)
+        #expect(kind("device socket io failed") == .device)
+    }
+}

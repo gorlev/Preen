@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// An app that could be installed: an .ipa the user opened or a version from a
+/// source, which is downloaded once the user confirms.
+struct IncomingApp: Identifiable, Equatable, Sendable {
+    enum Origin: Equatable, Sendable {
+        /// An .ipa in Preen's own temporary folder.
+        case file(URL)
+        case download(URL, source: URL?)
+    }
+
+    var id = UUID()
+    var origin: Origin
+    var name: String
+    /// The bundle id in the .ipa, before signing changes it.
+    var bundleIdentifier: String
+    var version: String
+    var minOSVersion: String?
+    var iconURL: URL?
+    var iconData: Data?
+    var sizeBytes: Int64?
+    /// The source's text about this version.
+    var changes: String?
+    /// The installed app the user chose to update.
+    var requested: ManagedApp.ID?
+    /// The installed app this one takes the place of; its data stays.
+    var replaces: ManagedApp.ID?
+    /// What it is signed with; nil until the model has looked at it.
+    var signer: SigningChoice?
+    /// Why it cannot be installed: encrypted, for another system, too new.
+    var refusal: PhoneProblem?
+    /// Why it cannot be installed with what it would be signed with.
+    var conflict: PhoneProblem?
+
+    var blocker: PhoneProblem? { refusal ?? conflict }
+}
+
+/// The install in progress.
+struct Installation: Equatable, Sendable {
+    enum Stage: Equatable, Sendable {
+        /// 0...1, or nil while the size is unknown.
+        case downloading(Double?)
+        case signing
+        case installing
+    }
+
+    var app: IncomingApp
+    var stage: Stage
+}
+
+/// The apps a free Apple ID may have on one phone.
+struct AppPlaces: Equatable, Sendable {
+    static let freeLimit = 3
+    var used: Int
+    var limit = AppPlaces.freeLimit
+    var isFull: Bool { used >= limit }
+}
+
+enum Route: Equatable, Sendable {
+    case apps
+    case update(ManagedApp.ID)
+}

@@ -87,7 +87,7 @@ enum DeviceService {
     }
 
     /// Runs an FFI call under the serialization lock and returns its (freed) string.
-    private static func callBackend(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
+    static func callBackend(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
         withBackend {
             guard let raw = ffi() else { return nil }
             defer { preen_string_free(raw) }
@@ -404,7 +404,7 @@ enum DeviceService {
         _ = callBackend { preen_idevice_configure_remote_storage(path) }
     }
 
-    private static func errorMessage(from response: String) -> String? {
+    static func errorMessage(from response: String) -> String? {
         guard let data = response.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return nil

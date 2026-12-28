@@ -225,6 +225,13 @@ enum AppleIDService {
         _ = call { preen_appleid_logout() }
     }
 
+    /// Writes the signed-in account's session, without the password, into
+    /// `folder` for Preen on the iPhone. Throws when there is no session.
+    static func exportSession(to folder: URL) throws {
+        ensureConfigured()
+        try expectOK(call { preen_appleid_export_session(folder.path) })
+    }
+
     /// Blocking (call off the main actor). Registers the device, ensures the
     /// certificate and App ID (+ app group), downloads the profile, writes the
     /// .p12 and .mobileprovision into a fresh temp folder.

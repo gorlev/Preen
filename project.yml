@@ -118,6 +118,19 @@ targets:
           export RUSTFLAGS="--remap-path-prefix=$HOME=~"
           cd "$SRCROOT/Preen/Vendor/preen-idevice"
           cargo build --release --target aarch64-apple-darwin
+    postBuildScripts:
+      # Preen for the iPhone, when scripts/build-mobile.sh has built it. A
+      # script rather than a resource entry, which would need the file.
+      - name: Copy the iPhone app
+        basedOnDependencyAnalysis: false
+        # Named, so that the app is signed again when only this file changed.
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/PreenMobile.ipa
+        script: |
+          ipa="$SRCROOT/build/mobile/PreenMobile.ipa"
+          copy="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PreenMobile.ipa"
+          rm -f "$copy"
+          if [ -f "$ipa" ]; then cp "$ipa" "$copy"; fi
     info:
       path: Preen/Resources/Info.plist
       properties:

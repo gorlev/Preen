@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:$PATH"
 
+echo "==> Building Preen for the iPhone"
+scripts/build-mobile.sh
+
 echo "==> Generating project"
 xcodegen generate >/dev/null
 

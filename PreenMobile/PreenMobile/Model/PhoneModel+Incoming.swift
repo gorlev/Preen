@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import UIKit
+
+/// What could be installed: files, links and versions from the sources.
+extension PhoneModel {
+    /// Reads an .ipa from Files, Safari or the share sheet and shows it.
+    func open(file: URL) async {
+        guard activity != .installing else {
+            installProblem = PhoneProblem(.busy)
+            return
+        }
+        installProblem = nil
+        do {
+            let (copy, contents) = try await Task.detached(priority: .userInitiated) {
+                let copy = try InstallFolder.take(file)
+                do { return (copy, try IPAFile(reading: copy)) } catch {
+                    InstallFolder.remove(copy.deletingLastPathComponent())
+                    throw error
+                }
+            }.value
+            show(IncomingApp(origin: .file(copy), name: contents.metadata.name,
+                             bundleIdentifier: contents.metadata.bundleIdentifier, version: contents.metadata.version,
+                             minOSVersion: contents.metadata.minOSVersion, iconData: contents.iconData,
+                             sizeBytes: contents.size, refusal: refusal(of: contents)))
+        } catch {
+            installProblem = .from(error)
+        }
+    }
+
+    /// Shows the app behind a direct link to an .ipa.
+    func open(link: URL) async {
+        guard activity != .installing else {
+            installProblem = PhoneProblem(.busy)
+            return
+        }
+        installProblem = nil
+        guard FileDownload.isSecure(link) else {
+            installProblem = PhoneProblem(.insecureLink)
+            return
+        }
+        // Without an answer the file name has to do until the download.
+        let metadata = await tools.metadata(link)
+        let name = link.deletingPathExtension().lastPathComponent
+        show(IncomingApp(origin: .download(link, source: nil), name: metadata?.name ?? (name.isEmpty ? link.host() ?? "" : name),
+                         bundleIdentifier: metadata?.bundleIdentifier ?? "", version: metadata?.version ?? "",
+                         minOSVersion: metadata?.minOSVersion,
+                         refusal: metadata.flatMap { InstallRules.refusal(
+                             bundleIdentifier: $0.bundleIdentifier, minOSVersion: $0.minOSVersion,
+                             families: $0.deviceFamilies, systemVersion: systemVersion, kind: deviceKind) }))
+    }
+
+    /// Shows a version from a source.
+    func offer(_ app: StoreApp, version: AppVersion, from source: Source) {
+        show(incoming(app, version, source))
+    }
+
+    /// Shows the new version of an installed app.
+    func offerUpdate(for id: ManagedApp.ID) {
+        guard let update = sources.updates[id] else { return }
+        var app = incoming(update.app, update.version, update.source)
+        app.requested = id
+        show(app)
+    }
+
+    private func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {
+        let refusal = FileDownload.isSecure(version.downloadURL)
+            ? InstallRules.refusal(bundleIdentifier: app.bundleIdentifier, minOSVersion: version.minOSVersion,
+                                   systemVersion: systemVersion, kind: deviceKind)
+            : PhoneProblem(.insecureLink)
+        return IncomingApp(origin: .download(version.downloadURL, source: source.sourceURL), name: app.name,
+                           bundleIdentifier: app.bundleIdentifier, version: version.version,
+                           minOSVersion: version.minOSVersion, iconURL: app.iconURL,
+                           sizeBytes: version.sizeBytes > 0 ? version.sizeBytes : nil,
+                           changes: version.localizedDescription.isEmpty ? nil : version.localizedDescription,
+                           refusal: refusal)
+    }
+
+    private func show(_ app: IncomingApp) {
+        guard activity != .installing else {
+            discardFile(of: app)
+            return
+        }
+        installProblem = nil
+        incoming = completed(app)
+    }
+
+    /// Finds the app this one replaces, and whether this phone can do that.
+    func completed(_ app: IncomingApp) -> IncomingApp {
+        var app = app
+        let choices = signingChoices(for: app)
+        let signer = app.signer.flatMap { choices.contains($0) ? $0 : nil } ?? defaultChoice(for: app, among: choices)
+        app.signer = signer
+        let replaced = installedApp(for: app, signedWith: signer)
+        (app.replaces, app.conflict) = (replaced?.id, nil)
+        // A link may not say what is behind it until the download.
+        guard app.refusal == nil, !app.bundleIdentifier.isEmpty else { return app }
+        do {
+            _ = try target(for: app, signedWith: signer, replacing: replaced)
+        } catch let problem as PhoneProblem where signer != .appleID && problem.kind != .unknownApplication {
+            app.conflict = problem
+        } catch let problem as PhoneProblem
+            where replaced != nil && [.isPreen, .otherTeam, .macFilesNeeded, .signedDifferently].contains(problem.kind) {
+            app.conflict = problem
+        } catch {
+            // Decided again when installing, with a fresh list.
+        }
+        return app
+    }
+
+    /// The installed app that `app` is a version of when signed this way.
+    func installedApp(for app: IncomingApp, signedWith choice: SigningChoice) -> ManagedApp? {
+        if let requested = apps.first(where: { $0.id == app.requested }) { return requested }
+        guard let certificate = certificate(for: choice) else { return installedApp(for: app.bundleIdentifier) }
+        guard let own = CertificateRules.bundleIdentifier(for: app.bundleIdentifier, with: certificate),
+              let found = apps.first(where: { $0.record.bundleIdentifier == own }) else { return nil }
+        // Under the profile's App ID it may be another app altogether.
+        let origin = state?.origins?.first { $0.installedBundleIdentifier == own }?.bundleIdentifier
+        return own == app.bundleIdentifier || origin == app.bundleIdentifier ? found : nil
+    }
+
+    /// How to sign the app, by what is known about this phone now.
+    func target(for app: IncomingApp, signedWith choice: SigningChoice, replacing replaced: ManagedApp?) throws -> InstallRules.Target {
+        if case .certificate = choice {
+            guard let certificate = certificate(for: choice) else { throw PhoneProblem(certificate: .missing) }
+            guard !certificate.isExpired(at: now()) else { throw PhoneProblem(certificate: .expired) }
+            return try CertificateRules.target(for: app.bundleIdentifier, with: certificate, replacing: replaced,
+                                               deviceApps: deviceApps, copies: copies, origins: state?.origins ?? [],
+                                               ownBundleIdentifier: ownBundleIdentifier)
+        }
+        guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
+        return try InstallRules.target(for: app.bundleIdentifier, replacing: replaced, copies: copies, account: account,
+                                       ownBundleIdentifier: ownBundleIdentifier)
+    }
+
+    /// After the list of installed apps was read again.
+    func updateIncoming() {
+        guard let app = incoming, installation == nil else { return }
+        let new = completed(app)
+        if new != app { incoming = new }
+    }
+
+    /// Deletes the .ipa of an app that is no longer shown.
+    func discardFile(of app: IncomingApp?) {
+        guard let app, case .file(let file) = app.origin, installation?.app.id != app.id else { return }
+        InstallFolder.remove(file.deletingLastPathComponent())
+    }
+
+    // MARK: Facts
+
+    var copies: [InstallRules.Copy] { InstallRules.copies(deviceApps, apps) }
+
+    /// The Mac knows whether this is an iPad.
+    var deviceKind: Device.Kind {
+        state?.records.first?.deviceKind ?? (UIDevice.current.model.hasPrefix("iPad") ? .ipad : .iphone)
+    }
+
+    func installedApp(for bundleIdentifier: String) -> ManagedApp? {
+        InstallRules.installedApp(for: bundleIdentifier, in: apps, origins: state?.origins ?? [], account: state?.account)
+    }
+
+    func refusal(of file: IPAFile) -> PhoneProblem? {
+        InstallRules.refusal(bundleIdentifier: file.metadata.bundleIdentifier, minOSVersion: file.metadata.minOSVersion,
+                             families: file.metadata.deviceFamilies, isEncrypted: file.isEncrypted,
+                             systemVersion: systemVersion, kind: deviceKind)
+    }
+}

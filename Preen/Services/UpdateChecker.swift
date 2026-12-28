@@ -34,8 +34,7 @@ extension AppModel {
 
     /// True when `candidate` is a later version than `current` ("2.10" > "2.9").
     nonisolated static func isNewer(_ candidate: String, than current: String) -> Bool {
-        candidate.trimmingCharacters(in: .whitespaces)
-            .compare(current.trimmingCharacters(in: .whitespaces), options: .numeric) == .orderedDescending
+        UpdateRules.isNewer(candidate, than: current)
     }
 
     /// Reloads the sources when the last check is older than the interval,
@@ -79,17 +78,13 @@ extension AppModel {
     /// reach every device.
     nonisolated static func offeredVersion(for app: LibraryApp, among versions: [AppVersion],
                                            installs: [InstallRecord]) -> AppVersion? {
-        if app.ignoresUpdates == true { return nil }
-        return versions.first { version in
-            if isNewer(app.version, than: version.version) { return false }
-            if let skipped = app.skippedVersion, !isNewer(version.version, than: skipped) { return false }
-            if installs.isEmpty { return isNewer(version.version, than: app.version) }
-            return installs.contains {
-                guard isNewer(version.version, than: $0.installedVersion ?? app.version) else { return false }
-                return $0.options.supportOlderOS
-                    || SystemVersion.isSupported(minimum: version.minOSVersion, on: $0.deviceOSVersion)
-            }
-        }
+        UpdateRules.offeredVersion(
+            among: versions, current: app.version, skipped: app.skippedVersion,
+            ignoresUpdates: app.ignoresUpdates == true,
+            installs: installs.map {
+                .init(version: $0.installedVersion ?? app.version, systemVersion: $0.deviceOSVersion,
+                      ignoresMinimumSystem: $0.options.supportOlderOS)
+            })
     }
 
     // MARK: Skipping
@@ -112,7 +107,10 @@ extension AppModel {
     private func changeUpdateChoice(for app: LibraryApp, _ change: (inout LibraryApp) -> Void) {
         guard let index = library.firstIndex(where: { $0.id == app.id }) else { return }
         change(&library[index])
-        Task { await findUpdates() }
+        Task {
+            await findUpdates()
+            await syncPhones()
+        }
     }
 
     /// The source entry a Library app came from: same bundle ID, preferring
@@ -132,13 +130,8 @@ extension AppModel {
     /// The source entries with the app's bundle ID, limited to the source it
     /// was downloaded from when that source still lists it.
     static func sourceCandidates(for app: LibraryApp, in sources: [Source]) -> [(source: Source, app: StoreApp)] {
-        var candidates = sources.compactMap { source -> (source: Source, app: StoreApp)? in
-            source.apps.first { $0.bundleIdentifier == app.bundleIdentifier }.map { (source, $0) }
-        }
-        if let name = app.sourceName, candidates.contains(where: { $0.source.name == name }) {
-            candidates = candidates.filter { $0.source.name == name }
-        }
-        return candidates
+        UpdateRules.candidates(in: sources, named: app.name, isMatch: { $0.bundleIdentifier == app.bundleIdentifier },
+                               isOwn: { $0.name == app.sourceName })
     }
 
     /// Identifies one announced version of one Library app.

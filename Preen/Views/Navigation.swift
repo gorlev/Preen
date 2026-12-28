@@ -83,6 +83,8 @@ enum MainSheet: Identifiable {
     case addDevice
     case appleSignIn
     case install(InstallTarget)
+    /// Preen for this iPhone.
+    case phoneClient(Device)
     case addTweak(TweakPackage, TweakRepo)
     case backup
     /// A manifest is passed only by snapshot mode, to show the summary step.
@@ -95,6 +97,7 @@ enum MainSheet: Identifiable {
         case .addDevice: return "addDevice"
         case .appleSignIn: return "appleSignIn"
         case .install(let target): return "install-\(target.id)"
+        case .phoneClient(let device): return "phoneClient-\(device.udid)"
         case .addTweak(let tweak, _): return "addTweak-\(tweak.id)"
         case .backup: return "backup"
         case .restore: return "restore"

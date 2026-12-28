@@ -8,6 +8,8 @@ version is 0, a minor version may contain breaking changes.
 1. **Update the version** in `project.yml`:
    - `MARKETING_VERSION` — the user-visible version, for example `0.3.0`
    - `CURRENT_PROJECT_VERSION` — the build number; increase it by one for every release
+
+   The iPhone app gets the same version from `scripts/build-mobile.sh`.
 2. **Update the changelog**: move the entries under `Unreleased` in `CHANGELOG.md` into a
    new section `## [x.y.z] - YYYY-MM-DD`, and update the comparison links at the bottom.
 3. **Update the version badge** in `README.md`.
@@ -22,7 +24,8 @@ version is 0, a minor version may contain breaking changes.
    xcodebuild -project Preen.xcodeproj -scheme Preen -configuration Release build
    ```
    Install the build and check signing with an Apple ID and with a certificate, an install
-   over USB, and the main screens in light and dark appearance.
+   over USB, and the main screens in light and dark appearance. Install Preen on an iPhone
+   from the device page, and renew and install an app there.
    If a dependency changed (Cargo.lock, Sparkle, OpenSSL or zsign), regenerate the bundled
    license list with `scripts/third_party_licenses.py` and commit it; `build-dmg.sh`
    refuses to package an out-of-date list.

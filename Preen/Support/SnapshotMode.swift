@@ -8,7 +8,8 @@ import AppKit
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
-///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar|appData
+///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar|appData|
+///                    phoneClient|phoneClientInstalled|phoneClientUpdate
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -83,6 +84,15 @@ enum SnapshotMode {
         case "source": router.sidebar = model.sources.first.map { .source($0.sourceURL) }
         case "certificates": router.sidebar = .certificates
         case "devices", "appData": router.sidebar = .devices
+        case "phoneClient":
+            router.sidebar = .devices
+            if let phone = model.devices.first { router.sheet = .phoneClient(phone) }
+        case "phoneClientInstalled", "phoneClientUpdate":
+            router.sidebar = .devices
+            if let phone = model.devices.first {
+                MockData.addPhoneClient(to: model, on: phone)
+                if page == "phoneClientUpdate" { router.sheet = .phoneClient(phone) }
+            }
         case "install", "installAdvanced":
             router.sidebar = .allApps
             if let source = model.sources.first, var app = source.apps.first {

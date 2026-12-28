@@ -4,6 +4,7 @@
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
+#include <TargetConditionals.h>
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -814,18 +815,105 @@ static BOOL WriteIconPNG(CGImageRef image, size_t pixels, NSString *path) {
     return YES;
 }
 
-static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
+#if TARGET_OS_OSX
+/// Unpacks an archive into an existing folder with the system tar.
+static BOOL UnpackArchive(NSString *archivePath, NSString *folder) {
     NSTask *task = [NSTask new];
-    task.executableURL = [NSURL fileURLWithPath:tool];
-    task.arguments = arguments;
+    task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/tar"];
+    task.arguments = @[ @"-xf", archivePath, @"-C", folder ];
     task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
     task.standardError = [NSFileHandle fileHandleWithNullDevice];
-    if (![task launchAndReturnError:nil]) return -1;
+    if (![task launchAndReturnError:nil]) return NO;
     [task waitUntilExit];
-    return task.terminationStatus;
+    return task.terminationStatus == 0;
+}
+#else
+// iOS cannot start programs, so libarchive (which the system tar is built on)
+// is used directly. The SDK has the library (link with -larchive) but not its
+// header, hence the declarations.
+extern "C" {
+struct archive;
+struct archive_entry;
+struct archive *archive_read_new(void);
+int archive_read_support_filter_all(struct archive *);
+int archive_read_support_format_all(struct archive *);
+int archive_read_open_filename(struct archive *, const char *, size_t);
+int archive_read_next_header(struct archive *, struct archive_entry **);
+int archive_read_data_block(struct archive *, const void **, size_t *, long long *);
+int archive_read_free(struct archive *);
+struct archive *archive_write_disk_new(void);
+int archive_write_disk_set_options(struct archive *, int);
+int archive_write_header(struct archive *, struct archive_entry *);
+ssize_t archive_write_data_block(struct archive *, const void *, size_t, long long);
+int archive_write_finish_entry(struct archive *);
+int archive_write_free(struct archive *);
+const char *archive_entry_pathname(struct archive_entry *);
+const char *archive_entry_hardlink(struct archive_entry *);
+void archive_entry_set_pathname(struct archive_entry *, const char *);
+void archive_entry_set_hardlink(struct archive_entry *, const char *);
 }
 
-/// Unpacks a .deb with the system tar (libarchive reads the outer ar archive
+/// The place inside `root` for a path stored in an archive; nil when the path
+/// would leave it.
+static NSString *PathInside(NSString *root, const char *stored) {
+    if (!stored) return nil;
+    NSString *path = [NSFileManager.defaultManager stringWithFileSystemRepresentation:stored
+                                                                               length:strlen(stored)];
+    if ([path.pathComponents containsObject:@".."]) return nil;
+    return [root stringByAppendingPathComponent:path];
+}
+
+/// Unpacks an archive into an existing folder.
+static BOOL UnpackArchive(NSString *archivePath, NSString *folder) {
+    // Values from libarchive's archive.h.
+    const int kEOF = 1, kWarn = -20;
+    const int kExtractTime = 0x0004, kSecureSymlinks = 0x0100, kSecureNoDotDot = 0x0200;
+
+    // The symlink check below looks at every part of the destination path, and
+    // the temporary folder is reached through one (/var).
+    char resolved[PATH_MAX];
+    if (!realpath(folder.fileSystemRepresentation, resolved)) return NO;
+    NSString *root = @(resolved);
+
+    struct archive *reader = archive_read_new();
+    struct archive *writer = archive_write_disk_new();
+    archive_read_support_filter_all(reader);
+    archive_read_support_format_all(reader);
+    archive_write_disk_set_options(writer, kExtractTime | kSecureSymlinks | kSecureNoDotDot);
+
+    BOOL ok = archive_read_open_filename(reader, archivePath.fileSystemRepresentation, 65536) >= kWarn;
+    while (ok) {
+        struct archive_entry *entry = NULL;
+        int status = archive_read_next_header(reader, &entry);
+        if (status == kEOF) break;
+        if (status < kWarn) { ok = NO; break; }
+
+        NSString *path = PathInside(root, archive_entry_pathname(entry));
+        const char *storedLink = archive_entry_hardlink(entry);
+        NSString *link = storedLink ? PathInside(root, storedLink) : nil;
+        if (!path || (storedLink && !link)) { ok = NO; break; }
+        archive_entry_set_pathname(entry, path.fileSystemRepresentation);
+        if (link) archive_entry_set_hardlink(entry, link.fileSystemRepresentation);
+
+        if (archive_write_header(writer, entry) < kWarn) { ok = NO; break; }
+        const void *block = NULL;
+        size_t size = 0;
+        long long offset = 0;
+        while ((status = archive_read_data_block(reader, &block, &size, &offset)) != kEOF) {
+            if (status < kWarn || archive_write_data_block(writer, block, size, offset) < kWarn) {
+                ok = NO;
+                break;
+            }
+        }
+        if (archive_write_finish_entry(writer) < kWarn) ok = NO;
+    }
+    archive_read_free(reader);
+    archive_write_free(writer);
+    return ok;
+}
+#endif
+
+/// Unpacks a .deb (libarchive reads the outer ar archive
 /// and the inner data.tar.*) and collects its dylibs, frameworks and bundles.
 /// Substrate filter .plist files and everything else are ignored.
 - (BOOL)collectItemsFromDeb:(NSString *)debPath index:(NSUInteger)index
@@ -836,7 +924,7 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
     [_fm createDirectoryAtPath:dataDir withIntermediateDirectories:YES attributes:nil error:nil];
 
     NSString *dataTar = nil;
-    if (RunTool(@"/usr/bin/tar", @[ @"-xf", debPath, @"-C", debDir ]) == 0) {
+    if (UnpackArchive(debPath, debDir)) {
         for (NSString *entry in [_fm contentsOfDirectoryAtPath:debDir error:nil]) {
             if ([entry hasPrefix:@"data.tar"]) {
                 dataTar = [debDir stringByAppendingPathComponent:entry];
@@ -844,7 +932,7 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments) {
             }
         }
     }
-    if (!dataTar || RunTool(@"/usr/bin/tar", @[ @"-xf", dataTar, @"-C", dataDir ]) != 0) {
+    if (!dataTar || !UnpackArchive(dataTar, dataDir)) {
         if (error) *error = PatchErrorFormat(NSLocalizedString(@".deb paketi açılamadı: %@", nil), name);
         return NO;
     }

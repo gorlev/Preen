@@ -18,6 +18,8 @@ final class Notifier: NSObject {
         case appUpdates
         /// A new version of Preen itself.
         case preenUpdate
+        /// Preen on an iPhone is older than the copy in this app.
+        case phoneUpdate
         /// A renewed install, or one that could not be renewed.
         case refresh
         /// Apple asked for a verification code during a background sign-in.

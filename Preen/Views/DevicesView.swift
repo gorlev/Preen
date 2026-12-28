@@ -49,6 +49,7 @@ struct DeviceList: View {
 }
 
 struct DeviceRow: View {
+    @Environment(AppModel.self) private var model
     let device: Device
 
     var body: some View {
@@ -65,6 +66,11 @@ struct DeviceRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                if model.phonesToUpdate.contains(device.udid) {
+                    Label("Preen güncellenebilir", systemImage: "arrow.down.circle.fill")
+                        .font(.subheadline)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 4)
             Image(systemName: device.connection.symbol)
@@ -143,6 +149,10 @@ struct DeviceDetail: View {
                 } footer: {
                     Text("Bu cihaz Wi-Fi'de görünüyor, ama uygulama kurmak ve listelemek için önce Preen ile eşleştirilmesi gerekiyor.")
                 }
+            }
+
+            if model.offersPhoneClient(on: device) {
+                PhoneClientSection(device: device)
             }
 
             if device.isConnected && device.isPaired {

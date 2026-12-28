@@ -76,7 +76,8 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
 `addSource`, `tweaks`, `addTweak`, `installTweak`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
-`restore`, `restoreSummary`, `settingsRefresh`, `menuBar`, `appData`. Capture the
+`restore`, `restoreSummary`, `settingsRefresh`, `menuBar`, `appData`, `phoneClient`,
+`phoneClientInstalled`, `phoneClientUpdate` (add `PREEN_SNAPSHOT_APPLEID=1` for a signed-in account). Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
 ## Tests
@@ -132,6 +133,66 @@ neither the app nor the user provides, `Services/BundlePatcher.mm` adds ElleKit 
 `Preen/Vendor/ElleKit` holds the built library, its license and the framework's
 `Info.plist`. It is built from source at a pinned commit; to move to another version, change
 the version and commit in `scripts/build-ellekit.sh`, run it and commit the result.
+
+## Preen on the iPhone
+
+The Mac app can install a phone version of Preen that renews apps on the phone itself. Its
+project is in `PreenMobile/`. To include it in the Mac app, build it first:
+
+```sh
+scripts/build-mobile.sh     # writes build/mobile/PreenMobile.ipa (unsigned, not committed)
+xcodegen generate           # then build Preen as usual
+```
+
+A build phase copies the file into the Mac app when it exists. Without it the Mac app builds
+the same and the device page does not offer the feature; CI builds it this way.
+`scripts/build-dmg.sh` runs the script, so releases contain the phone app, and
+`scripts/check.sh --leaks` also checks the files inside it.
+
+- `Services/PhoneClient.swift`: installing it like any other app, and the sync. Which phones
+  qualify, how renewals are merged and when something has to be sent are plain functions.
+- `Services/PhoneClientService.swift`: the calls into the Rust crate and the temporary folder
+  for a transfer. The folder holds the Apple session, so it is owner-only and always deleted.
+- `Models/PhoneTransfer.swift`: the files both apps exchange. Both apps compile it.
+
+The Mac syncs when a phone with Preen connects, before renewing installs that are due, and
+after the last job or a removal. It first reads `phone-state.json` and moves the expiry dates
+of its records forward, so an app the phone renewed is not renewed again, then sends the
+account and the records if they differ from what was last sent. The Apple ID password is never
+sent. Sync failures are only shown for the first transfer and for "Yeniden Eşitle".
+
+The phone app also works without a Mac that has Preen. In `PreenMobile/PreenMobile/`:
+
+- `Model/PhoneModel+Setup.swift` and `Services/PairingRecord.swift`: setup from a pairing file
+  made on any computer. A later transfer from a Mac adds to what the phone has.
+- `Model/CertificateRules.swift` and `Services/CertificateStore.swift`: the user's own
+  certificates. Files stay in the app's private folder, passwords in the Keychain of this
+  device. A certificate is one serial with one application identifier; only a later profile
+  for the same pair renews an app.
+- `Model/PhoneModel+SignIn.swift`: signing in for the first time, and creating a certificate
+  for the account after the user agreed. Nothing is ever revoked.
+
+Certificates and keys of the user's own never travel between the devices. The Mac recognizes
+an app the phone signed by the certificate's serial, and renews it only with the same one.
+
+Every build of the phone app has its own build number. The transfer names the version and
+build in the Mac app, so the phone can say that a newer one is ready there; it also looks for
+new releases in the appcast. Only the Mac installs them. `PhoneSync.findPhoneUpdates` finds
+the phones with an older Preen for the badge, the menu bar panel and one notification each.
+
+A source may list several builds of an app under one bundle id. They are told apart by name,
+in lists, updates (`UpdateRules.candidates`) and downloads.
+
+The phone app has its own tests:
+
+```sh
+cd PreenMobile && xcodegen generate
+xcodebuild -project PreenMobile.xcodeproj -scheme PreenMobile \
+  -destination 'platform=iOS Simulator,name=<an iPhone>' test
+```
+
+The simulator shows any screen with made-up data: launch the app with `--sample <name>`, see
+`App/SampleData.swift`.
 
 ## Third-party licenses
 

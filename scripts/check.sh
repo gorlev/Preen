@@ -35,6 +35,18 @@ check_leaks() {
     else
         pass "no /Users/ paths in $(basename "$app")"
     fi
+    # The iPhone app inside is compressed, so its files are checked unpacked.
+    local ipa="$app/Contents/Resources/PreenMobile.ipa"
+    if [ -f "$ipa" ]; then
+        local folder
+        folder=$(mktemp -d)
+        if unzip -q "$ipa" -d "$folder"; then
+            check_leaks "$folder/Payload/Preen.app"
+        else
+            fail "$(basename "$ipa") cannot be unpacked"
+        fi
+        rm -rf "$folder"
+    fi
 }
 
 if [ "${1:-}" = "--leaks" ]; then

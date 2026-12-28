@@ -176,6 +176,11 @@ final class AppModel {
     var isScanningDevices = false
     /// Apps installed on each device, by UDID, listed on demand (DeviceApps.swift).
     var deviceApps: [String: DeviceAppList] = [:]
+    /// Preen on each iPhone, by UDID (PhoneClient.swift).
+    var phoneSync: [String: PhoneClient.SyncStatus] = [:]
+    /// The phones whose Preen is older than the one in this app (PhoneSync.swift).
+    var phonesToUpdate: Set<String> = []
+    var bundledPhoneApp: PhoneAppRelease?
     /// The app being opened with JIT, if any (DeviceApps.swift).
     var jitSession: JITSession?
     /// The .ipa the running job reads; not deleted until the job ends.
@@ -275,7 +280,11 @@ final class AppModel {
         hasStarted = true
         BackendLog.start()
         configureAppleID()
+        PhoneClientService.removeLeftovers()
         await repairInstallRecords()
+        await findPhoneUpdates()
+        // Before the devices: a phone is told where its apps came from.
+        loadStoredSources()
         // Devices do not wait for slow or unreachable sources.
         async let devices: Void = refreshDevices()
         await loadCachedTweakRepos()
@@ -305,6 +314,12 @@ final class AppModel {
 
     /// Loads persisted sources on launch, seeding the defaults the first time.
     func bootstrapSources() async {
+        loadStoredSources()
+        await refreshSources()
+    }
+
+    /// Shows the copies on disk, before the network is asked.
+    private func loadStoredSources() {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: Self.didSeedKey) {
             // Merge rather than overwrite: a deep link opened at first launch
@@ -313,14 +328,12 @@ final class AppModel {
             persistedURLStrings = Self.defaultSourceURLs.filter { !existing.contains($0) } + existing
             defaults.set(true, forKey: Self.didSeedKey)
         }
-        // Show cached copies immediately, then refresh from network.
         for str in persistedURLStrings {
             if let url = URL(string: str), let cached = loader.cachedSource(for: url),
                !sources.contains(where: { $0.sourceURL == url }) {
                 sources.append(cached)
             }
         }
-        await refreshSources()
     }
 
     // MARK: - Sources
@@ -380,6 +393,7 @@ final class AppModel {
         if !persistedURLStrings.contains(url.absoluteString) {
             persistedURLStrings.append(url.absoluteString)
         }
+        Task { await syncPhones() }
         return url
     }
 
@@ -429,6 +443,7 @@ final class AppModel {
     func removeSource(_ source: Source) {
         sources.removeAll { $0.id == source.id }
         persistedURLStrings.removeAll { $0 == source.sourceURL.absoluteString }
+        Task { await syncPhones() }
     }
 
     // MARK: - Devices
@@ -461,6 +476,8 @@ final class AppModel {
             if newlyConnected {
                 Task {
                     await checkInstalls()
+                    // First, so that nothing the phone renewed is due.
+                    await syncPhones(asksPhones: true)
                     await refreshDueInstalls()
                 }
             }
@@ -567,7 +584,8 @@ final class AppModel {
             hasProvisioningProfile: provisionData != nil,
             platforms: provision?.platforms ?? [],
             p12FileName: files.p12Name,
-            provisionFileName: files.provisionName
+            provisionFileName: files.provisionName,
+            serialNumber: parsed.serialNumber
         )
         certificates.append(cert)
         if defaultCertificateID == nil { defaultCertificateID = cert.id }
@@ -651,6 +669,11 @@ final class AppModel {
             self.runningJob = nil
             self.runningTask = nil
             self.runNextJob()
+            // Once all jobs are done, tell the phones what changed.
+            if self.runningTask == nil {
+                await self.findPhoneUpdates()
+                await self.syncPhones()
+            }
         }
     }
 
@@ -743,7 +766,7 @@ final class AppModel {
         } else {
             job.stage = .downloading
             job.message = InstallJob.Stage.downloading.label
-            let fileName = Self.downloadFileName(app, version: version, platform: expected)
+            let fileName = downloadFileName(app, version: version, platform: expected)
             do {
                 downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
                     Task { @MainActor in if job.stage == .downloading { job.progress = fraction } }
@@ -807,7 +830,7 @@ final class AppModel {
         } else {
             job.stage = .downloading
             job.message = InstallJob.Stage.downloading.label
-            let fileName = Self.downloadFileName(app, version: version, platform: expected)
+            let fileName = downloadFileName(app, version: version, platform: expected)
             do {
                 downloadedURL = try await downloader.download(from: version.downloadURL, suggestedName: fileName) { fraction in
                     Task { @MainActor in if job.stage == .downloading { job.progress = fraction * 0.4 } }
@@ -863,10 +886,10 @@ final class AppModel {
             return url
         }
         var candidates = library
-            .filter { $0.bundleIdentifier == app.bundleIdentifier && $0.version == version.version }
+            .filter { $0.bundleIdentifier == app.bundleIdentifier && $0.version == version.version && !Self.isOtherBuild($0, than: app) }
             .compactMap { exists($0.localIPAURL) }
-        for name in Set([Self.downloadFileName(app, version: version, platform: expected),
-                         Self.downloadFileName(app, version: version, platform: nil)]) {
+        for name in Set([downloadFileName(app, version: version, platform: expected),
+                         downloadFileName(app, version: version, platform: nil)]) {
             if let url = exists(DownloadManager.downloadsDirectory().appendingPathComponent(name)),
                !candidates.contains(url) {
                 candidates.append(url)
@@ -879,12 +902,20 @@ final class AppModel {
         return nil
     }
 
+    /// Whether a downloaded Library app is another build of `app`: sources may
+    /// list several under one bundle id and version, with different names.
+    static func isOtherBuild(_ entry: LibraryApp, than app: StoreApp) -> Bool {
+        entry.bundleIdentifier == app.bundleIdentifier && entry.downloadURL != nil && entry.name != app.name
+    }
+
     /// "com.example.app-1.2.ipa", with "-tvOS" added for tvOS builds so they
-    /// never share a file name with the iOS build of the same app.
-    private static func downloadFileName(_ app: StoreApp, version: AppVersion,
-                                         platform: AppPlatform?) -> String {
+    /// never share a file name with the iOS build of the same app. The name is
+    /// added while another build of the app has that file.
+    private func downloadFileName(_ app: StoreApp, version: AppVersion, platform: AppPlatform?) -> String {
         let suffix = platform == .tvos ? "-tvOS" : ""
-        return DownloadManager.safeFileName("\(app.bundleIdentifier)-\(version.version)\(suffix).ipa")
+        let name = DownloadManager.safeFileName("\(app.bundleIdentifier)-\(version.version)\(suffix).ipa")
+        let isTaken = library.contains { $0.localIPAURL?.lastPathComponent == name && Self.isOtherBuild($0, than: app) }
+        return isTaken ? DownloadManager.safeFileName("\(app.bundleIdentifier)-\(version.version)\(suffix)-\(app.name).ipa") : name
     }
 
     // MARK: - App platform
@@ -918,7 +949,7 @@ final class AppModel {
         await localMetadata(of: ipaURL)?.platform
     }
 
-    private func localMetadata(of ipaURL: URL) async -> IPAMetadata? {
+    func localMetadata(of ipaURL: URL) async -> IPAMetadata? {
         try? await Task.detached(priority: .userInitiated) {
             try IPAInspector.inspect(ipaURL)
         }.value
@@ -945,6 +976,11 @@ final class AppModel {
 
     private func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request original: InstallRequest) async {
         var request = original
+        // A phone may have reported meanwhile that it removed the app.
+        if let id = job.recordID, !installRecords.contains(where: { $0.id == id }) {
+            job.fail(String(localized: "Uygulama artık cihazda değil, bu yüzden yenilenmedi."))
+            return
+        }
         // Jobs before this one may have changed which file the install renews
         // from, so look it up now rather than when the job was queued.
         if let record = installRecords.first(where: { $0.id == job.recordID }) {
@@ -961,6 +997,10 @@ final class AppModel {
             return
         }
         if let problem = preflightProblem(request) {
+            job.fail(problem); return
+        }
+        if let record = installRecords.first(where: { $0.id == job.recordID }), let device = request.device,
+           let problem = await downgradeProblem(record, file: input, on: device) {
             job.fail(problem); return
         }
         await process(job, ipaURL: input, bundleIdentifier: libApp.bundleIdentifier,
@@ -1027,6 +1067,7 @@ final class AppModel {
         var options = request.options
         var appleExpiry: Date?
         var signedIdentifier: String?
+        var appleSerial: String?
         var appleFolder: URL?
         defer { if let appleFolder { try? FileManager.default.removeItem(at: appleFolder) } }
         switch request.mode {
@@ -1062,6 +1103,7 @@ final class AppModel {
                     appleFolder = provisioning.p12URL.deletingLastPathComponent()
                     options.bundleIdentifier = provisioning.bundleIdentifier
                     appleExpiry = provisioning.expiresAt
+                    appleSerial = provisioning.certificateSerial
                     signedIdentifier = CertificateImporter.parseProvisionFile(at: provisioning.profileURL)?
                         .applicationIdentifier
                     identity = .files(p12: provisioning.p12URL, password: provisioning.p12Password,
@@ -1113,7 +1155,8 @@ final class AppModel {
                           bundleIdentifier: installedID, expiresAt: appleExpiry,
                           version: version, ipaURL: ipaURL,
                           // Custom entitlements may name another one.
-                          applicationIdentifier: options.entitlementsURL == nil ? signedIdentifier : nil)
+                          applicationIdentifier: options.entitlementsURL == nil ? signedIdentifier : nil,
+                          certificateSerial: appleSerial)
             // The device page lists the apps once; show it the new one.
             if appList(for: device)?.loadedAt != nil {
                 Task { await loadInstalledApps(for: device) }
@@ -1171,9 +1214,7 @@ final class AppModel {
         if info.provisionedDevices.isEmpty {
             return String(localized: "Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın.")
         }
-        let normalize = { (s: String) in s.uppercased().replacingOccurrences(of: "-", with: "") }
-        let allowed = Set(info.provisionedDevices.map(normalize))
-        if !allowed.contains(normalize(device.udid)) {
+        if !info.lists(device: device.udid) {
             return String(localized: "Bu profil \(device.name) cihazının UDID'sini içermiyor. Cihazı Apple Developer hesabınızda Devices bölümüne kaydedin, profili yeniden oluşturup içe aktarın (ücretsiz hesapta cihazı bağlayıp Xcode'da bir projeyi bir kez çalıştırın).\nUDID: \(device.udid)")
         }
         return nil
@@ -1346,6 +1387,7 @@ extension AppModel {
         let model = AppModel(sources: [], library: LibraryStore().load(),
                              certificates: CertificateStore().load(), devices: [])
         model.installRecords = InstallRecordStore().load()
+        model.phoneSync = PhoneClient.loadStatus()
         model.persistsRecords = true
         return model
     }

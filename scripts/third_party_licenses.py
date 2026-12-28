@@ -30,7 +30,8 @@ ZSIGN = os.path.join(ROOT, "Preen", "Vendor", "zsign")
 ELLEKIT = os.path.join(ROOT, "Preen", "Vendor", "ElleKit")
 OUTPUT = os.path.join(ROOT, "Preen", "Resources", "ThirdPartyLicenses.txt")
 TEMPLATES = os.path.join(ROOT, "scripts", "licenses")
-TARGET = "aarch64-apple-darwin"
+# The Mac app and Preen on the iPhone share one list.
+TARGETS = ["aarch64-apple-darwin", "aarch64-apple-ios"]
 LICENSE_NAME = re.compile(r"^(licen[cs]e|copying|notice|unlicense)", re.IGNORECASE)
 RULE = "=" * 78
 
@@ -82,9 +83,16 @@ def openssl_section(prefix):
 
 def rust_crates():
     """Packages linked into the device library: normal dependencies only, for
-    the app's target. Build scripts and test-only crates are not shipped."""
+    the apps' targets. Build scripts and test-only crates are not shipped."""
+    packages = {}
+    for target in TARGETS:
+        packages.update((p["id"], p) for p in crates_for(target))
+    return sorted(packages.values(), key=lambda p: (p["name"], p["version"]))
+
+
+def crates_for(target):
     output = subprocess.run(
-        ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", TARGET],
+        ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", target],
         cwd=CRATE, capture_output=True, text=True)
     if output.returncode != 0:
         fail("cargo metadata failed:\n" + output.stderr)
@@ -100,7 +108,7 @@ def rust_crates():
             if normal and dep["pkg"] not in shipped:
                 shipped.add(dep["pkg"])
                 queue.append(dep["pkg"])
-    return sorted((packages[p] for p in shipped), key=lambda p: (p["name"], p["version"]))
+    return [packages[p] for p in shipped]
 
 
 def crate_texts(package):

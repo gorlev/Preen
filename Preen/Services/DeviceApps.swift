@@ -167,6 +167,7 @@ extension AppModel {
         installRecords.removeAll { $0.deviceUDID == udid && $0.bundleIdentifier == bundleID }
         deleteUnusedIPAs(kept)
         deviceApps[udid]?.apps.removeAll { $0.bundleIdentifier == bundleID }
+        Task { await syncPhones() }
     }
 
     /// Launches the app on the device with JIT allowed (see JIT.swift) and

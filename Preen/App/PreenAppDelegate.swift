@@ -68,6 +68,9 @@ final class PreenAppDelegate: NSObject, NSApplicationDelegate {
             return
         case .appUpdates, .refresh:
             router.showLibrary(selecting: subject.flatMap(UUID.init(uuidString:)))
+        case .phoneUpdate:
+            router.deviceSelection = subject
+            router.show(.devices)
         case .appleCode:
             break  // The window presents the code sheet itself.
         }

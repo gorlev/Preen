@@ -209,4 +209,14 @@ struct SourceParsingTests {
         #expect(fresh.apps.first?.id == old.apps.first?.id)
         #expect(fresh.apps.first?.latest?.id == old.apps.first?.latest?.id)
     }
+
+    @Test("Reads privacy permissions given as Info.plist keys")
+    func permissionDictionary() throws {
+        let json = """
+            {"name": "S", "apps": [{"name": "A", "bundleIdentifier": "a", "version": "1", "downloadURL": "https://a.example/a.ipa",
+              "appPermissions": {"entitlements": [], "privacy": {"NSMicrophoneUsageDescription": "Records.", "NSCameraUsageDescription": "Scans."}}}]}
+            """
+        let source = try SourceLoader.parse(Data(json.utf8), sourceURL: #require(URL(string: "https://a.example")))
+        #expect(source.apps.first?.permissions == [AppPermission(name: "Camera", detail: "Scans."), AppPermission(name: "Microphone", detail: "Records.")])
+    }
 }

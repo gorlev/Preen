@@ -39,6 +39,11 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     /// Set when an Apple ID install uses the App ID of the copy it replaced
     /// (see `InPlaceUpdate`); renewals have to use the same.
     var inPlaceAppID: String?
+    /// Serial of the certificate this install was signed with. A new Apple ID
+    /// profile alone renews it only while that certificate is in the profile.
+    /// An install the phone made with a certificate of its own has a serial,
+    /// but no `certificateID`. Nil in records of earlier Preen versions.
+    var certificateSerial: String?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

@@ -22,6 +22,8 @@ enum SourceError: LocalizedError {
 /// disk cache so previously loaded sources survive offline launches.
 struct SourceLoader {
     var session: URLSession = .shared
+    /// Where copies are kept; nil is Preen's folder in Application Support.
+    var cacheFolder: URL?
 
     func load(_ url: URL) async throws -> Source {
         try await loadReportingCache(url).source
@@ -30,6 +32,17 @@ struct SourceLoader {
     /// Like `load`, and also says whether the source came from the disk cache
     /// because it could not be reached.
     func loadReportingCache(_ url: URL) async throws -> (source: Source, isCached: Bool) {
+        do {
+            return (try await fetch(url), false)
+        } catch SourceError.network(let error) {
+            // Fall back to a cached copy if the network is unavailable.
+            guard let cached = cachedData(for: url) else { throw SourceError.network(error) }
+            return (try Self.map(try Self.decode(cached), sourceURL: url), true)
+        }
+    }
+
+    /// Loads the source from its address only, and keeps a copy of it.
+    func fetch(_ url: URL) async throws -> Source {
         let data: Data
         do {
             var request = URLRequest(url: url)
@@ -43,15 +56,12 @@ struct SourceLoader {
             }
             data = fetched
         } catch {
-            // Fall back to a cached copy if the network is unavailable.
-            if let cached = cachedData(for: url) {
-                return (try Self.map(try Self.decode(cached), sourceURL: url), true)
-            }
             throw SourceError.network(error)
         }
-        let dto = try Self.decode(data)
+        // Read before it is stored: an empty source must not replace a good copy.
+        let source = try Self.map(try Self.decode(data), sourceURL: url)
         writeCache(data, for: url)
-        return (try Self.map(dto, sourceURL: url), false)
+        return source
     }
 
     func cachedSource(for url: URL) -> Source? {
@@ -141,7 +151,7 @@ struct SourceLoader {
     // MARK: - Cache location
 
     private func cacheDirectory() -> URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let base = cacheFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Preen/SourceCache", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
@@ -284,7 +294,8 @@ private struct LenientScreenshots: Decodable {
 }
 
 /// Permissions in the legacy form (`[{type, usageDescription}]`) or the
-/// version 2 form (`{entitlements, privacy: [{name, usageDescription}]}`).
+/// version 2 form (`{entitlements, privacy}`), whose privacy part is a list
+/// (`[{name, usageDescription}]`) or a dictionary of Info.plist keys.
 private struct LenientPermissions: Decodable {
     var items: [AppPermission] = []
 
@@ -315,6 +326,16 @@ private struct LenientPermissions: Decodable {
                   let list = try? c.decode([Lenient<Entry>].self, forKey: .privacy) {
             // Entitlements are technical and say nothing a person can act on.
             items = list.compactMap { $0.value?.permission }
+        } else if let c = try? decoder.container(keyedBy: Keys.self),
+                  let texts = try? c.decode([String: LenientString].self, forKey: .privacy) {
+            // "NSCameraUsageDescription" is called "Camera" elsewhere.
+            items = texts.map { key, text in
+                var name = key[...]
+                if name.hasPrefix("NS") { name = name.dropFirst(2) }
+                if name.hasSuffix("UsageDescription") { name = name.dropLast("UsageDescription".count) }
+                return AppPermission(name: name.isEmpty ? key : String(name), detail: SourceLoader.clean(text.value) ?? "")
+            }
+            .sorted { $0.name < $1.name }
         }
     }
 }

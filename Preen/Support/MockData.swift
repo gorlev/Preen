@@ -282,6 +282,20 @@ extension MockData {
                          tweaks: tweaks, hiddenCount: 12, packages: tweaks)
     }
 
+    /// Preen installed on the sample iPhone and synced a while ago. With
+    /// PREEN_SNAPSHOT_APPLEID=1 the sample account is signed in as well.
+    @MainActor static func addPhoneClient(to model: AppModel, on phone: Device) {
+        model.installRecords.append(InstallRecord(
+            libraryAppID: UUID(), appName: "Preen", bundleIdentifier: "com.preen.mobile.A1B2C3D4E5",
+            deviceUDID: phone.udid, deviceName: phone.name, deviceKind: .iphone,
+            installedAt: daysFromNow(-1), expiresAt: daysFromNow(6), certificateName: "user@example.com",
+            mode: .appleID, options: .none, autoRefresh: true, installedVersion: "1.0"))
+        model.phonesToUpdate = [phone.udid]
+        model.phoneSync[phone.udid] = PhoneClient.SyncStatus(
+            mark: PhoneClient.SyncMark(records: model.installRecords, on: phone.udid, account: nil,
+                                       isSignedIn: true, date: Date().addingTimeInterval(-600)))
+    }
+
     static var dataBackups: [AppDataBackup] {
         [AppDataBackup(appName: "Workbench", bundleIdentifier: "com.example.workbench", appVersion: "4.5.3",
                        deviceName: "iPhone", createdAt: daysFromNow(-1), sizeBytes: 184_000_000, documentsOnly: false),

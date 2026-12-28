@@ -8,10 +8,7 @@ enum InstallHistory {
     /// Whether an app with `installed` as its bundle id on a device is `base`:
     /// under its own id, or with the team id that Apple ID signing appends.
     static func isSameBundle(_ installed: String, as base: String) -> Bool {
-        if installed == base { return true }
-        guard installed.hasPrefix(base + ".") else { return false }
-        let suffix = installed.dropFirst(base.count + 1)
-        return suffix.count == 10 && suffix.allSatisfy { $0.isASCII && ($0.isUppercase || $0.isNumber) }
+        UpdateRules.isSameBundle(installed, as: base)
     }
 
     static func matches(_ record: InstallRecord, _ app: LibraryApp) -> Bool {
@@ -73,8 +70,10 @@ enum InstallHistory {
             copy.libraryAppID = entry.id
             if accepts(entry, copy, insteadOf: old) {
                 copy.keptIPAURL = nil
-            } else if record.keptIPAURL == nil {
-                copy.keptIPAURL = old?.localIPAURL
+            } else if record.keptIPAURL == nil, let old,
+                      !UpdateRules.isDowngrade(to: old.version, from: copy.installedVersion ?? old.version) {
+                // A phone may have moved on to a version this file is older than.
+                copy.keptIPAURL = old.localIPAURL
             }
             return copy
         }
@@ -208,6 +207,16 @@ extension AppModel {
         let found = CertificateImporter.parseProvisionFile(at: certStore.fileURL(name))?.applicationIdentifier
         profileIdentifiers[name] = found
         return found
+    }
+
+    /// The serial of a certificate. For one imported by an earlier Preen
+    /// version it comes from the profile, when that allows no other.
+    func serial(of certificate: SigningCertificate) -> String? {
+        if let serial = certificate.serialNumber { return serial }
+        guard let name = certificate.provisionFileName,
+              let allowed = CertificateImporter.parseProvisionFile(at: certStore.fileURL(name))?.developerCertificates,
+              allowed.count == 1, let found = SecCertificateCreateWithData(nil, allowed[0] as CFData) else { return nil }
+        return CertificateImporter.serial(of: found)
     }
 
     /// The `application-identifier` a recorded install has, from the record or

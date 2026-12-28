@@ -21,6 +21,11 @@ struct MenuBarPanel: View {
         model.library.compactMap { app in model.update(for: app).map { (app, $0) } }
     }
 
+    /// Those that could be updated now.
+    private var phonesToUpdate: [Device] {
+        model.devices.filter { $0.isConnected && model.phonesToUpdate.contains($0.udid) }
+    }
+
     private var runningJobs: [InstallJob] { model.jobs.filter { !$0.isFinished } }
 
     var body: some View {
@@ -30,6 +35,7 @@ struct MenuBarPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let version = updater.availableVersion { preenUpdate(version) }
+                    ForEach(phonesToUpdate) { phoneUpdate($0) }
                     if let report { reportNote(report) }
                     if !runningJobs.isEmpty { jobsSection }
                     if !updates.isEmpty { updatesSection }
@@ -83,7 +89,7 @@ struct MenuBarPanel: View {
     private var status: String {
         if isChecking || model.isRefreshing { return String(localized: "Denetleniyor…") }
         if model.activeJobCount > 0 { return String(localized: "\(model.activeJobCount) iş sürüyor") }
-        let count = updates.count + (updater.availableVersion == nil ? 0 : 1)
+        let count = updates.count + phonesToUpdate.count + (updater.availableVersion == nil ? 0 : 1)
         if count > 0 { return String(localized: "\(count) güncelleme var") }
         // Nothing has been compared while checks are off or no app is known.
         if !UpdateSettings.isEnabled || model.library.isEmpty { return String(localized: "Menü çubuğunda çalışıyor") }
@@ -137,6 +143,30 @@ struct MenuBarPanel: View {
         }
         .padding(8)
         .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func phoneUpdate(_ device: Device) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: device.kind.symbol)
+                .font(.title2)
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("iPhone'daki Preen güncellenebilir").fontWeight(.medium).lineLimit(1)
+                Text(verbatim: device.name)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button("Güncelle…") {
+                router.deviceSelection = device.udid
+                router.show(.devices)
+                router.present(.phoneClient(device))
+                showWindow()
+            }
+            .controlSize(.small)
+        }
     }
 
     private var jobsSection: some View {

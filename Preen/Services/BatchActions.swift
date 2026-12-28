@@ -67,7 +67,8 @@ extension AppModel {
             // The same certificate, so iOS accepts it as an update.
             guard let certificate = certificates.first(where: { $0.id == record.certificateID && !$0.isExpired })
                     ?? refreshCertificate(for: record, manual: true) else {
-                return .failure(BatchProblem(message: String(localized: "Bu cihaz için geçerli bir sertifika yok.")))
+                return .failure(BatchProblem(message: phoneCertificateProblem(record)
+                    ?? String(localized: "Bu cihaz için geçerli bir sertifika yok.")))
             }
             request.certificate = certificate
         case .keepSignature:

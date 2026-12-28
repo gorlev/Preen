@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// One app in the list: what the Mac recorded, completed with what this phone
+/// says about it.
+struct ManagedApp: Identifiable, Equatable, Sendable {
+    var record: InstallRecord
+    /// The signed `application-identifier` of the copy on this phone.
+    var applicationIdentifier: String?
+    var version: String?
+    var isPreen: Bool
+    /// The user's certificate it was signed with, when it is on this phone.
+    var certificate: PhoneCertificate?
+
+    var id: UUID { record.id }
+    var name: String { record.appName }
+    var expiresAt: Date? { record.expiresAt }
+
+    enum Renewal: Equatable, Sendable {
+        case here
+        /// The stored profile lasts no longer than the installed one.
+        case needsProfile
+        /// Signed on this phone, with a certificate that was deleted since.
+        case needsCertificate
+        case onMac
+    }
+
+    /// Profiles come from the Apple ID, or from the user for a certificate.
+    var renewal: Renewal {
+        guard record.mode == .certificate else { return record.mode == .appleID ? .here : .onMac }
+        if let certificate {
+            // The dates may be rounded differently.
+            let lasts = certificate.expiresAt.timeIntervalSince(record.expiresAt ?? .distantPast)
+            return lasts > 60 ? .here : .needsProfile
+        }
+        // The Mac knows the certificates of its own installs.
+        return record.certificateID == nil && record.certificateSerial != nil ? .needsCertificate : .onMac
+    }
+
+    var isRenewable: Bool { renewal == .here }
+
+    /// Whether a new version can be signed on this phone in its place.
+    var isSignedHere: Bool { record.mode == .appleID || certificate != nil }
+
+    func signed(by certificates: [PhoneCertificate]) -> ManagedApp {
+        var app = self
+        app.certificate = certificates.first { $0.signed(self) }
+        return app
+    }
+
+    /// Calendar days until the app stops opening; negative once it has.
+    func daysLeft(at now: Date, calendar: Calendar = .current) -> Int? {
+        guard let expiresAt else { return nil }
+        if expiresAt <= now { return -1 }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                       to: calendar.startOfDay(for: expiresAt)).day
+    }
+}
+
+enum RenewalStatus: Equatable, Sendable {
+    case waiting
+    case renewing
+    case renewed
+    case failed(PhoneProblem)
+}

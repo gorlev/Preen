@@ -159,14 +159,17 @@ struct AppVersion: Identifiable, Hashable {
 
 extension Source {
     /// Returns this (freshly loaded) source carrying the ids of `old`: the
-    /// source itself, apps matched by bundle id and versions by version/build.
+    /// source itself, apps matched by bundle id (and by name, where several
+    /// share one) and versions by version/build.
     /// Keeps list selections and open detail views stable across refreshes.
     func preservingIdentity(of old: Source?) -> Source {
         guard let old else { return self }
         var usedApps = Set<StoreApp.ID>()
         let apps = self.apps.map { app -> StoreApp in
-            guard let oldApp = old.apps.first(where: {
-                $0.bundleIdentifier == app.bundleIdentifier && !usedApps.contains($0.id)
+            let builds = old.apps.filter { $0.bundleIdentifier == app.bundleIdentifier && !usedApps.contains($0.id) }
+            guard let oldApp = builds.first(where: { $0.name == app.name }) ?? builds.first(where: { build in
+                // Renamed, and not another build that is still listed.
+                !self.apps.contains { $0.bundleIdentifier == build.bundleIdentifier && $0.name == build.name }
             }) else { return app }
             usedApps.insert(oldApp.id)
             var usedVersions = Set<AppVersion.ID>()

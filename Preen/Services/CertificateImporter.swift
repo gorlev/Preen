@@ -25,31 +25,10 @@ struct P12Info {
     var teamIdentifier: String?
     /// DER bytes of the leaf certificate, to match against a profile.
     var certificateData: Data
+    var serialNumber: String?
 }
 
-/// Details read from a .mobileprovision profile.
-struct ProvisionInfo {
-    var name: String
-    var teamName: String?
-    var teamIdentifier: String?
-    var expirationDate: Date?
-    var isDevelopment: Bool
-    var provisionedDevices: [String]
-    var platforms: [String]
-    /// Enterprise (in-house) profiles install on any device and carry no list.
-    var provisionsAllDevices: Bool = false
-    /// DER bytes of every certificate the profile authorizes.
-    var developerCertificates: [Data] = []
-    /// The `application-identifier` apps signed with this profile get.
-    var applicationIdentifier: String?
-
-    var hasProvisionedDevices: Bool { !provisionedDevices.isEmpty }
-
-    /// False when the profile lists its certificates and `der` is not one of them.
-    func authorizes(certificate der: Data) -> Bool {
-        developerCertificates.isEmpty || developerCertificates.contains(der)
-    }
-
+extension ProvisionInfo {
     var platform: SigningCertificate.Platform {
         if hasProvisionedDevices { return isDevelopment ? .development : .adhoc }
         return isDevelopment ? .development : .distribution
@@ -90,8 +69,14 @@ enum CertificateImporter {
             commonName: commonName(of: cert) ?? "Bilinmeyen Sertifika",
             expirationDate: notAfter(of: cert) ?? Date(),
             teamIdentifier: organizationalUnit(of: cert),
-            certificateData: SecCertificateCopyData(cert) as Data
+            certificateData: SecCertificateCopyData(cert) as Data,
+            serialNumber: serial(of: cert)
         )
+    }
+
+    static func serial(of cert: SecCertificate) -> String? {
+        guard let bytes = SecCertificateCopySerialNumberData(cert, nil) as Data? else { return nil }
+        return CertificateSerial.normalized(bytes.map { String(format: "%02X", $0) }.joined())
     }
 
     private static func commonName(of cert: SecCertificate) -> String? {
@@ -125,24 +110,7 @@ enum CertificateImporter {
 
     static func parseProvision(data: Data) throws -> ProvisionInfo {
         guard let dict = try decodeCMSPlist(data) else { throw CertificateImportError.invalidProfile }
-        let entitlements = dict["Entitlements"] as? [String: Any]
-        let getTaskAllow = entitlements?["get-task-allow"] as? Bool ?? false
-        let devices = dict["ProvisionedDevices"] as? [String] ?? []
-        let prefix = (dict["ApplicationIdentifierPrefix"] as? [String])?.first
-        let teamID = (dict["TeamIdentifier"] as? [String])?.first ?? prefix
-
-        return ProvisionInfo(
-            name: dict["Name"] as? String ?? "Provizyon Profili",
-            teamName: dict["TeamName"] as? String,
-            teamIdentifier: teamID,
-            expirationDate: dict["ExpirationDate"] as? Date,
-            isDevelopment: getTaskAllow,
-            provisionedDevices: devices,
-            platforms: dict["Platform"] as? [String] ?? [],
-            provisionsAllDevices: dict["ProvisionsAllDevices"] as? Bool ?? false,
-            developerCertificates: dict["DeveloperCertificates"] as? [Data] ?? [],
-            applicationIdentifier: entitlements?["application-identifier"] as? String
-        )
+        return ProvisionInfo(plist: dict)
     }
 
     /// Parses the on-disk .mobileprovision (if any) for install-time validation.

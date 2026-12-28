@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Installing and removing apps on this phone without the Mac.
+extension PhoneModel {
+    /// Nil for a paid team, which has no limit.
+    var places: AppPlaces? { InstallRules.places(for: state?.account, copies: copies) }
+
+    /// Downloads, signs and installs `incoming`, then closes the sheet. After a
+    /// failure it stays, to try again.
+    func installIncoming() async {
+        guard let app = incoming else { return }
+        guard !isBusy else {
+            installProblem = PhoneProblem(.busy)
+            return
+        }
+        activity = .installing
+        isStopping = false
+        installProblem = nil
+        let needsDownload = if case .download = app.origin { true } else { false }
+        installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
+        var problem: PhoneProblem?
+        do { try await install(app) } catch { problem = await explained(error) }
+
+        installation = nil
+        activity = .idle
+        isStopping = false
+        // Stopping is what the user wanted, not a problem.
+        installProblem = problem?.kind == .cancelled ? nil : problem
+        let isInstalled = problem == nil || problem?.kind == .installUnconfirmed
+        if incoming?.id != app.id {
+            // Closed meanwhile.
+            discardFile(of: app)
+        } else if isInstalled {
+            incoming = nil
+        }
+    }
+
+    /// Stops a download at once, and signing before the app is installed. An
+    /// install that iOS has begun cannot be stopped.
+    func stopInstalling() {
+        guard activity == .installing, installation?.stage != .installing else { return }
+        isStopping = true
+        download?.cancel()
+    }
+
+    // MARK: Steps
+
+    private func install(_ app: IncomingApp) async throws {
+        guard phase == .ready else { throw PhoneProblem(.notSetUp) }
+        if let blocker = app.blocker { throw blocker }
+        let signer = app.signer ?? .appleID
+        // Before the user is asked for anything. A link may not say what is
+        // behind it until the download.
+        if signer != .appleID || state?.account != nil, !app.bundleIdentifier.isEmpty { _ = try target(for: app) }
+        try await requireWiFi()
+        try await readPhone()
+        problem = nil
+        if signer == .appleID { try await requireSession() }
+        if !app.bundleIdentifier.isEmpty { _ = try target(for: app) }
+        try checkStop()
+
+        let folder = try InstallFolder.make(.install)
+        defer { InstallFolder.remove(folder) }
+        let (ipa, contents) = try await file(of: app, in: folder)
+        var app = app
+        if app.bundleIdentifier.isEmpty {
+            (app.bundleIdentifier, app.version, app.name) = (contents.metadata.bundleIdentifier, contents.metadata.version, contents.metadata.name)
+            installation?.app = app
+        }
+        let target = try target(for: app)
+        // The archive as it is, and the app signed, uploaded and installed.
+        if let free = tools.freeSpace(), free / 3 < contents.unpackedSize { throw PhoneProblem(.noSpace) }
+
+        try checkStop()
+        installation?.stage = .signing
+        let previous = state?.records.first { $0.bundleIdentifier == target.replaces?.bundleIdentifier }
+        let options = InstallRules.options(for: app.version, replacing: previous)
+        let signed = folder.appending(path: "signed.ipa")
+        let provision = try await sign(ipa, to: signed, for: target, with: signer, name: previous?.appName ?? app.name,
+                                       options: options, in: folder)
+        // Not needed any more, and the phone may be short of space.
+        if case .download = app.origin { InstallFolder.remove(ipa) }
+
+        try await requireWiFi()
+        try checkStop()
+        installation?.stage = .installing
+        let outcome = try await install(signed, provision, with: certificate(for: signer), version: contents.metadata.version, replacing: target.replaces)
+        if outcome == .missing { throw PhoneProblem(.notInstalled) }
+        try await record(app, provision, target, options: options, previous: previous)
+        if outcome == .withoutProfile { throw PhoneProblem(.installUnconfirmed) }
+    }
+
+    private func checkStop() throws {
+        if isStopping { throw PhoneProblem(.cancelled) }
+    }
+
+    /// How to sign the app, by what is known about this phone now.
+    private func target(for app: IncomingApp) throws -> InstallRules.Target {
+        let signer = app.signer ?? .appleID
+        let shown = app.replaces.flatMap { id in apps.first { $0.id == id } }
+        return try target(for: app, signedWith: signer, replacing: shown ?? installedApp(for: app, signedWith: signer))
+    }
+
+    /// The .ipa on this phone, downloaded if needed, and checked.
+    private func file(of app: IncomingApp, in folder: URL) async throws -> (URL, IPAFile) {
+        let ipa: URL
+        switch app.origin {
+        case .file(let url):
+            ipa = url
+        case .download(let url, _):
+            ipa = folder.appending(path: "app.ipa")
+            let task = Task { [weak self, tools] in
+                try await tools.download(url, ipa) { part in Task { @MainActor in self?.note(downloaded: part) } }
+            }
+            download = task
+            defer { download = nil }
+            do { try await task.value } catch {
+                try checkStop()
+                throw error
+            }
+        }
+        try checkStop()
+        let contents = try await Task.detached(priority: .userInitiated) { try IPAFile(reading: ipa) }.value
+        if let refusal = refusal(of: contents) { throw refusal }
+        let found = contents.metadata.bundleIdentifier
+        guard app.bundleIdentifier.isEmpty || app.bundleIdentifier.caseInsensitiveCompare(found) == .orderedSame else {
+            throw PhoneProblem(.otherFile, details: "\(found) ≠ \(app.bundleIdentifier)")
+        }
+        return (ipa, contents)
+    }
+
+    private func note(downloaded part: Double?) {
+        guard case .downloading(let known) = installation?.stage, (part ?? 0) >= (known ?? 0) else { return }
+        installation?.stage = .downloading(part)
+    }
+
+    /// Gets certificate and profile and signs. The private key of an Apple ID
+    /// certificate is on disk in the clear only for as long as this takes.
+    private func sign(_ ipa: URL, to output: URL, for target: InstallRules.Target, with signer: SigningChoice, name: String,
+                      options: SigningOptions, in folder: URL) async throws -> AppProvision {
+        guard let state else { throw PhoneProblem(.notSetUp) }
+        let identity = folder.appending(path: "Identity", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: identity, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { InstallFolder.remove(identity) }
+        if case .certificate = signer {
+            guard let certificate = certificate(for: signer) else { throw PhoneProblem(certificate: .missing) }
+            let provision = try provision(with: certificate, for: target)
+            try await run(ipa, output, provision, options)
+            return provision
+        }
+        let request = ProfileRequest(teamID: target.teamID, deviceUDID: state.deviceUDID, deviceName: state.deviceName,
+                                     bundleIdentifier: target.bundleIdentifier, existingAppID: target.existingAppID,
+                                     appName: name, outputFolder: identity)
+        let provision = try await provisionMakingCertificate(request)
+        if let refusal = InstallRules.refusal(of: provision, for: target) { throw refusal }
+        try checkStop()
+        try await run(ipa, output, provision, options)
+        return provision
+    }
+
+    private func run(_ ipa: URL, _ output: URL, _ provision: AppProvision, _ options: SigningOptions) async throws {
+        try await Task.detached(priority: .userInitiated) { [tools] in
+            try tools.sign(ipa, output, provision, options)
+        }.value
+    }
+
+    private func install(_ signed: URL, _ provision: AppProvision, with certificate: PhoneCertificate?, version: String,
+                         replacing old: InstallRules.Copy?) async throws -> InstallRules.Outcome {
+        func check() async throws -> InstallRules.Outcome {
+            let (installed, profiles) = (try await backend.installedApps(), try await backend.profiles())
+            let own = profiles.filter { profile in
+                guard let certificate, let serials = profile.certificateSerials else { return true }
+                return serials.map(RenewalRules.normalized).contains(certificate.serial)
+            }
+            return InstallRules.outcome(of: provision, version: version, replacing: old, installed: installed, profiles: own)
+        }
+        do {
+            try await backend.installApp(at: signed)
+        } catch let problem as PhoneProblem where problem.kind == .device && old?.version != version {
+            // The connection may have ended after iOS had taken the app.
+            guard (try? await check()) == .installed else { throw problem }
+            return .installed
+        }
+        return (try? await check()) ?? .withoutProfile
+    }
+
+    // MARK: Records
+
+    private func record(_ app: IncomingApp, _ provision: AppProvision, _ target: InstallRules.Target,
+                        options: SigningOptions, previous: InstallRecord?) async throws {
+        guard var state else { return }
+        let certificate = certificate(for: app.signer)
+        let mode = certificate == nil ? SigningMode.appleID : .certificate
+        var record = previous ?? InstallRecord(
+            libraryAppID: UUID(), appName: app.name, bundleIdentifier: provision.bundleIdentifier,
+            deviceUDID: state.deviceUDID, deviceName: state.deviceName, deviceKind: deviceKind, installedAt: now(),
+            mode: mode, options: options, autoRefresh: true)
+        (record.mode, record.options, record.installedAt) = (mode, options, now())
+        (record.expiresAt, record.installedVersion, record.deviceOSVersion) = (provision.expiresAt, app.version, systemVersion)
+        (record.certificateID, record.certificateName) = (nil, certificate?.name ?? state.account?.email)
+        (record.certificateSerial, record.applicationIdentifier) = (provision.certificateSerial, provision.applicationIdentifier)
+        (record.inPlaceAppID, record.keptIPAURL, record.refreshProblem) = (target.existingAppID, nil, nil)
+
+        let id = record.bundleIdentifier
+        let known = state.origins?.first { $0.installedBundleIdentifier == id }
+        var origin = AppOrigin(installedBundleIdentifier: id, bundleIdentifier: app.bundleIdentifier,
+                               sourceURL: known?.sourceURL, iconURL: app.iconURL ?? known?.iconURL,
+                               skippedVersion: known?.skippedVersion, ignoresUpdates: known?.ignoresUpdates)
+        if case .download(_, let source?) = app.origin { (origin.sourceURL, origin.name) = (source, app.name) }
+
+        state.records = state.records.filter { $0.bundleIdentifier != id } + [record]
+        state.origins = (state.origins ?? []).filter { $0.installedBundleIdentifier != id } + [origin]
+        self.state = state
+        apps = apps.filter { $0.record.bundleIdentifier != id } + [
+            ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: app.version, isPreen: false)
+                .signed(by: certificates),
+        ]
+        try store.save(state)
+        try store.updatePhoneState { changes in
+            changes.installs = (changes.installs ?? []).filter { $0.bundleIdentifier != id } + [record]
+            changes.removed?.removeAll { $0 == id }
+            changes.renewals.removeAll { $0.bundleIdentifier == id }
+        }
+        // The app is installed whether or not the list can be read now.
+        do { try await readPhone() } catch { await updateReminders() }
+    }
+
+    /// Removes an app and its data from this phone. Never Preen itself.
+    func uninstall(_ id: ManagedApp.ID) async {
+        guard let app = apps.first(where: { $0.id == id }) else { return }
+        guard !isBusy else {
+            installProblem = PhoneProblem(.busy)
+            return
+        }
+        guard !app.isPreen, app.record.bundleIdentifier != ownBundleIdentifier else {
+            installProblem = PhoneProblem(.isPreen)
+            return
+        }
+        activity = .installing
+        installProblem = nil
+        do {
+            try await requireWiFi()
+            try await configureIfNeeded()
+            try await backend.uninstallApp(app.record.bundleIdentifier)
+            if let left = try? await backend.installedApps(), left.contains(where: { $0.bundleIdentifier == app.record.bundleIdentifier }) {
+                throw PhoneProblem(.notRemoved)
+            }
+            try await forget(app)
+        } catch {
+            installProblem = await explained(error)
+        }
+        activity = .idle
+    }
+
+    private func forget(_ app: ManagedApp) async throws {
+        let id = app.record.bundleIdentifier
+        apps.removeAll { $0.id == app.id }
+        deviceApps.removeAll { $0.bundleIdentifier == id }
+        statuses[app.id] = nil
+        state?.records.removeAll { $0.bundleIdentifier == id }
+        state?.origins?.removeAll { $0.installedBundleIdentifier == id }
+        updateIncoming()
+        await updateReminders()
+        if let state { try store.save(state) }
+        try store.updatePhoneState { changes in
+            changes.installs?.removeAll { $0.bundleIdentifier == id }
+            changes.renewals.removeAll { $0.bundleIdentifier == id }
+            changes.removed = (changes.removed ?? []).filter { $0 != id } + [id]
+        }
+    }
+}

@@ -8,6 +8,23 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Preen for iPhone:** the Mac app can install a small Preen on your iPhone that renews your
+  apps there over Wi-Fi, without the Mac. It shows how long each app still opens, reminds you
+  before one stops, and installs apps from sources, files and links. An .ipa in the Files app
+  has a button that opens it in Preen.
+- It signs with a free or paid Apple ID or with your own certificate, and can also be set up
+  without Preen on a Mac, from a pairing file made on any computer.
+- When both are on the same network, the Mac sends the phone what it needs and takes over what
+  the phone renewed or installed. The Apple ID password never leaves the Mac.
+- The Mac shows when Preen on an iPhone can be updated: in the sidebar, on the device, in the
+  menu bar panel and with a notification.
+
+### Fixed
+- Two builds of an app that a source lists under one bundle ID were mixed up: Preen could
+  install the file of the one downloaded before, or offer the other one as an update.
+- Permissions that a source lists by their Info.plist names were missing.
+
 ## [0.5.1] - 2026-12-28
 
 ### Added

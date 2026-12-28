@@ -1,0 +1,267 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PreenMobile: Preen for iPhone, which renews the apps on the phone it runs on.
+# PreenProbe: test bench for the connection it uses.
+# Generate with `xcodegen generate` in this folder.
+name: PreenMobile
+options:
+  bundleIdPrefix: com.preen
+  developmentLanguage: tr
+  deploymentTarget:
+    iOS: "17.4"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Pass it on the xcodebuild command line.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    # The Rust library is built for aarch64 alone.
+    ARCHS: arm64
+targetTemplates:
+  # What every app with the Rust backend needs.
+  RustBackend:
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        # The pre-build script runs cargo, which reads and writes outside
+        # anything the sandbox could be told about.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        PREEN_RUST_TARGET: aarch64-apple-ios
+        "PREEN_RUST_TARGET[sdk=iphonesimulator*]": aarch64-apple-ios-sim
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../Preen/Vendor/preen-idevice/include"
+        OTHER_LDFLAGS:
+          - "$(SRCROOT)/../Preen/Vendor/preen-idevice/target-ios/$(PREEN_RUST_TARGET)/release/libpreen_idevice.a"
+          - "-framework"
+          - "Security"
+          - "-framework"
+          - "CoreFoundation"
+          - "-framework"
+          - "SystemConfiguration"
+          - "-lresolv"
+          - "-liconv"
+        # Keep the build machine's paths out of the binary.
+        OTHER_SWIFT_FLAGS:
+          - "$(inherited)"
+          - "-file-prefix-map"
+          - "$(SRCROOT)=."
+    preBuildScripts:
+      - name: Build Rust idevice backend
+        basedOnDependencyAnalysis: false
+        script: |
+          case "$PLATFORM_NAME" in
+            iphonesimulator) target=aarch64-apple-ios-sim ;;
+            *) target=aarch64-apple-ios ;;
+          esac
+          cd "$SRCROOT/../Preen/Vendor/preen-idevice"
+          # A clean environment: SDKROOT and the other variables Xcode exports
+          # would break the build scripts that run on the build machine. The
+          # home folder is replaced in panic locations and debug paths.
+          env -i \
+            HOME="$HOME" \
+            USER="$USER" \
+            TMPDIR="${TMPDIR:-/tmp}" \
+            DEVELOPER_DIR="$DEVELOPER_DIR" \
+            PATH="$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.4 \
+            RUSTFLAGS="--remap-path-prefix=$HOME=~" \
+            cargo +stable build --release --target "$target" --target-dir target-ios
+targets:
+  PreenMobile:
+    type: application
+    platform: iOS
+    templates:
+      - RustBackend
+    sources:
+      - path: PreenMobile
+      # Shared with the Mac app.
+      - path: ../Preen/Models/Source.swift
+        group: Shared
+      - path: ../Preen/Models/SystemVersion.swift
+        group: Shared
+      - path: ../Preen/Models/SourceSorting.swift
+        group: Shared
+      - path: ../Preen/Support/SourceWords.swift
+        group: Shared
+      - path: ../Preen/Support/Color+Hex.swift
+        group: Shared
+      - path: ../Preen/Models/AppPlatform.swift
+        group: Shared
+      - path: ../Preen/Services/SourceLoader.swift
+        group: Shared
+      - path: ../Preen/Services/UpdateRules.swift
+        group: Shared
+      # Signing: zsign, its bridge and the bundle patcher.
+      - path: ../Preen/Vendor
+        name: Signing
+        includes:
+          - "zsign/**"
+          - "ZsignBridge.*"
+      - path: ../Preen/Services/ProvisionInfo.swift
+        group: Shared
+      - path: ../Preen/Services/IPAMetadata.swift
+        group: Shared
+      - path: ../Preen/Services/RemoteIPAInspector.swift
+        group: Shared
+      - path: ../Preen/Services/BundlePatcher.h
+        group: Shared
+      - path: ../Preen/Services/BundlePatcher.mm
+        group: Shared
+      - path: ../Preen/Services/MachOEditor.h
+        group: Shared
+      - path: ../Preen/Services/MachOEditor.cpp
+        group: Shared
+      - path: ../Preen/Models/PhoneTransfer.swift
+        group: Shared
+      - path: ../Preen/Models/InstallRecord.swift
+        group: Shared
+      - path: ../Preen/Models/SigningOptions.swift
+        group: Shared
+      - path: ../Preen/Models/Device.swift
+        group: Shared
+      - path: ../Preen/Models/DeviceApp.swift
+        group: Shared
+      - path: ../Preen/Services/AppleIDService.swift
+        group: Shared
+      - path: ../Preen/Resources/ThirdPartyLicenses.txt
+        group: Shared
+        buildPhase: resources
+    scheme:
+      testTargets:
+        - PreenMobileTests
+    settings:
+      base:
+        # Only for builds from Xcode: scripts/build-mobile.sh takes the version
+        # from ../project.yml and makes a new build number each time.
+        MARKETING_VERSION: "0.5.1"
+        CURRENT_PROJECT_VERSION: "6"
+        PRODUCT_BUNDLE_IDENTIFIER: com.preen.mobile
+        PRODUCT_NAME: Preen
+        INFOPLIST_FILE: PreenMobile/Resources/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: PreenMobile/App/PreenMobile-Bridging-Header.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
+        CLANG_CXX_LIBRARY: "libc++"
+        GCC_C_LANGUAGE_STANDARD: "gnu11"
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+        # OpenSSL is built by scripts/build-openssl-ios.sh.
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../Preen/Vendor/preen-idevice/include"
+          - "$(SRCROOT)/../Preen/Vendor/zsign/**"
+          - "$(SRCROOT)/../build/openssl-ios/$(PLATFORM_NAME)/include"
+        OTHER_LDFLAGS:
+          - "$(SRCROOT)/../Preen/Vendor/preen-idevice/target-ios/$(PREEN_RUST_TARGET)/release/libpreen_idevice.a"
+          - "$(SRCROOT)/../build/openssl-ios/$(PLATFORM_NAME)/lib/libssl.a"
+          - "$(SRCROOT)/../build/openssl-ios/$(PLATFORM_NAME)/lib/libcrypto.a"
+          - "-framework"
+          - "Security"
+          - "-framework"
+          - "CoreFoundation"
+          - "-framework"
+          - "SystemConfiguration"
+          - "-framework"
+          - "CoreGraphics"
+          - "-framework"
+          - "ImageIO"
+          - "-lresolv"
+          - "-liconv"
+          - "-larchive"
+        OTHER_CFLAGS:
+          - "$(inherited)"
+          # The folder above this one, with its slash.
+          - "-ffile-prefix-map=$(SRCROOT:dir)=./"
+    info:
+      path: PreenMobile/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Preen
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: tr
+        CFBundleLocalizations: [tr, en, de, es, fr]
+        # The same picture as LaunchView, which takes over from it.
+        UILaunchScreen:
+          UIColorName: LaunchGround
+          UIImageName: LaunchMark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: "Preen, uygulamalarınızı yenilemek için bu iPhone'a Wi-Fi üzerinden bağlanır."
+        # Never advertised: browsing for it tells whether the Local Network
+        # permission was denied.
+        NSBonjourServices:
+          - _preen-check._tcp
+        # Looks for new versions in the sources when iOS allows it.
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.preen.mobile.updates
+        # .ipa files from Safari, Files and the share sheet. Files shows its
+        # button for Preen only when this is on; Preen still works on a copy.
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: IPA
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.apple.itunes.ipa]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.apple.itunes.ipa
+            UTTypeDescription: IPA
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [ipa]
+
+  # Unit tests (Swift Testing) inside Preen.app, which then starts without its
+  # own model.
+  PreenMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PreenMobileTests
+    dependencies:
+      - target: PreenMobile
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.preen.mobile.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Preen.app/Preen"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        SWIFT_OBJC_BRIDGING_HEADER: PreenMobileTests/PreenMobileTests-Bridging-Header.h
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
+        # The app's own headers, and OpenSSL to make certificates with.
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../Preen/Vendor/preen-idevice/include"
+          - "$(SRCROOT)/../build/openssl-ios/$(PLATFORM_NAME)/include"
+        OTHER_LDFLAGS:
+          - "$(SRCROOT)/../build/openssl-ios/$(PLATFORM_NAME)/lib/libcrypto.a"
+
+  PreenProbe:
+    type: application
+    platform: iOS
+    templates:
+      - RustBackend
+    sources:
+      - path: PreenProbe
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.preen.probe
+        PRODUCT_NAME: PreenProbe
+        INFOPLIST_FILE: PreenProbe/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: PreenProbe/PreenProbe-Bridging-Header.h
+    info:
+      path: PreenProbe/Info.plist
+      properties:
+        CFBundleDisplayName: Preen Probe
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSLocalNetworkUsageDescription: "Preen Probe connects to this iPhone over the local network to install apps and profiles."
+        # Puts Documents in the Files app and in Finder, to add the test files.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true

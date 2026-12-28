@@ -53,7 +53,8 @@ extension AppModel {
     /// Remembers a successful device install so it can be renewed later.
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
                        bundleIdentifier: String, expiresAt: Date? = nil,
-                       version: String?, ipaURL: URL, applicationIdentifier: String? = nil) {
+                       version: String?, ipaURL: URL, applicationIdentifier: String? = nil,
+                       certificateSerial: String? = nil) {
         let expiry: Date? = switch request.mode {
         case .certificate: request.certificate?.expirationDate
         case .appleID: expiresAt
@@ -82,7 +83,9 @@ extension AppModel {
             deviceOSVersion: device.osVersion.isEmpty ? nil : device.osVersion,
             keptIPAURL: request.keptIPAURL,
             applicationIdentifier: applicationIdentifier,
-            inPlaceAppID: request.mode == .appleID ? request.inPlace?.appID : nil
+            inPlaceAppID: request.mode == .appleID ? request.inPlace?.appID : nil,
+            certificateSerial: request.mode == .appleID ? certificateSerial
+                : request.mode == .certificate ? request.certificate.flatMap(serial(of:)) : nil
         )
         // The Library moved on during the install to a version this device
         // cannot run, or to an older one: keep the file just installed.
@@ -121,6 +124,7 @@ extension AppModel {
     func forgetInstall(_ record: InstallRecord) {
         installRecords.removeAll { $0.id == record.id }
         if let kept = record.keptIPAURL { deleteUnusedIPAs([kept]) }
+        Task { await syncPhones() }
     }
 
     /// Installs that renew soonest, for the menu bar.
@@ -183,6 +187,7 @@ extension AppModel {
     func refreshDueInstalls() async {
         guard AutoRefreshSettings.isEnabled, persistsRecords else { return }
         let due = Set(installRecords.filter { $0.autoRefresh && isDue($0) }.map(\.deviceUDID))
+        await askPhonesForRenewals(on: due)
         var unanswered: Set<String> = []
         for device in devices where device.isConnected && due.contains(device.udid) {
             if await !hasCurrentApps(for: device, age: 60) { unanswered.insert(device.udid) }
@@ -238,12 +243,62 @@ extension AppModel {
         guard let device = devices.first(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
             return String(localized: "\(record.deviceName) bağlanınca yenilenecek.")
         }
+        if let problem = outdatedFileProblem(record) {
+            guard let match = installedVersionInSource(of: record, app: app),
+                  case .success(var request) = updateRequest(for: record, to: match.version) else { return problem }
+            request.isAutomaticRefresh = !manual
+            let job = signAndInstall(match.app, version: match.version, request: request, sourceName: match.sourceName)
+            job.recordID = record.id
+            job.isAutomatic = !manual
+            return nil
+        }
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                       removeExisting: false, options: record.options,
                                                       inPlace: InPlaceUpdate(repeating: record),
                                                       isAutomaticRefresh: !manual,
                                                       keptIPAURL: record.keptIPAURL)).recordID = record.id
         return nil
+    }
+
+    // MARK: Newer versions on the device
+
+    /// Why the Library's file must not renew `record`: a phone can update its
+    /// apps without the Mac and then has a later version than the file here.
+    /// A file kept for the record alone is the installed version.
+    func outdatedFileProblem(_ record: InstallRecord) -> String? {
+        guard keptIPA(for: record) == nil, let installed = record.installedVersion,
+              let app = library.first(where: { $0.id == record.libraryAppID }),
+              UpdateRules.isDowngrade(to: app.version, from: installed) else { return nil }
+        return Self.outdatedFileMessage(installed: installed, file: app.version, device: record.deviceName)
+    }
+
+    private static func outdatedFileMessage(installed: String, file: String, device: String) -> String {
+        String(localized: "\(device) üzerinde \(installed) sürümü var, bu Mac'teki IPA dosyası ise \(file). Uygulama eski sürüme dönmesin diye yenilenmedi. Kütüphaneye \(installed) veya daha yeni bir sürüm ekleyin ya da iPhone'daki Preen ile yenileyin.")
+    }
+
+    /// The installed version itself in the app's source. Signing that one
+    /// renews the app without changing it. Nil when more than one source has
+    /// it, as one of them could be for another system.
+    private func installedVersionInSource(of record: InstallRecord, app: LibraryApp)
+        -> (app: StoreApp, version: AppVersion, sourceName: String)? {
+        let matches = Self.sourceCandidates(for: app, in: sources).compactMap { candidate in
+            candidate.app.versions.first { $0.version == record.installedVersion }
+                .map { (app: candidate.app, version: $0, sourceName: candidate.source.name) }
+        }
+        return matches.count == 1 ? matches.first : nil
+    }
+
+    /// The same check against what the device itself says, for a version the
+    /// records do not know about. Compares the two Info.plists, so a source
+    /// that writes versions differently does not matter.
+    func downgradeProblem(_ record: InstallRecord, file: URL, on device: Device) async -> String? {
+        // A custom version number says nothing about the app.
+        guard record.options.bundleVersion.isEmpty, await hasCurrentApps(for: device, age: 60),
+              let installed = deviceApps[device.udid]?.apps
+                .first(where: { $0.bundleIdentifier == record.bundleIdentifier })?.version, !installed.isEmpty,
+              let version = await localMetadata(of: file)?.version, !version.isEmpty,
+              UpdateRules.isDowngrade(to: version, from: installed) else { return nil }
+        return Self.outdatedFileMessage(installed: installed, file: version, device: record.deviceName)
     }
 
     /// True while a job for this app and device is waiting or running.
@@ -261,6 +316,8 @@ extension AppModel {
         guard devices.contains(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
             return String(localized: "\(record.deviceName) bağlanınca yenilenecek.")
         }
+        if let problem = outdatedFileProblem(record) { return problem }
+        if let problem = phoneCertificateProblem(record) { return problem }
         guard refreshCertificate(for: record, manual: manual) != nil else {
             return manual
                 ? String(localized: "Bu cihaz için geçerli bir sertifika yok.")
@@ -276,6 +333,13 @@ extension AppModel {
     func refreshCertificate(for record: InstallRecord, manual: Bool) -> SigningCertificate? {
         let current = record.expiresAt ?? .distantPast
         let installed = applicationIdentifier(of: record)
+        if isSignedByPhone(record) {
+            return ownCertificates(for: record)
+                .filter { !$0.isExpired && $0.supports(record.deviceKind) }
+                // Never one that would let the app close sooner.
+                .filter { $0.expirationDate > current.addingTimeInterval(manual ? -60 : 3_600) }
+                .max { $0.expirationDate < $1.expirationDate }
+        }
         return certificates
             .filter { !$0.isExpired && $0.hasProvisioningProfile && $0.supports(record.deviceKind) }
             .filter { manual || $0.expirationDate > current.addingTimeInterval(3_600) }
@@ -284,6 +348,30 @@ extension AppModel {
                 return installed == new
             }
             .max { $0.expirationDate < $1.expirationDate }
+    }
+
+    // MARK: Certificates of the phone
+
+    /// Preen on the iPhone signed this install with a certificate of the user's
+    /// that was added there. This Mac may or may not have the same one.
+    private func isSignedByPhone(_ record: InstallRecord) -> Bool {
+        record.mode == .certificate && record.certificateID == nil && record.certificateSerial != nil
+    }
+
+    /// This Mac's copies of the certificate, with a profile for the same App ID.
+    private func ownCertificates(for record: InstallRecord) -> [SigningCertificate] {
+        guard let wanted = record.certificateSerial.map(CertificateSerial.normalized),
+              let identifier = record.applicationIdentifier else { return [] }
+        return certificates.filter {
+            $0.hasProvisioningProfile && serial(of: $0) == wanted && applicationIdentifier(of: $0) == identifier
+        }
+    }
+
+    /// Why this Mac cannot renew what the phone signed. Another certificate
+    /// would change who signed the app.
+    func phoneCertificateProblem(_ record: InstallRecord) -> String? {
+        guard isSignedByPhone(record), ownCertificates(for: record).isEmpty else { return nil }
+        return String(localized: "Bu uygulama iPhone'da, bu Mac'te olmayan bir sertifikayla imzalandı. iPhone'daki Preen ile yenileyin.")
     }
 
     // MARK: Notifications

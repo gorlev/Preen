@@ -45,6 +45,7 @@ struct RootView: View {
             case .addDevice: AddDeviceSheet()
             case .appleSignIn: AppleSignInSheet()
             case .install(let target): InstallSheet(target: target)
+            case .phoneClient(let device): PhoneClientSheet(device: device)
             case .addTweak(let tweak, let repo): AddTweakSheet(tweak: tweak, repo: repo)
             case .backup: BackupSheet()
             case .restore(let preview): RestoreSheet(previewManifest: preview)
@@ -221,6 +222,12 @@ struct SidebarView: View {
         model.devices.filter(\.isConnected).count
     }
 
+    /// An older Preen on a phone says more than how many devices there are.
+    private var devicesBadge: Text? {
+        if !model.phonesToUpdate.isEmpty { return Text("Güncelleme") }
+        return connectedDevices > 0 ? Text("\(connectedDevices)") : nil
+    }
+
     var body: some View {
         @Bindable var router = router
 
@@ -280,8 +287,9 @@ struct SidebarView: View {
                     .accessibilityValue(badgeValue(certificateAlerts) { Text("\($0) sertifika uyarısı") })
                     .tag(SidebarItem.certificates)
                 Label("Cihazlar", systemImage: "iphone.gen3")
-                    .badge(connectedDevices)
-                    .accessibilityValue(badgeValue(connectedDevices) { Text("\($0) cihaz bağlı") })
+                    .badge(devicesBadge)
+                    .accessibilityValue(model.phonesToUpdate.isEmpty
+                        ? badgeValue(connectedDevices) { Text("\($0) cihaz bağlı") } : Text("Preen güncellenebilir"))
                     .tag(SidebarItem.devices)
             }
         }

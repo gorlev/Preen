@@ -67,4 +67,24 @@ struct UpdateMatchingTests {
         let sources = [Fixtures.source("One", apps: [Fixtures.storeApp("Alpha", bundleID: "com.example.alpha")])]
         #expect(AppModel.sourceCandidates(for: app, in: sources).isEmpty)
     }
+
+    @Test("Builds that share a bundle ID are told apart by name")
+    func buildsWithOneBundleID() {
+        let full = Fixtures.storeApp("Alpha", bundleID: "com.example.alpha"), light = Fixtures.storeApp("Alpha Light", bundleID: "com.example.alpha")
+        let source = Fixtures.source("One", apps: [full, light])
+        var app = Fixtures.libraryApp("Alpha Light", bundleID: "com.example.alpha", sourceName: "One")
+        #expect(AppModel.sourceCandidates(for: app, in: [source]).map(\.app.name) == ["Alpha Light"])
+        app.downloadURL = light.latest?.downloadURL
+        #expect(AppModel.isOtherBuild(app, than: full))
+        #expect(!AppModel.isOtherBuild(app, than: light))
+        app.name = "Renamed"
+        #expect(AppModel.sourceCandidates(for: app, in: [source]).map(\.app.name) == ["Alpha"])
+
+        let again = Fixtures.source("One", apps: [Fixtures.storeApp("Alpha Light", bundleID: "com.example.alpha"),
+                                                  Fixtures.storeApp("Alpha", bundleID: "com.example.alpha")]).preservingIdentity(of: source)
+        #expect(again.apps.map(\.id) == [light.id, full.id])
+        let renamed = Fixtures.source("One", apps: [Fixtures.storeApp("Beta", bundleID: "com.example.alpha"),
+                                                    Fixtures.storeApp("Alpha", bundleID: "com.example.alpha")]).preservingIdentity(of: source)
+        #expect(renamed.apps.map(\.id) == [light.id, full.id])
+    }
 }

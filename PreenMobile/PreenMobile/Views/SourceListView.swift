@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import SwiftUI
+
+extension View {
+    /// Asks for the address of a source and adds it.
+    func addsSource(isAsking: Binding<Bool>, isAdding: Binding<Bool>) -> some View {
+        modifier(AddSource(isAsking: isAsking, isAdding: isAdding))
+    }
+}
+
+private struct AddSource: ViewModifier {
+    @Binding var isAsking: Bool
+    @Binding var isAdding: Bool
+    @Environment(PhoneModel.self) private var model
+    @State private var address = ""
+    @State private var failure: String?
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Kaynak Ekle", isPresented: $isAsking) {
+                TextField("https://…", text: $address)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Vazgeç", role: .cancel) {}
+                Button("Ekle") { Task { await add() } }
+                    .disabled(address.isEmpty)
+            } message: {
+                Text("AltStore ile uyumlu bir kaynağın adresini yazın.")
+            }
+            .alert("Kaynak eklenemedi", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("Tamam") {}
+            } message: {
+                Text(verbatim: failure ?? "")
+            }
+    }
+
+    private func add() async {
+        isAdding = true
+        defer { isAdding = false }
+        do {
+            try await model.sources.add(address)
+            model.findUpdates()
+            address = ""
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+}
+
+struct AddSourceButton: View {
+    var isQuiet = true
+    @State private var isAsking = false
+    @State private var isAdding = false
+
+    var body: some View {
+        Button { isAsking = true } label: {
+            if isAdding { ProgressView() } else { Text("Kaynak Ekle") }
+        }
+        .buttonStyle(MainButtonStyle(isQuiet: isQuiet))
+        .disabled(isAdding)
+        .addsSource(isAsking: $isAsking, isAdding: $isAdding)
+    }
+}
+
+/// The sources themselves, to add and remove them.
+struct SourceListView: View {
+    @Environment(PhoneModel.self) private var model
+
+    private struct Item: Identifiable {
+        var id: URL
+        var name: String
+        var icon: URL?
+        var note: String
+        var failed = false
+    }
+
+    private var items: [Item] {
+        let sources = model.sources
+        let loaded = sources.sources.map { source in
+            Item(id: source.sourceURL, name: source.name, icon: source.iconURL,
+                 note: sources.failures[source.sourceURL] ?? String(localized: "\(source.apps.count) uygulama"),
+                 failed: sources.failures[source.sourceURL] != nil)
+        }
+        let known = Set(loaded.map(\.id))
+        let failed = sources.failures.filter { !known.contains($0.key) }.sorted { $0.key.absoluteString < $1.key.absoluteString }
+        return loaded + failed.map { Item(id: $0.key, name: $0.key.host() ?? $0.key.absoluteString, note: $0.value, failed: true) }
+    }
+
+    var body: some View {
+        List {
+            ForEach(items) { item in
+                HStack(spacing: 14) {
+                    AppIcon(name: item.name, picture: .remote(item.icon), size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: item.name)
+                        Text(verbatim: item.note).font(.subheadline).foregroundStyle(item.failed ? Color.warn : .muted)
+                    }
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+            }
+            .onDelete { offsets in
+                let urls = offsets.map { items[$0].id }
+                urls.forEach(model.sources.remove)
+            }
+            .listRowBackground(Color.fill)
+        }
+        .quietGroups()
+        .overlay {
+            if items.isEmpty { ContentUnavailableView("Kaynak yok", systemImage: "square.grid.2x2") }
+        }
+        .navigationTitle("Kaynaklarınız")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if !items.isEmpty { EditButton() } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AddSourceButton().padding(.horizontal, 20).padding(.vertical, 10).background(Color(.systemBackground))
+        }
+    }
+}

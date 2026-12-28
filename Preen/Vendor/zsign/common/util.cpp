@@ -1,4 +1,7 @@
 #include "util.h"
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #ifdef _WIN32
 #define PRId64						"lld"
@@ -59,7 +62,11 @@ bool  ZUtil::SystemExecV(const char* szCmd, ...)
 		return false;
 	}
 
+#if TARGET_OS_IPHONE
+	int status = -1; // iOS cannot run shell commands
+#else
 	int status = system(szRealCmd);
+#endif
 	if (0 != status) {
 		ZLog::ErrorV("SystemExec: \"%s\", error!\n", szRealCmd);
 		return false;

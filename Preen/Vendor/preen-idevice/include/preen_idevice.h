@@ -161,9 +161,78 @@ char *preen_idevice_app_data_status_json(void);
 // Does nothing when none is running. Returns {"ok":true}.
 char *preen_idevice_app_data_cancel(void);
 
+// --- This phone (from inside an iPhone app) ---------------------------------
+// The app reaches the services of the phone it runs on with a classic
+// Lockdown pairing record made once on a computer. Every call blocks, so call
+// from a background thread, and returns {"ok":true,...} or {"error":"..."}.
+// Free the results with preen_string_free.
+//
+// "route" in the results names the way that worked: {"transport":"direct|
+// scoped|vpn","source":"en0 192.168.1.20","service":"lockdown|tunnel"}.
+// "direct" is plain TCP to the phone's own network address, "scoped" the same
+// kept on the loopback interface, "vpn" goes through a loopback VPN app
+// (10.7.0.1). "tunnel" means the service was opened inside a CoreDeviceProxy
+// tunnel. The route is remembered and looked for again when it stops working.
+
+// Loads the pairing record (a property list file). Call before the others.
+char *preen_local_configure(const char *pairing_record_path);
+
+// Returns {"ok":true,"interfaces":[{"name":"en0","address":"192.168.1.20",
+// "netmask":"255.255.255.0","up":bool,"loopback":bool,"pointToPoint":bool}]}.
+// IPv4 only. Needs no pairing record.
+char *preen_local_interfaces_json(void);
+
+// Asks this phone who it is, in a session opened with the loaded pairing
+// record. Returns {"ok":true,"udid":"...","name":"..."|null,
+// "deviceClass":"iPhone"|null} or {"error":"...","kind":"otherPhone|
+// unreachable"}: "otherPhone" when the phone answers but does not know the
+// record.
+char *preen_local_identity_json(void);
+
+// Tries every transport and every service, one after the other, and never
+// stops at a failure. Each stage is given up after 6 seconds, so this can take
+// a few minutes when much is blocked. Returns {"ok":true,"attempts":[{
+// "transport":"...","source":"...","stages":[{"name":"...","ok":bool,
+// "detail":"...","ms":N}]}]}. Stages: "tcp connect", "QueryType",
+// "TLS session", "installation_proxy", "afc", "misagent", "CoreDeviceProxy",
+// "tunnel RSD", "tunnel installation_proxy", "tunnel afc", "tunnel misagent".
+// A service is ok only if it answered a harmless request. A stage whose
+// "detail" starts with "not tried" needed an earlier one that failed.
+char *preen_local_check_json(void);
+
+/// Tries this phone's RemotePairing service with the RemotePairing record at
+/// `path`. Answers in the format of `preen_local_check_json`.
+char *preen_local_remote_check_json(const char *path);
+
+// Returns {"ok":true,"route":{...},"apps":[...]}: the user-installed apps with
+// the fields of preen_idevice_installed_apps_json (bundleId, name, version...).
+char *preen_local_apps_json(void);
+
+// Returns {"ok":true,"route":{...},"profiles":[{"uuid":"...","name":"...",
+// "applicationIdentifier":"TEAMID.bundle.id","teamId":"...",
+// "createdAt":"2026-01-31T12:00:00Z","expiresAt":"...",
+// "certificateSerials":["…"]}]}, soonest expiry
+// first. A field the profile does not have is null. "unreadable" counts
+// installed profiles that could not be parsed.
+char *preen_local_profiles_json(void);
+
+// Installs the .mobileprovision at path. Returns {"ok":true,"route":{...}}.
+char *preen_local_install_profile(const char *path);
+
+// Uploads and installs the signed .ipa at path. Returns {"ok":true,
+// "route":{...},"uploadRoute":{...}}; the two differ only when the upload and
+// the installation service are reachable in different ways. Installing over
+// the calling app itself makes the system quit it, so no result arrives then.
+char *preen_local_install_ipa(const char *path);
+
+// Removes the app bundle_id and its data. Returns {"ok":true,"route":{...}}.
+char *preen_local_uninstall(const char *bundle_id);
+
 // --- Apple ID (free account signing) ---------------------------------------
 // Errors from these calls are {"error":"...","kind":"wrongPassword|wrongCode|
-// anisette|locked|appIDLimit|certificateLimit|network|other","code":N|null}.
+// anisette|locked|appIDLimit|appIDMissing|certificateLimit|network|other",
+// "code":N|null}. The calls for Preen on the iPhone add "sessionExpired" and
+// "sessionMissing".
 
 // Sets the owner-only storage directory (anisette state, certificate key) and
 // the anisette servers as a JSON array of URLs, tried in order. Call at launch.
@@ -188,7 +257,8 @@ char *preen_appleid_request_sms(unsigned int number_id);
 // Cancels a sign-in in progress or clears a failure. Safe to call repeatedly.
 char *preen_appleid_cancel_login(void);
 
-// Signs out (stored anisette state and certificate key are kept).
+// Signs out and deletes a stored session (stored anisette state and
+// certificate key are kept).
 char *preen_appleid_logout(void);
 
 // Blocking, network only. Registers the device, ensures the certificate, App
@@ -210,6 +280,73 @@ char *preen_appleid_usage_json(const char *team_id);
 
 // Blocking. Revokes the development certificate with the given serial number.
 char *preen_appleid_revoke_certificate(const char *team_id, const char *serial);
+
+// --- Preen on the iPhone ----------------------------------------------------
+
+/// Writes the signed-in account's session, without the password, into the
+/// Apple ID storage folder `directory` (created if needed) together with the
+/// anisette state and certificate key it belongs to. Owner-only files.
+/// Returns {"ok":true} or {"error","kind","code"}.
+char *preen_appleid_export_session(const char *directory);
+
+/// Signs in with the session stored in the configured Apple ID storage
+/// instead of a password. Blocking. Returns
+/// {"ok":true,"email":"…","teams":[{"id","name","isFree"}]} or
+/// {"error","kind","code"}; kind "sessionExpired" means Apple wants a new
+/// sign-in and "sessionMissing" that nothing is stored. After success
+/// `preen_appleid_login_status_json` reports "loggedIn".
+char *preen_appleid_restore_session(void);
+
+/// Fetches a fresh provisioning profile for an app that is already installed,
+/// so that installing the profile alone renews it. Never touches certificates.
+/// With `existing_app_id` that App ID is only looked up; otherwise
+/// `bundle_id`'s own App ID and app group are created again if they expired.
+/// Writes the profile into `output_dir`, which must exist. Returns
+/// {"profilePath","bundleIdentifier","expiresAt","teamID","profileUUID",
+/// "applicationIdentifier","certificateSerials":["…"]} or
+/// {"error","kind","code"}. Serials are uppercase hex without leading zeros.
+char *preen_appleid_renew_profile(const char *team_id, const char *device_udid,
+                                  const char *device_name,
+                                  const char *bundle_id,
+                                  const char *existing_app_id,
+                                  const char *app_name, const char *output_dir);
+
+/// Like preen_appleid_provision, for an app signed on the iPhone with the
+/// certificate it shares with the Mac. That certificate is only looked up:
+/// none is ever requested or revoked and no key is created. When the stored key
+/// belongs to none of the team's certificates, the call fails with kind
+/// "certificateMissing" before anything was changed. The result has
+/// "applicationIdentifier" and "certificateSerials" of the profile in addition;
+/// serials are uppercase hex without leading zeros.
+char *preen_appleid_provision_shared(const char *team_id,
+                                     const char *device_udid,
+                                     const char *device_name,
+                                     const char *bundle_id,
+                                     const char *existing_app_id,
+                                     const char *app_name,
+                                     const char *output_dir);
+
+/// Makes a signing certificate for the team, for an iPhone that shares none
+/// with a Mac. A certificate that one of the stored keys belongs to is kept
+/// instead. Never revokes anything: fails with kind "certificateLimit" when
+/// Apple allows no more. Returns {"certificateSerial":"…","created":bool}.
+char *preen_appleid_create_certificate(const char *team_id);
+
+/// Copies the folder `directory` to `container_path` inside the container of
+/// the development-signed app `bundle_id`, replacing what is there, and adds
+/// this computer's Lockdown pairing record as "pairing.plist". The file named
+/// `last_file` is written after all others. Also lets the phone answer over
+/// Wi-Fi. Returns {"ok":true} or {"error"}; the error starts with
+/// "no pairing record" when the phone was never connected by cable.
+char *preen_phone_push(const char *udid, const char *bundle_id,
+                       const char *directory, const char *container_path,
+                       const char *last_file);
+
+/// Reads the file `container_path` of the app's container into `output_path`.
+/// Returns {"ok":true,"found":true|false} or {"error"}.
+char *preen_phone_pull(const char *udid, const char *bundle_id,
+                       const char *container_path, const char *output_path);
+
 
 // Frees a string returned by any function above (every one returns a malloc'd
 // string the caller owns). NULL is ignored; free each string exactly once.

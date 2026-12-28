@@ -42,7 +42,7 @@ const FORMAT_VERSION: u32 = 1;
 const INDEX_NAME: &str = "index.json";
 const BLOB_FOLDER: &str = "files";
 /// Largest piece moved in one request; AFC takes no more than this.
-const CHUNK: usize = 1024 * 1024;
+pub(crate) const CHUNK: usize = 1024 * 1024;
 /// How long one request may go unanswered. There is no limit on the whole
 /// copy, which can take as long as the app has data.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
@@ -65,7 +65,7 @@ const EXCLUDED: &[&str] = &[
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Scope {
+pub(crate) enum Scope {
     Container,
     Documents,
 }
@@ -183,7 +183,7 @@ impl Drop for Running {
 // --- Device files -----------------------------------------------------------
 
 #[derive(Debug)]
-enum FileError {
+pub(crate) enum FileError {
     NotFound,
     /// The device answered this request with an error.
     Refused(String),
@@ -201,7 +201,7 @@ impl std::fmt::Display for FileError {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum FileKind {
+pub(crate) enum FileKind {
     File,
     Directory,
     /// A symbolic link or a special file.
@@ -209,8 +209,8 @@ enum FileKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct FileInfo {
-    kind: FileKind,
+pub(crate) struct FileInfo {
+    pub(crate) kind: FileKind,
     size: u64,
     /// Nanoseconds since 1970.
     modified: Option<i64>,
@@ -224,7 +224,7 @@ impl FileInfo {
 
 /// The file requests a backup and a restore need. Paths are relative to the
 /// app's container; the empty path is the container itself.
-trait AppFiles {
+pub(crate) trait AppFiles {
     async fn list(&mut self, path: &str) -> Result<Vec<String>, FileError>;
     async fn info(&mut self, path: &str) -> Result<FileInfo, FileError>;
     async fn make_dir(&mut self, path: &str) -> Result<(), FileError>;
@@ -237,12 +237,16 @@ trait AppFiles {
     async fn write(&mut self, handle: u64, bytes: &[u8]) -> Result<(), FileError>;
     async fn close(&mut self, handle: u64) -> Result<(), FileError>;
     async fn set_modified(&mut self, path: &str, seconds: u64) -> Result<(), FileError>;
+    /// Removes a file, or a folder with everything in it.
+    async fn remove(&mut self, path: &str, kind: FileKind) -> Result<(), FileError>;
+    /// Moves a file, replacing one that is at `target`.
+    async fn rename(&mut self, path: &str, target: &str) -> Result<(), FileError>;
 }
 
 /// `AppFiles` over AFC. It sends plain requests with raw handles instead of
 /// using the crate's file descriptor, which complains when it is dropped
 /// unclosed; that is what happens when a copy is cancelled.
-struct AfcFiles<'a> {
+pub(crate) struct AfcFiles<'a> {
     afc: AfcClient,
     udid: &'a str,
     /// Set once an answer is missing or unreadable. A later answer could then
@@ -251,7 +255,7 @@ struct AfcFiles<'a> {
 }
 
 impl<'a> AfcFiles<'a> {
-    fn new(afc: AfcClient, udid: &'a str) -> Self {
+    pub(crate) fn new(afc: AfcClient, udid: &'a str) -> Self {
         Self {
             afc,
             udid,
@@ -416,12 +420,32 @@ impl AppFiles for AfcFiles<'_> {
             .await
             .map(|_| ())
     }
+
+    async fn remove(&mut self, path: &str, kind: FileKind) -> Result<(), FileError> {
+        let opcode = match kind {
+            FileKind::Directory => AfcOpcode::RemovePathAndContents,
+            FileKind::File | FileKind::Other => AfcOpcode::RemovePath,
+        };
+        self.request(opcode, device_path(path), Vec::new())
+            .await
+            .map(|_| ())
+    }
+
+    async fn rename(&mut self, path: &str, target: &str) -> Result<(), FileError> {
+        let mut header = device_path(path);
+        header.push(0);
+        header.extend(device_path(target));
+        header.push(0);
+        self.request(AfcOpcode::RenamePath, header, Vec::new())
+            .await
+            .map(|_| ())
+    }
 }
 
 // --- Connection -------------------------------------------------------------
 
 /// The way to the device. It has to outlive the file service opened over it.
-enum Connection {
+pub(crate) enum Connection {
     Paired(Box<RemoteLink>),
     Lockdown(Box<dyn IdeviceProvider>),
 }
@@ -433,7 +457,7 @@ enum VendError {
 }
 
 impl Connection {
-    async fn open(udid: &str) -> Result<Self, String> {
+    pub(crate) async fn open(udid: &str) -> Result<Self, String> {
         if let Some(mut device) = remote_device(udid)? {
             let link = open_remote_link(&mut device.pairing_file).await?;
             return Ok(Self::Paired(Box::new(link)));
@@ -479,7 +503,7 @@ impl Connection {
     }
 
     /// Opens the first of `scopes` the device allows.
-    async fn vend_first(
+    pub(crate) async fn vend_first(
         &mut self,
         udid: &str,
         bundle_id: &str,
@@ -950,7 +974,7 @@ async fn restore_files(
 
 /// Creates a folder unless it is there. The device may also refuse to create
 /// one that exists, such as Documents itself, so look before giving up.
-async fn make_folder(files: &mut impl AppFiles, path: &str) -> Result<(), FileError> {
+pub(crate) async fn make_folder(files: &mut impl AppFiles, path: &str) -> Result<(), FileError> {
     match files.make_dir(path).await {
         Ok(()) => Ok(()),
         Err(FileError::Broken(message)) => Err(FileError::Broken(message)),
@@ -1077,7 +1101,7 @@ pub extern "C" fn preen_idevice_app_data_cancel() -> *mut c_char {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::collections::{BTreeMap, HashMap};
     use std::ffi::CString;
@@ -1085,7 +1109,7 @@ mod tests {
     use std::path::PathBuf;
 
     #[derive(Clone, Debug, PartialEq)]
-    enum Node {
+    pub(crate) enum Node {
         File(Vec<u8>),
         Folder,
         Link,
@@ -1093,8 +1117,8 @@ mod tests {
 
     /// An app container in memory, with switches for what can go wrong.
     #[derive(Default)]
-    struct FakeDevice {
-        nodes: BTreeMap<String, Node>,
+    pub(crate) struct FakeDevice {
+        pub(crate) nodes: BTreeMap<String, Node>,
         times: HashMap<String, i64>,
         handles: HashMap<u64, (String, usize)>,
         next_handle: u64,
@@ -1111,12 +1135,16 @@ mod tests {
         strict_folders: bool,
         /// Cancels the operation on the first read or write.
         cancels: Option<Arc<Operation>>,
+        /// Refuses to write to this path.
+        pub(crate) unwritable: Option<String>,
+        /// The changes in the order they were made.
+        pub(crate) log: Vec<String>,
         requests: usize,
         largest_transfer: usize,
     }
 
     impl FakeDevice {
-        fn with(nodes: &[(&str, Node)]) -> Self {
+        pub(crate) fn with(nodes: &[(&str, Node)]) -> Self {
             let mut device = Self::default();
             for (path, node) in nodes {
                 device.nodes.insert(path.to_string(), node.clone());
@@ -1219,6 +1247,10 @@ mod tests {
                     return Err(FileError::NotFound);
                 }
             }
+            if self.unwritable.as_deref() == Some(path) {
+                return Err(FileError::Refused("No space left".into()));
+            }
+            self.log.push(format!("write {path}"));
             self.nodes.insert(path.into(), Node::File(Vec::new()));
             Ok(self.open(path))
         }
@@ -1264,6 +1296,28 @@ mod tests {
             self.requests += 1;
             self.times
                 .insert(path.into(), seconds as i64 * 1_000_000_000);
+            Ok(())
+        }
+
+        async fn remove(&mut self, path: &str, _: FileKind) -> Result<(), FileError> {
+            self.requests += 1;
+            let below = format!("{path}/");
+            let before = self.nodes.len();
+            self.nodes
+                .retain(|key, _| key != path && !key.starts_with(&below));
+            self.log.push(format!("remove {path}"));
+            if self.nodes.len() == before {
+                Err(FileError::NotFound)
+            } else {
+                Ok(())
+            }
+        }
+
+        async fn rename(&mut self, path: &str, target: &str) -> Result<(), FileError> {
+            self.requests += 1;
+            let node = self.nodes.remove(path).ok_or(FileError::NotFound)?;
+            self.nodes.insert(target.into(), node);
+            self.log.push(format!("rename {path} {target}"));
             Ok(())
         }
     }

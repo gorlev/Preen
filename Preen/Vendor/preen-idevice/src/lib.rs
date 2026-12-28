@@ -2,8 +2,9 @@
 //! C FFI over the `idevice` crate: list USB/network devices, install a
 //! signed .ipa, stream the device syslog, enable JIT for an installed app,
 //! back up and restore an app's data and sign in with an Apple ID for
-//! free-account provisioning. Consumed by Preen's Swift layer through
-//! `preen_idevice.h`.
+//! free-account provisioning. `local` does the installing from inside an
+//! iPhone app, on the phone the app runs on. Consumed by Preen's Swift layer
+//! through `preen_idevice.h`.
 
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -37,7 +38,9 @@ use trace::{note, short};
 mod appdata;
 mod appleid;
 mod jit;
+mod local;
 mod pairing;
+mod phone;
 mod syslog;
 mod trace;
 mod wifi;
@@ -783,18 +786,34 @@ async fn open_remote_link_inner(pairing_file: &mut RpPairingFile) -> Result<Remo
         .as_ref()
         .ok_or_else(|| "remote pairing record has no identity key".to_string())?;
     let address = find_remote_pairing(alt_irk).await?;
+    open_link_through(pairing_file, address.port(), |port| {
+        let mut target = address;
+        target.set_port(port);
+        connect(target)
+    })
+    .await
+}
+
+/// Verifies the pairing on `port` and opens the tunnel, making every
+/// connection with `dial`.
+async fn open_link_through<F>(
+    pairing_file: &mut RpPairingFile,
+    port: u16,
+    dial: impl Fn(u16) -> F,
+) -> Result<RemoteLink, String>
+where
+    F: std::future::Future<Output = Result<TcpStream, String>>,
+{
     let mut control =
-        RemotePairingClient::new(RpPairingSocket::new(connect(address).await?), HOST_LABEL);
+        RemotePairingClient::new(RpPairingSocket::new(dial(port).await?), HOST_LABEL);
     note("wireless link: connected, verifying the pairing");
     control.attempt_pair_verify().await.map_err(estr)?;
     control.validate_pairing(pairing_file).await.map_err(estr)?;
     note("wireless link: pairing accepted, opening the tunnel");
 
     let tunnel_port = control.create_tcp_listener().await.map_err(estr)?;
-    let mut tunnel_address = address;
-    tunnel_address.set_port(tunnel_port);
     let tunnel =
-        connect_tls_psk_tunnel_native(connect(tunnel_address).await?, control.encryption_key())
+        connect_tls_psk_tunnel_native(dial(tunnel_port).await?, control.encryption_key())
             .await
             .map_err(estr)?;
 

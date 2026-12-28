@@ -9,9 +9,11 @@
 //! servers; none of them open a device connection.
 //!
 //! The password is used for the sign-in request and dropped afterwards; it is
-//! never written anywhere. Only the anisette machine state (per anisette
-//! server) and the certificate private key are stored, as owner-only files in
-//! the directory the app configures.
+//! never written anywhere. The anisette machine state (per anisette server)
+//! and the certificate private key are stored, as owner-only files in the
+//! directory the app configures. On the iPhone the session tokens are stored
+//! there too, so the app can renew without asking for the password; on the Mac
+//! they are only written when they are exported for a phone.
 
 use std::future::Future;
 use std::os::raw::c_char;
@@ -22,7 +24,10 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use isideload::{
-    anisette::{remote_v3::RemoteV3AnisetteProvider, AnisetteClientInfo},
+    anisette::{
+        remote_v3::{RemoteV3AnisetteProvider, ANISETTE_STATE_KEY},
+        AnisetteClientInfo,
+    },
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         developer_session::{
@@ -37,9 +42,12 @@ use isideload::{
 };
 use rootcause::prelude::*;
 use rootcause::Report;
-use serde::Deserialize;
+use rsa::{pkcs1::EncodeRsaPublicKey, pkcs8::DecodePrivateKey, RsaPrivateKey};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use tokio::sync::oneshot;
+use x509_cert::{der::Decode, Certificate};
 
 use crate::{
     ffi_guard, from_c, panic_message,
@@ -81,6 +89,12 @@ enum Kind {
     AppIdLimit,
     AppIdMissing,
     CertificateLimit,
+    /// The stored key belongs to none of the team's certificates.
+    CertificateMissing,
+    /// Apple no longer accepts the session; only a new sign-in helps.
+    SessionExpired,
+    /// No session is stored.
+    SessionMissing,
     Network,
     Other,
 }
@@ -95,6 +109,9 @@ impl Kind {
             Kind::AppIdLimit => "appIDLimit",
             Kind::AppIdMissing => "appIDMissing",
             Kind::CertificateLimit => "certificateLimit",
+            Kind::CertificateMissing => "certificateMissing",
+            Kind::SessionExpired => "sessionExpired",
+            Kind::SessionMissing => "sessionMissing",
             Kind::Network => "network",
             Kind::Other => "other",
         }
@@ -217,7 +234,16 @@ fn classify(report: &Report) -> Failure {
         return Failure::new(Kind::Anisette, None, summary);
     }
     for node in report.iter_reports() {
-        if let Some(error) = node.downcast_current_context::<reqwest::Error>() {
+        // Sending fails with the middleware's error, reading with the client's.
+        let error = node
+            .downcast_current_context::<reqwest::Error>()
+            .or_else(
+                || match node.downcast_current_context::<reqwest_middleware::Error>() {
+                    Some(reqwest_middleware::Error::Reqwest(error)) => Some(error),
+                    _ => None,
+                },
+            );
+        if let Some(error) = error {
             if error.is_timeout() || error.is_connect() || error.is_request() {
                 return Failure::new(Kind::Network, None, summary);
             }
@@ -261,6 +287,37 @@ fn is_session_expired(report: &Report) -> bool {
         }
         false
     })
+}
+
+/// Like `classify`, for calls that use a kept session instead of a password.
+/// The only thing Apple can turn down there is the session, whatever code it
+/// gives as the reason, unless the code names another cause.
+fn classify_session(report: &Report) -> Failure {
+    let failure = classify(report);
+    if matches!(
+        failure.kind,
+        Kind::Anisette | Kind::Locked | Kind::Network | Kind::SessionExpired
+    ) {
+        return failure;
+    }
+    let rejected = is_session_expired(report)
+        || report.iter_reports().any(|node| {
+            matches!(
+                node.downcast_current_context::<SideloadError>(),
+                Some(SideloadError::AuthWithMessage(..))
+            ) || node
+                .format_current_context()
+                .to_string()
+                .starts_with("App token request failed with status code")
+        });
+    if rejected {
+        Failure {
+            kind: Kind::SessionExpired,
+            ..failure
+        }
+    } else {
+        failure
+    }
 }
 
 // MARK: - Configuration, runtime and storage
@@ -381,7 +438,7 @@ fn ensure_private_dir(directory: &Path) -> std::io::Result<()> {
 }
 
 /// Writes `bytes` owner-only (0600) and swaps the file in atomically.
-fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let file_name = path
         .file_name()
@@ -405,6 +462,26 @@ fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     file.sync_all()?;
     drop(file);
     std::fs::rename(&temp, path)
+}
+
+/// Where the anisette machine state for `server` is kept.
+fn anisette_storage(directory: &Path, server: &str) -> FileStorage {
+    FileStorage::new(directory, &format!("anisette-{}-", server_tag(server)))
+}
+
+/// Where the certificate private keys are kept.
+fn certificate_storage(directory: &Path) -> FileStorage {
+    FileStorage::new(directory, "certificate-")
+}
+
+/// The key under which `CertificateIdentity::retrieve` keeps the private key
+/// of the account with this e-mail address.
+fn certificate_key_name(email: &str) -> String {
+    let hash = Sha256::digest(email.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    format!("{hash}/key")
 }
 
 /// isideload's storage hook, backed by owner-only files in the app's
@@ -476,12 +553,15 @@ struct SmsNumber {
     number: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct TeamInfo {
     id: String,
     name: String,
     is_free: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     team_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     status: Option<String>,
 }
 
@@ -546,7 +626,18 @@ struct Account {
     apple: Arc<tokio::sync::Mutex<AppleAccount>>,
     developer: DeveloperSession,
     teams: Vec<TeamInfo>,
+    /// The anisette server the session was made through.
+    server: String,
     storage: PathBuf,
+}
+
+impl Account {
+    fn phase(&self) -> Phase {
+        Phase::LoggedIn {
+            email: self.email.clone(),
+            teams: self.teams.clone(),
+        }
+    }
 }
 
 static ACCOUNT: OnceLock<Mutex<Option<Account>>> = OnceLock::new();
@@ -709,10 +800,9 @@ fn start_login(email: String, password: String) -> Result<(), Failure> {
             session.responder = None;
             session.phase = match result {
                 Ok(account) => {
-                    let phase = Phase::LoggedIn {
-                        email: account.email.clone(),
-                        teams: account.teams.clone(),
-                    };
+                    let phase = account.phase();
+                    #[cfg(target_os = "ios")]
+                    keep_session(&account);
                     *account_slot() = Some(account);
                     phase
                 }
@@ -781,16 +871,8 @@ async fn login_with_server(
     generation: u64,
 ) -> Result<Account, Failure> {
     let work = async {
-        let anisette_storage =
-            FileStorage::new(storage, &format!("anisette-{}-", server_tag(server)));
-        let provider =
-            RemoteV3AnisetteProvider::new(server, Box::new(anisette_storage), "0".to_string())?
-                .set_client_info_override(Some(AnisetteClientInfo {
-                    client_info: CLIENT_INFO.to_string(),
-                    user_agent: CLIENT_USER_AGENT.to_string(),
-                }));
         let mut account = AppleAccount::builder(email)
-            .anisette_provider(provider)
+            .anisette_provider(anisette_provider(server, storage)?)
             .err_429_retries(RETRIES_ON_429)
             .login(password, two_factor_callback(generation))
             .await?;
@@ -798,14 +880,27 @@ async fn login_with_server(
         let teams = list_teams(&mut developer).await?;
         Ok::<_, Report>((account, developer, teams))
     };
-    let (account, developer, teams) = with_login_watchdog(generation, work).await?;
+    let (account, developer, teams) = with_login_watchdog(generation, classify, work).await?;
     Ok(Account {
         email: email.to_string(),
         apple: Arc::new(tokio::sync::Mutex::new(account)),
         developer,
         teams,
+        server: server.to_string(),
         storage: storage.to_path_buf(),
     })
+}
+
+fn anisette_provider(server: &str, storage: &Path) -> Result<RemoteV3AnisetteProvider, Report> {
+    let storage = Box::new(anisette_storage(storage, server));
+    Ok(
+        RemoteV3AnisetteProvider::new(server, storage, "0".to_string())?.set_client_info_override(
+            Some(AnisetteClientInfo {
+                client_info: CLIENT_INFO.to_string(),
+                user_agent: CLIENT_USER_AGENT.to_string(),
+            }),
+        ),
+    )
 }
 
 /// Drives the sign-in future, stopping it when the session is cancelled or
@@ -813,6 +908,7 @@ async fn login_with_server(
 /// not count).
 async fn with_login_watchdog<T>(
     generation: u64,
+    classify: fn(&Report) -> Failure,
     work: impl Future<Output = Result<T, Report>>,
 ) -> Result<T, Failure> {
     tokio::pin!(work);
@@ -1081,8 +1177,9 @@ pub extern "C" fn preen_appleid_cancel_login() -> *mut c_char {
     })
 }
 
-/// Signs out: forgets the session (anisette state and the certificate key
-/// stay on disk so the next sign-in reuses this Mac's certificate).
+/// Signs out: forgets the session, a stored one too (anisette state and the
+/// certificate key stay on disk so the next sign-in reuses this computer's
+/// certificate).
 #[no_mangle]
 pub extern "C" fn preen_appleid_logout() -> *mut c_char {
     ffi_guard(|| {
@@ -1091,7 +1188,292 @@ pub extern "C" fn preen_appleid_logout() -> *mut c_char {
         session.responder = None;
         session.phase = Phase::Idle;
         *account_slot() = None;
-        "{\"ok\":true}".to_string()
+        let removed = config().map_or(Ok(()), |config| remove_session(&config.storage));
+        match removed {
+            Ok(()) => "{\"ok\":true}".to_string(),
+            Err(error) => Failure::other(format!("the stored session was not deleted: {error}"))
+                .to_error_json(),
+        }
+    })
+}
+
+// MARK: - Stored session
+
+const SESSION_FILE: &str = "session.plist";
+const SESSION_VERSION: u32 = 1;
+/// What a new developer token is requested with. The rest of Apple's answer to
+/// a sign-in (the name, tokens for other services) is not stored.
+const SESSION_KEYS: [&str; 4] = ["adsid", "GsIdmsToken", "sk", "c"];
+const RESTORE_STACK: usize = 8 * 1024 * 1024;
+
+/// A signed-in account as stored in `SESSION_FILE`. It opens the account, so
+/// it has no `Debug` form that could end up in a log.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredSession {
+    version: u32,
+    email: String,
+    /// The tokens are bound to the machine this server's state describes.
+    server: String,
+    spd: plist::Dictionary,
+    teams: Vec<TeamInfo>,
+}
+
+impl StoredSession {
+    fn new(
+        email: &str,
+        server: &str,
+        spd: Option<&plist::Dictionary>,
+        teams: &[TeamInfo],
+    ) -> Result<Self, Failure> {
+        let session = StoredSession {
+            version: SESSION_VERSION,
+            email: email.to_string(),
+            server: server.to_string(),
+            spd: spd
+                .into_iter()
+                .flatten()
+                .filter(|(key, _)| SESSION_KEYS.contains(&key.as_str()))
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+            teams: teams.to_vec(),
+        };
+        if session.is_complete() {
+            Ok(session)
+        } else {
+            Err(Failure::other("the session is incomplete; sign in again"))
+        }
+    }
+
+    fn is_complete(&self) -> bool {
+        self.version == SESSION_VERSION
+            && is_valid_email(&self.email)
+            && normalize_servers(std::slice::from_ref(&self.server)) == [self.server.as_str()]
+            && SESSION_KEYS.iter().all(|key| self.spd.contains_key(key))
+    }
+
+    fn write(&self, directory: &Path) -> Result<(), Failure> {
+        let mut bytes = Vec::new();
+        plist::to_writer_xml(&mut bytes, self)
+            .map_err(|_| Failure::other("the session could not be encoded"))?;
+        ensure_private_dir(directory)
+            .and_then(|()| write_private_file(&directory.join(SESSION_FILE), &bytes))
+            .map_err(|error| Failure::other(format!("the session could not be stored: {error}")))
+    }
+
+    fn read(directory: &Path) -> Result<Self, Failure> {
+        let missing = |message: &str| Failure::new(Kind::SessionMissing, None, message);
+        let bytes = match std::fs::read(directory.join(SESSION_FILE)) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(missing("no Apple ID session is stored"));
+            }
+            Err(error) => {
+                return Err(Failure::other(format!(
+                    "the stored session could not be read: {error}"
+                )))
+            }
+        };
+        // The parser's own message could quote the contents.
+        plist::from_bytes::<StoredSession>(&bytes)
+            .ok()
+            .filter(StoredSession::is_complete)
+            .ok_or_else(|| missing("the stored Apple ID session is not usable"))
+    }
+}
+
+fn remove_session(directory: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(directory.join(SESSION_FILE)) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Stores the session of an account that just signed in, for the next start of
+/// the app. A failure only means that the password is needed again then.
+#[cfg(target_os = "ios")]
+fn keep_session(account: &Account) {
+    let stored = account
+        .apple
+        .try_lock()
+        .map_err(|_| Failure::other("the session is in use"))
+        .and_then(|apple| {
+            StoredSession::new(
+                &account.email,
+                &account.server,
+                apple.spd.as_ref(),
+                &account.teams,
+            )
+        })
+        .and_then(|session| session.write(&account.storage));
+    if let Err(failure) = stored {
+        note_failure("sign-in: storing the session", &failure);
+        // One of an earlier account must not come back instead.
+        let _ = remove_session(&account.storage);
+    }
+}
+
+/// Copies the anisette state of the session's server and the account's
+/// certificate key from `source` to `directory` and writes the session last,
+/// so an interrupted export has none.
+fn export_files(session: &StoredSession, source: &Path, directory: &Path) -> Result<(), Failure> {
+    let failed = |report: Report| classify(&report);
+    let state = anisette_storage(source, &session.server)
+        .retrieve_data(ANISETTE_STATE_KEY)
+        .map_err(failed)?
+        .ok_or_else(|| {
+            Failure::new(
+                Kind::Anisette,
+                None,
+                "the anisette state of the session is missing; sign in again",
+            )
+        })?;
+    // There is none before the account signed its first app.
+    let key_name = certificate_key_name(&session.email);
+    let key = certificate_storage(source)
+        .retrieve_data(&key_name)
+        .map_err(failed)?;
+
+    remove_session(directory)
+        .map_err(|error| Failure::other(format!("the old session was not deleted: {error}")))?;
+    anisette_storage(directory, &session.server)
+        .store_data(ANISETTE_STATE_KEY, &state)
+        .map_err(failed)?;
+    if let Some(key) = key {
+        certificate_storage(directory)
+            .store_data(&key_name, &key)
+            .map_err(failed)?;
+    }
+    session.write(directory)
+}
+
+fn export_session(directory: &Path) -> Result<(), Failure> {
+    if directory.as_os_str().is_empty() {
+        return Err(Failure::other("the output folder is empty"));
+    }
+    let account = current_account()?;
+    let session = runtime().block_on(async {
+        // Held while an expired developer token is replaced.
+        let apple = tokio::time::timeout(PORTAL_TIMEOUT, account.apple.lock())
+            .await
+            .map_err(|_| Failure::other("the session is in use"))?;
+        StoredSession::new(
+            &account.email,
+            &account.server,
+            apple.spd.as_ref(),
+            &account.teams,
+        )
+    })?;
+    export_files(&session, &account.storage, directory)
+}
+
+/// Writes the signed-in account's session, without the password, into
+/// `directory` with the anisette state and certificate key it belongs to.
+#[no_mangle]
+pub extern "C" fn preen_appleid_export_session(directory: *const c_char) -> *mut c_char {
+    let directory = PathBuf::from(from_c(directory));
+    ffi_guard(move || match export_session(&directory) {
+        Ok(()) => {
+            note("session export: done");
+            "{\"ok\":true}".to_string()
+        }
+        Err(failure) => {
+            note_failure("session export", &failure);
+            failure.to_error_json()
+        }
+    })
+}
+
+/// Signs in with the stored session. An account that is signed in already
+/// stays signed in when this fails.
+fn restore_session() -> Result<Account, Failure> {
+    let config = config().ok_or_else(|| Failure::other("Apple ID storage is not configured"))?;
+    let stored = StoredSession::read(&config.storage)?;
+    let (generation, previous) = {
+        let mut session = login_session();
+        if matches!(session.phase, Phase::LoggingIn | Phase::NeedsCode { .. }) {
+            return Err(Failure::other("an Apple ID sign-in is already in progress"));
+        }
+        session.generation = session.generation.wrapping_add(1);
+        session.phase = Phase::LoggingIn;
+        session.responder = None;
+        session.last_activity = Instant::now();
+        (session.generation, account_slot().take())
+    };
+    note("session restore: starting");
+
+    // The caller's thread may have a small stack; see `DEVICE_CALL_STACK`.
+    let result = thread::scope(|scope| {
+        thread::Builder::new()
+            .name("preen-appleid-restore".to_string())
+            .stack_size(RESTORE_STACK)
+            .spawn_scoped(scope, || {
+                runtime().block_on(restore_account(&stored, &config.storage, generation))
+            })
+            .map_err(|error| Failure::other(error.to_string()))?
+            .join()
+            .unwrap_or_else(|payload| Err(Failure::other(panic_message(payload.as_ref()))))
+    });
+
+    let mut session = login_session();
+    if session.generation != generation {
+        return Err(cancelled());
+    }
+    let account = result.as_ref().ok().cloned().or(previous);
+    session.phase = account.as_ref().map_or(Phase::Idle, Account::phase);
+    *account_slot() = account;
+    result
+}
+
+async fn restore_account(
+    stored: &StoredSession,
+    storage: &Path,
+    generation: u64,
+) -> Result<Account, Failure> {
+    let work = async {
+        let mut account = AppleAccount::builder(&stored.email)
+            .anisette_provider(anisette_provider(&stored.server, storage)?)
+            .err_429_retries(RETRIES_ON_429)
+            .build()
+            .await?;
+        account.spd = Some(stored.spd.clone());
+        let mut developer = DeveloperSession::from_account(&mut account).await?;
+        let teams = list_teams(&mut developer).await?;
+        Ok::<_, Report>((account, developer, teams))
+    };
+    let (account, developer, teams) =
+        with_login_watchdog(generation, classify_session, work).await?;
+    Ok(Account {
+        email: stored.email.clone(),
+        apple: Arc::new(tokio::sync::Mutex::new(account)),
+        developer,
+        teams,
+        server: stored.server.clone(),
+        storage: storage.to_path_buf(),
+    })
+}
+
+/// Signs in with the stored session instead of a password. Blocking. Returns
+/// `{"ok":true,"email":"...","teams":[...]}` or an error.
+#[no_mangle]
+pub extern "C" fn preen_appleid_restore_session() -> *mut c_char {
+    ffi_guard(|| match restore_session() {
+        Ok(account) => {
+            note(format!(
+                "session restore: done, {} team(s)",
+                account.teams.len()
+            ));
+            json!({
+                "ok": true,
+                "email": account.email,
+                "teams": account.teams.iter().map(TeamInfo::json).collect::<Vec<_>>(),
+            })
+            .to_string()
+        }
+        Err(failure) => {
+            note_failure("session restore", &failure);
+            failure.to_error_json()
+        }
     })
 }
 
@@ -1145,6 +1527,14 @@ fn run_blocking<T>(
     timeout: Duration,
     work: impl Future<Output = Result<T, Report>>,
 ) -> Result<T, Failure> {
+    run_blocking_classified(timeout, classify, work)
+}
+
+fn run_blocking_classified<T>(
+    timeout: Duration,
+    classify: fn(&Report) -> Failure,
+    work: impl Future<Output = Result<T, Report>>,
+) -> Result<T, Failure> {
     runtime().block_on(async {
         match tokio::time::timeout(timeout, work).await {
             Ok(result) => result.map_err(|report| classify(&report)),
@@ -1168,6 +1558,48 @@ struct ProvisionRequest {
     existing_app_id: Option<String>,
     app_name: String,
     output: PathBuf,
+}
+
+impl ProvisionRequest {
+    /// Checks and tidies what the caller passed; `output` must be a folder.
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        account: &Account,
+        team_id: &str,
+        udid: &str,
+        device_name: &str,
+        apple_tv: bool,
+        bundle_id: &str,
+        existing_app_id: Option<&str>,
+        app_name: &str,
+        output: &Path,
+    ) -> Result<Self, Failure> {
+        let team = team(account, team_id)?;
+        if udid.is_empty() || !udid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(Failure::other("invalid device identifier"));
+        }
+        if !is_valid_bundle_id(bundle_id) || existing_app_id.is_some_and(|id| !is_valid_app_id(id))
+        {
+            return Err(Failure::other("invalid bundle identifier"));
+        }
+        if !output.is_dir() {
+            return Err(Failure::other("the output folder does not exist"));
+        }
+        let or = |text: &str, fallback: &str| {
+            let text = text.trim();
+            if text.is_empty() { fallback } else { text }.to_string()
+        };
+        Ok(ProvisionRequest {
+            team,
+            udid: udid.to_string(),
+            device_name: or(device_name, udid),
+            apple_tv,
+            bundle_id: bundle_id.to_string(),
+            existing_app_id: existing_app_id.map(str::to_string),
+            app_name: or(app_name, bundle_id),
+            output: output.to_path_buf(),
+        })
+    }
 }
 
 struct Provisioned {
@@ -1213,38 +1645,17 @@ pub extern "C" fn preen_appleid_provision(
     ffi_guard(move || {
         let result = (|| {
             let account = current_account()?;
-            let team = team(&account, &team_id)?;
-            if udid.is_empty() || !udid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-                return Err(Failure::other("invalid device identifier"));
-            }
-            if !is_valid_bundle_id(&bundle_id)
-                || existing_app_id
-                    .as_deref()
-                    .is_some_and(|id| !is_valid_app_id(id))
-            {
-                return Err(Failure::other("invalid bundle identifier"));
-            }
-            if !output.is_dir() {
-                return Err(Failure::other("the output folder does not exist"));
-            }
-            let request = ProvisionRequest {
-                team,
-                udid: udid.clone(),
-                device_name: if device_name.trim().is_empty() {
-                    udid.clone()
-                } else {
-                    device_name.trim().to_string()
-                },
-                apple_tv: device_kind == "appletv",
-                bundle_id: bundle_id.clone(),
-                existing_app_id: existing_app_id.clone(),
-                app_name: if app_name.trim().is_empty() {
-                    bundle_id.clone()
-                } else {
-                    app_name.trim().to_string()
-                },
-                output: output.clone(),
-            };
+            let request = ProvisionRequest::new(
+                &account,
+                &team_id,
+                &udid,
+                &device_name,
+                device_kind == "appletv",
+                &bundle_id,
+                existing_app_id.as_deref(),
+                &app_name,
+                &output,
+            )?;
             run_blocking(
                 PROVISION_TIMEOUT,
                 with_developer(&account, |developer| {
@@ -1285,7 +1696,7 @@ async fn provision(
     ));
     register_device(&mut developer, request).await?;
 
-    let key_storage = FileStorage::new(storage, "certificate-");
+    let key_storage = certificate_storage(storage);
     note("provisioning: certificate");
     // A full certificate list is an error the UI resolves by letting the
     // user revoke one; nothing is revoked automatically.
@@ -1299,28 +1710,16 @@ async fn provision(
     )
     .await?;
 
-    let (app_id, identifier, app_group_id) = match &request.existing_app_id {
-        Some(existing) => {
-            note("provisioning: the App ID of the installed copy");
-            let app_id = find_app_id(&mut developer, team, existing).await?;
-            (app_id, request.bundle_id.clone(), String::new())
-        }
-        None => own_app_id(&mut developer, request).await?,
-    };
+    let (app_id, identifier, app_group_id) = requested_app_id(&mut developer, request).await?;
     note("provisioning: profile");
     let profile = download_profile(&mut developer, request, &app_id).await?;
 
     let password = random_password();
     let p12 = identity.as_p12(&password).await?;
     let p12_path = request.output.join("certificate.p12");
-    let profile_path = request
-        .output
-        .join(format!("{}.mobileprovision", safe_file_name(&identifier)));
     write_private_file(&p12_path, &p12).context("Failed to write the certificate")?;
-    write_private_file(&profile_path, profile.encoded_profile.as_ref())
-        .context("Failed to write the provisioning profile")?;
+    let profile_path = write_profile(request, &identifier, &profile)?;
 
-    let expires: SystemTime = profile.date_expire.into();
     note("provisioning: done");
     Ok(Provisioned {
         p12_path,
@@ -1328,13 +1727,370 @@ async fn provision(
         profile_path,
         bundle_id: identifier,
         app_group: app_group_id,
-        expires_at: expires
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_secs_f64())
-            .unwrap_or(0.0),
+        expires_at: expiry_seconds(&profile),
         team_id: team.team_id.clone(),
         certificate_serial: identity.get_serial_number(),
     })
+}
+
+/// Like `preen_appleid_provision`, for Preen on the iPhone, which signs with
+/// the certificate it shares with the Mac: that one is only looked up. When its
+/// key is not stored or Apple no longer has the certificate, the call fails
+/// with "certificateMissing" before anything was changed. No certificate is
+/// ever requested or revoked, and no key is created.
+///
+/// The result has "applicationIdentifier" and "certificateSerials" of the
+/// profile in addition.
+#[no_mangle]
+pub extern "C" fn preen_appleid_provision_shared(
+    team_id: *const c_char,
+    device_udid: *const c_char,
+    device_name: *const c_char,
+    bundle_id: *const c_char,
+    existing_app_id: *const c_char,
+    app_name: *const c_char,
+    output_dir: *const c_char,
+) -> *mut c_char {
+    let team_id = from_c(team_id);
+    let udid = from_c(device_udid);
+    let device_name = from_c(device_name);
+    let bundle_id = from_c(bundle_id).trim().to_string();
+    let existing_app_id =
+        Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
+    let app_name = from_c(app_name);
+    let output = PathBuf::from(from_c(output_dir));
+    ffi_guard(move || {
+        let result = current_account().and_then(|account| {
+            let request = ProvisionRequest::new(
+                &account,
+                &team_id,
+                &udid,
+                &device_name,
+                false,
+                &bundle_id,
+                existing_app_id.as_deref(),
+                &app_name,
+                &output,
+            )?;
+            // Checked first, so nobody is asked to sign in for nothing.
+            let keys = stored_keys(&account.storage)?;
+            run_blocking_classified(
+                PROVISION_TIMEOUT,
+                classify_session,
+                with_developer(&account, |developer| {
+                    provision_shared(developer, &request, &keys)
+                }),
+            )
+        });
+        match result {
+            Ok(value) => value.to_string(),
+            Err(failure) => {
+                note_failure("provisioning", &failure);
+                failure.to_error_json()
+            }
+        }
+    })
+}
+
+async fn provision_shared(
+    mut developer: DeveloperSession,
+    request: &ProvisionRequest,
+    keys: &[RsaPrivateKey],
+) -> Result<Value, Report> {
+    let team = &request.team;
+    note("provisioning: the shared certificate");
+    let certificates = developer
+        .list_ios_certs(team)
+        .await?
+        .into_iter()
+        .filter_map(|listed| Certificate::from_der(listed.cert_content?.as_ref()).ok());
+    let (certificate, key) =
+        matching_certificate(certificates, keys).ok_or_else(|| local(certificate_missing()))?;
+    let identity = CertificateIdentity {
+        machine_id: String::new(),
+        machine_name: MACHINE_NAME.to_string(),
+        private_key: key.clone(),
+        certificate,
+    };
+
+    register_device(&mut developer, request).await?;
+    let (app_id, identifier, app_group_id) = requested_app_id(&mut developer, request).await?;
+    note("provisioning: profile");
+    let profile = download_profile(&mut developer, request, &app_id).await?;
+    let contents = crate::local::parse_profile(profile.encoded_profile.as_ref())
+        .ok_or_else(|| local(Failure::other("Apple sent a profile that cannot be read")))?;
+
+    let password = random_password();
+    let p12 = identity.as_p12(&password).await?;
+    let p12_path = request.output.join("certificate.p12");
+    write_private_file(&p12_path, &p12).context("Failed to write the certificate")?;
+    let profile_path = write_profile(request, &identifier, &profile)?;
+    note("provisioning: done");
+    Ok(json!({
+        "p12Path": p12_path.to_string_lossy(),
+        "p12Password": password,
+        "profilePath": profile_path.to_string_lossy(),
+        "bundleIdentifier": identifier,
+        "appGroupIdentifier": app_group_id,
+        "expiresAt": expiry_seconds(&profile),
+        "teamID": team.team_id,
+        "certificateSerial": identity.get_serial_number(),
+        "applicationIdentifier": contents.application_identifier,
+        "certificateSerials": contents.certificate_serials,
+    }))
+}
+
+fn certificate_missing() -> Failure {
+    Failure::new(
+        Kind::CertificateMissing,
+        None,
+        "the certificate shared by the Mac is not available",
+    )
+}
+
+/// Makes a signing certificate for the team, for a phone that no computer
+/// shares one with. When a stored key already belongs to one of the team's
+/// certificates, that one is kept and nothing is requested. Nothing is ever
+/// revoked: with the account's limit reached the call fails with
+/// "certificateLimit". Blocking. Returns `{"certificateSerial","created"}`.
+#[no_mangle]
+pub extern "C" fn preen_appleid_create_certificate(team_id: *const c_char) -> *mut c_char {
+    let team_id = from_c(team_id);
+    ffi_guard(move || {
+        let result = current_account().and_then(|account| {
+            let team = team(&account, &team_id)?;
+            run_blocking_classified(
+                PROVISION_TIMEOUT,
+                classify_session,
+                with_developer(&account, |developer| {
+                    create_certificate(developer, &team, &account.email, &account.storage)
+                }),
+            )
+        });
+        match result {
+            Ok(value) => value.to_string(),
+            Err(failure) => {
+                note_failure("new certificate", &failure);
+                failure.to_error_json()
+            }
+        }
+    })
+}
+
+async fn create_certificate(
+    mut developer: DeveloperSession,
+    team: &DeveloperTeam,
+    email: &str,
+    storage: &Path,
+) -> Result<Value, Report> {
+    // Looked up here first: `retrieve` takes a list it could not load for one
+    // without a match and would request a second certificate.
+    let keys = readable_keys(storage).map_err(local)?;
+    let certificates = developer
+        .list_ios_certs(team)
+        .await?
+        .into_iter()
+        .filter_map(|listed| Certificate::from_der(listed.cert_content?.as_ref()).ok());
+    if let Some((certificate, _)) = matching_certificate(certificates, &keys) {
+        note("new certificate: a stored key has one already");
+        return Ok(json!({ "certificateSerial": serial_of(&certificate), "created": false }));
+    }
+    note("new certificate: requesting");
+    let identity = CertificateIdentity::retrieve(
+        MACHINE_NAME,
+        email,
+        &mut developer,
+        team,
+        &certificate_storage(storage),
+        &MaxCertsBehavior::<MaxCertsCallbackBox>::Error,
+    )
+    .await?;
+    note("new certificate: done");
+    Ok(json!({ "certificateSerial": identity.get_serial_number(), "created": true }))
+}
+
+/// In uppercase hex without leading zeros.
+fn serial_of(certificate: &Certificate) -> String {
+    let digits = certificate
+        .tbs_certificate
+        .serial_number
+        .as_bytes()
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<String>();
+    digits.trim_start_matches('0').to_string()
+}
+
+/// The stored certificate keys, none if there are none yet. A key file that
+/// cannot be read is an error: its certificate may be the one to use.
+fn readable_keys(directory: &Path) -> Result<Vec<RsaPrivateKey>, Failure> {
+    let unreadable =
+        |error: std::io::Error| Failure::other(format!("the stored keys could not be read: {error}"));
+    let prefix = certificate_storage(directory).prefix;
+    let entries = match std::fs::read_dir(directory) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries.map_err(unreadable)?,
+    };
+    let mut keys = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(unreadable)?;
+        if entry.file_name().to_string_lossy().starts_with(&prefix) {
+            let bytes = std::fs::read(entry.path()).map_err(unreadable)?;
+            keys.extend(RsaPrivateKey::from_pkcs8_der(&bytes).ok());
+        }
+    }
+    Ok(keys)
+}
+
+/// Every certificate key in the storage folder. They are named by the e-mail
+/// address as it was typed, so a later sign-in may have spelled it differently.
+fn stored_keys(directory: &Path) -> Result<Vec<RsaPrivateKey>, Failure> {
+    let prefix = certificate_storage(directory).prefix;
+    let keys = std::fs::read_dir(directory)
+        .map_err(|_| certificate_missing())?
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .filter_map(|entry| std::fs::read(entry.path()).ok())
+        .filter_map(|bytes| RsaPrivateKey::from_pkcs8_der(&bytes).ok())
+        .collect::<Vec<_>>();
+    if keys.is_empty() {
+        return Err(certificate_missing());
+    }
+    Ok(keys)
+}
+
+/// The first certificate that one of the keys belongs to.
+fn matching_certificate(
+    certificates: impl IntoIterator<Item = Certificate>,
+    keys: &[RsaPrivateKey],
+) -> Option<(Certificate, &RsaPrivateKey)> {
+    let public_keys = keys
+        .iter()
+        .filter_map(|key| Some((key.to_public_key().to_pkcs1_der().ok()?, key)))
+        .collect::<Vec<_>>();
+    certificates.into_iter().find_map(|certificate| {
+        let info = &certificate.tbs_certificate.subject_public_key_info;
+        let public_key = info.subject_public_key.as_bytes()?;
+        let (_, key) = public_keys
+            .iter()
+            .find(|(known, _)| known.as_bytes() == public_key)?;
+        Some((certificate, *key))
+    })
+}
+
+/// The App ID to get the profile for, with the bundle id to sign and the app
+/// group's identifier, which is empty under an existing App ID.
+async fn requested_app_id(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+) -> Result<(AppId, String, String), Report> {
+    match &request.existing_app_id {
+        Some(existing) => {
+            note("provisioning: the App ID of the installed copy");
+            let app_id = find_app_id(developer, &request.team, existing).await?;
+            Ok((app_id, request.bundle_id.clone(), String::new()))
+        }
+        None => own_app_id(developer, request).await,
+    }
+}
+
+fn write_profile(
+    request: &ProvisionRequest,
+    identifier: &str,
+    profile: &Profile,
+) -> Result<PathBuf, Report> {
+    let path = request
+        .output
+        .join(format!("{}.mobileprovision", safe_file_name(identifier)));
+    write_private_file(&path, profile.encoded_profile.as_ref())
+        .context("Failed to write the provisioning profile")?;
+    Ok(path)
+}
+
+fn expiry_seconds(profile: &Profile) -> f64 {
+    SystemTime::from(profile.date_expire)
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// Fetches a fresh profile for an app that is already installed and writes it
+/// into `output_dir` (which must exist). The certificates are left alone: the
+/// caller compares `certificateSerials` with the one the app is signed with.
+/// Returns `{"profilePath","bundleIdentifier","expiresAt","teamID",
+/// "profileUUID","applicationIdentifier","certificateSerials":[...]}`.
+#[no_mangle]
+pub extern "C" fn preen_appleid_renew_profile(
+    team_id: *const c_char,
+    device_udid: *const c_char,
+    device_name: *const c_char,
+    bundle_id: *const c_char,
+    existing_app_id: *const c_char,
+    app_name: *const c_char,
+    output_dir: *const c_char,
+) -> *mut c_char {
+    let team_id = from_c(team_id);
+    let udid = from_c(device_udid);
+    let device_name = from_c(device_name);
+    let bundle_id = from_c(bundle_id).trim().to_string();
+    let existing_app_id =
+        Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
+    let app_name = from_c(app_name);
+    let output = PathBuf::from(from_c(output_dir));
+    ffi_guard(move || {
+        let result = current_account().and_then(|account| {
+            let request = ProvisionRequest::new(
+                &account,
+                &team_id,
+                &udid,
+                &device_name,
+                false,
+                &bundle_id,
+                existing_app_id.as_deref(),
+                &app_name,
+                &output,
+            )?;
+            run_blocking_classified(
+                PROVISION_TIMEOUT,
+                classify_session,
+                with_developer(&account, |developer| renew(developer, &request)),
+            )
+        });
+        match result {
+            Ok(value) => value.to_string(),
+            Err(failure) => {
+                note_failure("profile renewal", &failure);
+                failure.to_error_json()
+            }
+        }
+    })
+}
+
+async fn renew(
+    mut developer: DeveloperSession,
+    request: &ProvisionRequest,
+) -> Result<Value, Report> {
+    note(format!(
+        "profile renewal: checking {}",
+        short(&request.udid)
+    ));
+    register_device(&mut developer, request).await?;
+    let (app_id, identifier, _) = requested_app_id(&mut developer, request).await?;
+    note("profile renewal: profile");
+    let profile = download_profile(&mut developer, request, &app_id).await?;
+    let contents = crate::local::parse_profile(profile.encoded_profile.as_ref())
+        .ok_or_else(|| local(Failure::other("Apple sent a profile that cannot be read")))?;
+    let path = write_profile(request, &identifier, &profile)?;
+    note("profile renewal: done");
+    Ok(json!({
+        "profilePath": path.to_string_lossy(),
+        "bundleIdentifier": identifier,
+        "expiresAt": expiry_seconds(&profile),
+        "teamID": request.team.team_id,
+        "profileUUID": contents.uuid,
+        "applicationIdentifier": contents.application_identifier,
+        "certificateSerials": contents.certificate_serials,
+    }))
 }
 
 /// The App ID an app gets for itself, with its app group: returns it with the
@@ -1848,6 +2604,248 @@ mod tests {
     }
 
     #[test]
+    fn a_rejected_session_is_told_apart() {
+        let auth = |code| {
+            classify_session(
+                &<Report>::from(SideloadError::AuthWithMessage(code, "msg".into()))
+                    .context("Failed to get xcode token from Apple account")
+                    .into_dynamic(),
+            )
+        };
+        for code in [-22406, -20101, -1] {
+            assert_eq!(auth(code).kind, Kind::SessionExpired);
+            assert_eq!(auth(code).code, Some(code));
+        }
+        assert_eq!(auth(-22421).kind, Kind::Anisette);
+        assert_eq!(auth(-20209).kind, Kind::Locked);
+
+        let developer =
+            |code| classify_session(&SideloadError::DeveloperError(code, "dev".into()).into());
+        assert_eq!(developer(1100).kind, Kind::SessionExpired);
+        assert_eq!(developer(9120).kind, Kind::AppIdLimit);
+        assert_eq!(developer(1102).kind, Kind::Other);
+
+        let status = rootcause::report!("App token request failed with status code {}", 401)
+            .context("Failed to get xcode token from Apple account");
+        assert_eq!(
+            classify_session(&status.into_dynamic()).kind,
+            Kind::SessionExpired
+        );
+        let missing = local(Failure::new(Kind::AppIdMissing, None, "x"));
+        assert_eq!(classify_session(&missing).kind, Kind::AppIdMissing);
+    }
+
+    #[test]
+    fn an_unreachable_server_is_a_network_failure() {
+        use isideload::auth::grandslam::GrandSlam;
+        install_tls_provider();
+        let failure = runtime().block_on(async {
+            let client = GrandSlam::build_reqwest_client(false, None).unwrap();
+            let error = client
+                .get("http://127.0.0.1:1/")
+                .send()
+                .await
+                .context("Failed to send grandslam request")
+                .unwrap_err();
+            classify_session(&error.into())
+        });
+        assert_eq!(failure.kind, Kind::Network, "{}", failure.message);
+    }
+
+    fn stored_session() -> StoredSession {
+        let spd = plist::Dictionary::from_iter([
+            ("adsid", plist::Value::from("000000-00-adsid")),
+            ("GsIdmsToken", "example-token".into()),
+            ("sk", plist::Value::Data(vec![1; 32])),
+            ("c", plist::Value::Data(vec![2; 16])),
+            ("fn", "First name".into()),
+            ("t", plist::Dictionary::new().into()),
+        ]);
+        let teams = [TeamInfo {
+            id: "AB12CD34EF".into(),
+            name: "Team".into(),
+            is_free: true,
+            team_type: Some("Individual".into()),
+            status: None,
+        }];
+        StoredSession::new(
+            "someone@example.com",
+            "https://ani.example.com",
+            Some(&spd),
+            &teams,
+        )
+        .unwrap()
+    }
+
+    fn kind_of<T>(result: Result<T, Failure>) -> Option<Kind> {
+        result.err().map(|failure| failure.kind)
+    }
+
+    #[test]
+    fn sessions_survive_storage() {
+        let dir = temp_dir("session");
+        let read = || StoredSession::read(&dir);
+        assert_eq!(kind_of(read()), Some(Kind::SessionMissing));
+
+        let session = stored_session();
+        session.write(&dir).unwrap();
+        let loaded = read().unwrap_or_else(|failure| panic!("{}", failure.message));
+        assert_eq!(loaded.email, session.email);
+        assert_eq!(loaded.server, session.server);
+        assert_eq!(loaded.teams, session.teams);
+        assert!(loaded.spd == session.spd);
+        // Only what a token request needs is kept.
+        let mut keys = loaded.spd.keys().map(String::as_str).collect::<Vec<_>>();
+        keys.sort_unstable();
+        assert_eq!(keys, ["GsIdmsToken", "adsid", "c", "sk"]);
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let file = std::fs::metadata(dir.join(SESSION_FILE)).unwrap();
+            assert_eq!(file.permissions().mode() & 0o777, 0o600);
+        }
+
+        for broken in ["", "not a property list", "<plist><dict/></plist>"] {
+            std::fs::write(dir.join(SESSION_FILE), broken).unwrap();
+            assert_eq!(kind_of(read()), Some(Kind::SessionMissing));
+        }
+        let mut incomplete = stored_session();
+        incomplete.spd.remove("sk");
+        incomplete.write(&dir).unwrap();
+        assert_eq!(kind_of(read()), Some(Kind::SessionMissing));
+
+        remove_session(&dir).unwrap();
+        remove_session(&dir).unwrap();
+        assert!(!dir.join(SESSION_FILE).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert!(StoredSession::new("someone@example.com", "https://a.b", None, &[]).is_err());
+    }
+
+    #[test]
+    fn an_export_has_only_this_account_and_server() {
+        let source = temp_dir("export-from");
+        let target = temp_dir("export-to");
+        let session = stored_session();
+        let export = || export_files(&session, &source, &target);
+        let names = || {
+            let mut names = std::fs::read_dir(&target)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                .collect::<Vec<_>>();
+            names.sort_unstable();
+            names
+        };
+        // A session is useless without the machine it is bound to.
+        assert_eq!(kind_of(export()), Some(Kind::Anisette));
+
+        let state = |server: &str, value: &[u8]| {
+            anisette_storage(&source, server)
+                .store_data(ANISETTE_STATE_KEY, value)
+                .unwrap();
+        };
+        state(&session.server, b"state");
+        state("https://other.example.com", b"other");
+        export().unwrap();
+        let state_file = "anisette-ani.example.com-ani_state_3";
+        assert_eq!(names(), [state_file, SESSION_FILE]);
+
+        let keys = certificate_storage(&source);
+        let key_name = certificate_key_name(&session.email);
+        keys.store_data(&key_name, b"key").unwrap();
+        keys.store_data(&certificate_key_name("other@example.com"), b"other")
+            .unwrap();
+        export().unwrap();
+        assert_eq!(names().len(), 3);
+        assert_eq!(
+            certificate_storage(&target)
+                .retrieve_data(&key_name)
+                .unwrap()
+                .unwrap(),
+            b"key"
+        );
+        assert_eq!(std::fs::read(target.join(state_file)).unwrap(), b"state");
+        let _ = std::fs::remove_dir_all(&source);
+        let _ = std::fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn certificate_keys_are_named_by_the_address_hash() {
+        assert_eq!(
+            certificate_key_name("abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad/key"
+        );
+    }
+
+    /// A self-signed certificate for `key`, as Apple's list would have it.
+    fn certificate(key: &RsaPrivateKey) -> Certificate {
+        use rsa::pkcs8::{EncodePrivateKey, LineEnding};
+        let pem = key.to_pkcs8_pem(LineEnding::LF).unwrap();
+        let pair =
+            rcgen::KeyPair::from_pkcs8_pem_and_sign_algo(&pem, &rcgen::PKCS_RSA_SHA256).unwrap();
+        let made = rcgen::CertificateParams::new(vec![])
+            .unwrap()
+            .self_signed(&pair)
+            .unwrap();
+        Certificate::from_der(made.der()).unwrap()
+    }
+
+    #[test]
+    fn only_the_shared_certificate_is_used() {
+        use rsa::{pkcs8::EncodePrivateKey, rand_core::OsRng};
+        let key = || RsaPrivateKey::new(&mut OsRng, 2048).unwrap();
+        let (shared, other) = (key(), key());
+
+        let directory = temp_dir("shared-key");
+        std::fs::create_dir_all(&directory).unwrap();
+        let missing = stored_keys(&directory).unwrap_err();
+        assert_eq!(missing.kind, Kind::CertificateMissing);
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);
+
+        certificate_storage(&directory)
+            .store_data(
+                &certificate_key_name("Someone@Example.com"),
+                shared.to_pkcs8_der().unwrap().as_bytes(),
+            )
+            .unwrap();
+        std::fs::write(directory.join("certificate-broken"), b"no key").unwrap();
+        let keys = stored_keys(&directory).unwrap();
+        assert_eq!(keys.len(), 1);
+
+        let (mine, theirs) = (certificate(&shared), certificate(&other));
+        let (found, key) = matching_certificate([theirs.clone(), mine.clone()], &keys).unwrap();
+        assert_eq!((&found, key), (&mine, &shared));
+        assert!(matching_certificate([theirs], &keys).is_none());
+        assert!(matching_certificate([], &keys).is_none());
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn unreadable_keys_stop_a_new_certificate() {
+        use rsa::{pkcs8::EncodePrivateKey, rand_core::OsRng};
+        let directory = temp_dir("new-certificate");
+        assert!(readable_keys(&directory).unwrap().is_empty());
+
+        // A key that came from another folder has a name of its own.
+        std::fs::create_dir_all(&directory).unwrap();
+        let key = RsaPrivateKey::new(&mut OsRng, 2048).unwrap();
+        std::fs::write(
+            directory.join("certificate-kept-0123"),
+            key.to_pkcs8_der().unwrap().as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(readable_keys(&directory).unwrap(), [key.clone()]);
+        assert_eq!(stored_keys(&directory).unwrap(), [key.clone()]);
+        let made = certificate(&key);
+        assert!(!serial_of(&made).is_empty());
+        assert!(!serial_of(&made).starts_with('0'));
+
+        // A folder in the place of a key file cannot be read.
+        std::fs::create_dir(directory.join("certificate-folder")).unwrap();
+        assert_eq!(readable_keys(&directory).unwrap_err().kind, Kind::Other);
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
     fn free_team_detection() {
         let record = |memberships: Vec<&str>| TeamRecord {
             name: Some("Team".into()),
@@ -1982,6 +2980,9 @@ mod tests {
 
         // Portal calls need an account; logout is always safe.
         let team = CString::new("AB12CD34EF").unwrap();
+        let reply = parse(preen_appleid_export_session(empty.as_ptr()));
+        assert!(reply["error"].is_string());
+        assert_eq!(parse(preen_appleid_restore_session())["kind"], "other");
         assert!(parse(preen_appleid_usage_json(team.as_ptr()))["error"]
             .as_str()
             .unwrap()

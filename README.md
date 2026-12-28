@@ -79,6 +79,8 @@
 - See and remove the apps installed on a device, with Preen's installs marked and the
   free account's 3-app limit shown.
 - Install an app on several connected devices in one go.
+- **Update without losing data:** with an Apple ID, Preen updates the copy that is on the device
+  even if it was signed another way, as long as it belongs to the same developer team.
 - **Back up and restore an app's data** (development-signed apps; Keychain items are not
   included), also when an existing copy has to be removed first.
 - **Open with JIT** — start a development-signed app with just-in-time compilation

@@ -12,9 +12,9 @@ version is 0, minor versions may include breaking changes.
 - **Update and Keep Data:** an app that is on the device under another signature of the same
   team can be updated in place. Preen signs it with the Apple ID under the App ID of the
   installed copy, so iOS accepts it as an update and its data stays; renewals do the same.
-  This includes copies signed with a wildcard profile.
-  With an Apple ID every install works this way, also on further devices and from Shortcuts;
-  "Install as a separate app" adds a second copy instead.
+  This includes copies signed with a wildcard profile. With an Apple ID every install works
+  this way, also on further devices and from Shortcuts; "Install as a separate app" adds a
+  second copy instead.
 - **Tweak repositories:** Add Source also takes the address of a Cydia or Sileo repository. Its
   free tweaks are listed under Tweaks in the sidebar; "Add to App…" downloads one with the
   packages it depends on, checks the files against the repository's list, says when it is made
@@ -77,8 +77,7 @@ version is 0, minor versions may include breaking changes.
 - The install sheet said that an app had to be removed first whenever another certificate was
   chosen. It now compares what iOS compares, the application identifier, with the copy on the
   device; certificates that share it update the app directly, and an install iOS would refuse
-  cannot be started. Renewals no longer pick a
-  certificate iOS would refuse.
+  cannot be started. Renewals no longer pick a certificate iOS would refuse.
 - The install sheet found no device until the Devices page had been opened. It now looks for
   devices itself, and selects the last used one as soon as it answers.
 - An app that was just installed was missing from the device's app list until the list was

@@ -83,7 +83,20 @@ Preen signs in one of two ways, and everything else follows from that choice:
 - The install sheet's Signature picker lists the signed-in Apple ID first, then
   certificates, then ad hoc and "keep signature". With nothing set up yet, it
   shows the same two buttons as the empty state instead of a picker.
-- The password is sent to Apple only and never stored; Preen keeps the session
-  token in the Keychain, so signing in again is needed only when Apple asks.
+- The password is sent to Apple only and kept in the Keychain, so Preen can sign
+  in again by itself to renew apps; a code is needed only when Apple asks.
 - Free-account limits (3 apps per device, 10 App IDs per 7 days) appear on the
   account page as plain counts, and errors about them say what to do.
+
+## Installing and the Library
+
+- The install sheet shows what changes from one install to the next: the app,
+  its version, the device, and one line that says what will happen. Everything
+  that usually stays the same is under Options, whose closed row names the
+  signature in use.
+- The button says what it does: Update, Install or Install Separately.
+- Updating the copy on the device and keeping its data is the default. A second
+  copy, or removing the first one, is a choice the user makes.
+- An app's Library page starts with its installs, one row per device with the
+  date its signature runs out. Orange means that nothing will renew it in time.
+  Actions are in the row's menu, and facts about the file are under Details.

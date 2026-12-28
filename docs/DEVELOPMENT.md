@@ -135,7 +135,7 @@ the version and commit in `scripts/build-ellekit.sh`, run it and commit the resu
 
 ## Third-party licenses
 
-Preen.app contains code under MIT, BSD, Apache-2.0, zlib and LGPL licenses (Sparkle,
+Preen.app contains code under MIT, BSD, Apache-2.0, MPL-2.0, zlib and LGPL licenses (Sparkle,
 OpenSSL, zsign, zlib, MiniZip, ElleKit and the Rust crates of the device library). Those licenses
 require their text to ship with the app, so `Preen/Resources/ThirdPartyLicenses.txt` is
 bundled and shown from Help > Third-Party Licenses and Settings > About.

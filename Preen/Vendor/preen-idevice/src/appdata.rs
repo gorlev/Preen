@@ -324,9 +324,11 @@ fn afc_strings(payload: &[u8]) -> Result<Vec<String>, FileError> {
 fn parse_info(strings: &[String]) -> Result<FileInfo, FileError> {
     let value = |key: &str| {
         strings
-            .chunks_exact(2)
-            .find(|pair| pair[0] == key)
-            .map(|pair| pair[1].as_str())
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .find(|[name, _]| name == key)
+            .map(|[_, value]| value.as_str())
     };
     let missing = |what: &str| FileError::Refused(format!("the device did not report its {what}"));
     let kind = match value("st_ifmt").ok_or_else(|| missing("type"))? {

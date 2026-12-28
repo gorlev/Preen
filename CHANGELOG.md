@@ -8,6 +8,16 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Changed
+- **German, Spanish and French reviewed:** about 190 texts in the app were corrected, among
+  them literal translations, typos and wrong agreement. Pairing a device, renewing a
+  signature and backups now have one name each, and buttons and settings of macOS and iOS are
+  called what Apple calls them.
+
+### Fixed
+- In German and Spanish, the button that reloads sources and devices was named like the one
+  that renews signatures.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

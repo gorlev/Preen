@@ -7,5 +7,5 @@
 "${applicationName} ile uygulama güncellemelerini denetle" = "Suche nach App-Updates mit ${applicationName}";
 "${applicationName} ile süresi dolanları yenile" = "Erneuere ablaufende Apps mit ${applicationName}";
 "${applicationName} kurulumlarını yenile" = "Erneuere Installationen in ${applicationName}";
-"${applicationName} kütüphanesindeki uygulamalar" = "Apps in meiner ${applicationName} Mediathek";
-"${applicationName} kütüphanesini göster" = "Zeige meine ${applicationName} Mediathek";
+"${applicationName} kütüphanesindeki uygulamalar" = "Apps in meiner ${applicationName}-Mediathek";
+"${applicationName} kütüphanesini göster" = "Zeige meine ${applicationName}-Mediathek";

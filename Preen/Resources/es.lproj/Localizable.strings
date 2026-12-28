@@ -13,7 +13,7 @@
 "Tüm Uygulamalar" = "Todas las apps";
 "Sertifikalar" = "Certificados";
 "Cihazlar" = "Dispositivos";
-"Yenile" = "Renovar";
+"Yenile" = "Recargar";
 
 /* Sidebar and alerts */
 "Kaynaklar" = "Fuentes";
@@ -117,7 +117,7 @@
 "Var" = "Sí";
 "Eksik" = "Falta";
 "Profil platformu" = "Plataforma del perfil";
-"Kurulum penceresi önce bu sertifikayı seçer; cihazın platformuyla eşleşmiyorsa uygun olan başka bir sertifikayı seçer." = "La hoja de instalación elige primero este certificado; si no coincide con la plataforma del dispositivo, elige otro que sea adecuado.";
+"Kurulum penceresi önce bu sertifikayı seçer; cihazın platformuyla eşleşmiyorsa uygun olan başka bir sertifikayı seçer." = "La ventana de instalación elige primero este certificado; si no coincide con la plataforma del dispositivo, elige otro que sea adecuado.";
 "Preen'in sakladığı .p12, profil ve parola silinir. Bu sertifikayı yeniden kullanmak için dosyaları tekrar içe aktarmanız gerekir." = "Se eliminan el .p12, el perfil y la contraseña que Preen tiene guardados. Para volver a usar este certificado, tendrás que importar de nuevo los archivos.";
 "“%@” kaldırılsın mı?" = "¿Quieres eliminar “%@”?";
 "Geçerli" = "Válido";
@@ -137,7 +137,7 @@
 /* Devices */
 "Cihaz yok" = "Sin dispositivos";
 "Cihazlar aranıyor…" = "Buscando dispositivos…";
-"Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin." = "Conecta un iPhone o un iPad por USB, o empareja un Apple TV de forma inalámbrica.";
+"Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin." = "Conecta un iPhone o un iPad por USB, o enlaza un Apple TV de forma inalámbrica.";
 "Bağlı cihazları yeniden tara (⌘R)" = "Volver a buscar dispositivos conectados (⌘R)";
 "Yeniden Tara" = "Buscar de nuevo";
 "iPhone, iPad veya Apple TV bağla (⇧⌘N)" = "Conectar un iPhone, un iPad o un Apple TV (⇧⌘N)";
@@ -148,9 +148,9 @@
 "Sistem" = "Sistema";
 "UDID" = "UDID";
 "Bağlantı" = "Conexión";
-"Eşleşme" = "Emparejamiento";
-"Eşleştirildi" = "Emparejado";
-"Eşleştirilmedi" = "Sin emparejar";
+"Eşleşme" = "Enlace";
+"Eşleştirildi" = "Enlazado";
+"Eşleştirilmedi" = "No enlazado";
 "Kablosuz" = "Inalámbrico";
 "Wi-Fi Bağlantısını Etkinleştir" = "Activar conexión Wi-Fi";
 "Etkinleştirdikten sonra cihaz, kablo çıkarılsa da Mac ile aynı Wi-Fi ağındayken listede kalır." = "Una vez activada, el dispositivo se queda en la lista cuando está en la misma red Wi-Fi que tu Mac, aunque desconectes el cable.";
@@ -165,22 +165,22 @@
 "Cihazda “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve cihaz parolasını girin." = "Cuando el dispositivo pregunte “¿Confiar en este ordenador?”, toca Confiar e introduce el código del dispositivo.";
 "Cihaz birkaç saniye içinde Cihazlar listesinde görünür." = "El dispositivo aparecerá en la lista de Dispositivos en unos segundos.";
 "İlk kurulumdan önce" = "Antes de la primera instalación";
-"Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "Para abrir apps firmadas con un certificado de desarrollo, activa Ajustes › Privacidad y seguridad › Modo desarrollador en el dispositivo y reinícialo. Esta opción aparece después de conectar el dispositivo a un Mac.";
+"Geliştirici sertifikasıyla imzalanmış uygulamaları açabilmek için cihazda Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın ve cihazı yeniden başlatın. Bu seçenek, cihaz bir Mac'e bağlandıktan sonra görünür." = "Para abrir apps firmadas con un certificado de desarrollo, activa Ajustes › Privacidad y seguridad › Modo de desarrollador en el dispositivo y reinícialo. Esta opción aparece después de conectar el dispositivo a un Mac.";
 "Hazırlık" = "Preparación";
 "Apple TV ile Mac aynı yerel ağda olmalı. Ağ, Bonjour (mDNS) ve IPv6 yerel trafiğine izin vermeli; VPN veya iCloud Özel Geçiş açıksa kapatın." = "El Apple TV y el Mac deben estar en la misma red local. La red debe permitir Bonjour (mDNS) y el tráfico local IPv6; desactiva la VPN o el Relay privado de iCloud si alguno está activado.";
-"Apple TV'de Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar ekranını açın ve eşleştirme bitene kadar açık bırakın." = "En el Apple TV, abre Ajustes › Mandos y dispositivos › App Remote y dispositivos y déjalo abierto hasta que termine el emparejamiento.";
+"Apple TV'de Ayarlar › Kumandalar ve Aygıtlar › Remote Uygulaması ve Aygıtlar ekranını açın ve eşleştirme bitene kadar açık bırakın." = "En el Apple TV, abre Ajustes › Mandos y dispositivos › App Remote y dispositivos y déjalo abierto hasta que termine el enlace.";
 "Apple TV aranıyor…" = "Buscando Apple TV…";
-"Eşleştirme ekranı açık bir Apple TV bulunamadı." = "No se ha encontrado ningún Apple TV con la pantalla de emparejamiento abierta.";
+"Eşleştirme ekranı açık bir Apple TV bulunamadı." = "No se ha encontrado ningún Apple TV con la pantalla de enlace abierta.";
 "Yeniden Ara" = "Buscar de nuevo";
-"Eşleştirme" = "Emparejamiento";
-"Eşleştir" = "Emparejar";
+"Eşleştirme" = "Enlace";
+"Eşleştir" = "Enlazar";
 "Ekrandaki kod" = "Código en pantalla";
 "Gönder" = "Enviar";
-"Apple TV eşleştiriliyor…" = "Emparejando con el Apple TV…";
+"Apple TV eşleştiriliyor…" = "Enlazando el Apple TV…";
 "Apple TV'ye bağlanılıyor…" = "Conectando con el Apple TV…";
 "Apple TV ekranında görünen 6 haneli kodu girin." = "Introduce el código de 6 dígitos que aparece en la pantalla del Apple TV.";
-"Kod gönderildi; Apple TV eşleştiriliyor…" = "Código enviado; emparejando con el Apple TV…";
-"Apple TV eşleştirildi ve Cihazlar listesine eklendi." = "Apple TV emparejado y añadido a la lista de Dispositivos.";
+"Kod gönderildi; Apple TV eşleştiriliyor…" = "Código enviado; enlazando el Apple TV…";
+"Apple TV eşleştirildi ve Cihazlar listesine eklendi." = "Apple TV enlazado y añadido a la lista de Dispositivos.";
 "Apple TV'de “Remote Uygulaması ve Aygıtlar” ekranının açık olduğundan emin olup yeniden arayın." = "Asegúrate de que la pantalla “App Remote y dispositivos” esté abierta en el Apple TV y vuelve a buscar.";
 
 /* Activity */
@@ -204,7 +204,7 @@
 /* Settings */
 "Genel" = "General";
 "Hakkında" = "Acerca de";
-"Kurulum penceresi önce bu sertifikayı seçer." = "La hoja de instalación elige primero este certificado.";
+"Kurulum penceresi önce bu sertifikayı seçer." = "La ventana de instalación elige primero este certificado.";
 "Dil" = "Idioma";
 "Dil değişikliği Preen yeniden açılınca uygulanır." = "El cambio de idioma se aplica cuando se vuelve a abrir Preen.";
 "Preen yeniden açılsın mı?" = "¿Quieres volver a abrir Preen?";
@@ -232,13 +232,13 @@
 "2. Profili alın" = "2. Consigue el perfil";
 "Cihazı Mac'e bağlayın. Xcode'da yeni bir iOS (Apple TV için tvOS) uygulama projesi oluşturun ve Signing & Capabilities'te takımınızı seçin." = "Conecta el dispositivo al Mac. En Xcode, crea un proyecto de app de iOS nuevo (tvOS para Apple TV) y elige tu equipo en Signing & Capabilities.";
 "Projeyi bir kez cihazda çalıştırın. Xcode cihazı kaydeder ve bir geliştirme profili oluşturur." = "Ejecuta el proyecto una vez en el dispositivo. Xcode registra el dispositivo y crea un perfil de desarrollo.";
-"Profil dosyasını ~/Library/Developer/Xcode/UserData/Provisioning Profiles klasöründe bulun (eski Xcode sürümlerinde ~/Library/MobileDevice/Provisioning Profiles). Finder'da Git › Klasöre Git ile açabilirsiniz." = "Busca el perfil en ~/Library/Developer/Xcode/UserData/Provisioning Profiles (en versiones antiguas de Xcode, ~/Library/MobileDevice/Provisioning Profiles). Puedes abrirlo en el Finder con Ir › Ir a la carpeta….";
+"Profil dosyasını ~/Library/Developer/Xcode/UserData/Provisioning Profiles klasöründe bulun (eski Xcode sürümlerinde ~/Library/MobileDevice/Provisioning Profiles). Finder'da Git › Klasöre Git ile açabilirsiniz." = "Busca el perfil en ~/Library/Developer/Xcode/UserData/Provisioning Profiles (en versiones antiguas de Xcode, ~/Library/MobileDevice/Provisioning Profiles). Puedes abrirlo en el Finder con Ir › Ir a la carpeta…";
 "Bu profil yalnızca projenizdeki bundle ID için geçerlidir. Preen'de kurarken Gelişmiş Seçenekler › Bundle identifier'ı aynı ID yapın. Ücretsiz hesapta profil 7 gün geçerlidir." = "Este perfil solo es válido para el bundle ID de tu proyecto. Al instalar en Preen, usa el mismo ID en Opciones avanzadas › Bundle identifier. En una cuenta gratuita, el perfil es válido durante 7 días.";
 "1. Sertifika oluşturun" = "1. Crea un certificado";
-"Anahtar Zinciri Erişimi'ni açın (Spotlight'ta arayın). Menüden Anahtar Zinciri Erişimi › Sertifika Yardımcısı › Bir Sertifika Otoritesinden Sertifika İste'yi seçin." = "Abre Acceso a Llaveros (búscalo con Spotlight). En el menú, elige Acceso a Llaveros › Asistente de Certificados › Solicitar un certificado de una autoridad de certificación….";
+"Anahtar Zinciri Erişimi'ni açın (Spotlight'ta arayın). Menüden Anahtar Zinciri Erişimi › Sertifika Yardımcısı › Bir Sertifika Otoritesinden Sertifika İste'yi seçin." = "Abre Acceso a Llaveros (búscalo con Spotlight). En el menú, elige Acceso a Llaveros › Asistente para Certificados › Solicitar un certificado de una autoridad de certificación…";
 "E-postanızı ve bir ad girin, “Diske kaydedildi”yi seçip .certSigningRequest dosyasını kaydedin. Bu işlem Mac'inizde bir özel anahtar oluşturur; silmeyin." = "Introduce tu correo electrónico y un nombre, elige “Guardado en disco” y guarda el archivo .certSigningRequest. Esto crea una clave privada en tu Mac; no la elimines.";
 "developer.apple.com/account › Certificates › + ile **Apple Development** ya da **Apple Distribution** seçin, CSR dosyasını yükleyin ve .cer dosyasını indirin." = "En developer.apple.com/account › Certificates › +, elige **Apple Development** o **Apple Distribution**, sube el archivo CSR y descarga el archivo .cer.";
-".cer dosyasına çift tıklayın; sertifika, özel anahtarıyla birlikte Anahtar Zinciri'nde login › Sertifikalarım altına eklenir." = "Haz doble clic en el archivo .cer; el certificado se añade a Acceso a Llaveros, en login › Mis certificados, junto con su clave privada.";
+".cer dosyasına çift tıklayın; sertifika, özel anahtarıyla birlikte Anahtar Zinciri'nde login › Sertifikalarım altına eklenir." = "Haz doble clic en el archivo .cer; el certificado se añade a Acceso a Llaveros, en Inicio de sesión › Mis certificados, junto con su clave privada.";
 "2. Cihazları ve App ID'yi kaydedin" = "2. Registra los dispositivos y el App ID";
 "Devices › + ile kuracağınız her iPhone, iPad ve Apple TV'yi adı ve UDID'siyle ekleyin." = "En Devices › +, añade cada iPhone, iPad y Apple TV en el que vayas a instalar, con su nombre y su UDID.";
 "Identifiers › + › App IDs › App ile bir App ID oluşturun. Birçok uygulamayı tek profille imzalamak için **wildcard** (ör. com.adiniz.*) seçin." = "En Identifiers › + › App IDs › App, crea un App ID. Para firmar muchas apps con un solo perfil, elige **comodín** (por ejemplo, com.tunombre.*).";
@@ -247,19 +247,19 @@
 "Profiles › + ile sertifikanıza uygun türü seçin: Apple Development için **iOS App Development** veya **tvOS App Development**, Apple Distribution için **Ad Hoc** veya **tvOS Ad Hoc**." = "En Profiles › +, elige el tipo que corresponda a tu certificado: **iOS App Development** o **tvOS App Development** para Apple Development, **Ad Hoc** o **tvOS Ad Hoc** para Apple Distribution.";
 "App ID'yi, sertifikanızı ve kuracağınız cihazları seçin, profile bir ad verip .mobileprovision dosyasını indirin." = "Selecciona el App ID, tu certificado y los dispositivos en los que vayas a instalar, ponle un nombre al perfil y descarga el archivo .mobileprovision.";
 "4. .p12 dosyasını dışa aktarın" = "4. Exporta el archivo .p12";
-"Anahtar Zinciri Erişimi'nde login › Sertifikalarım'da sertifikanızı bulun; açınca altında özel anahtarın göründüğünü doğrulayın." = "En Acceso a Llaveros, busca tu certificado en login › Mis certificados; despliégalo y comprueba que la clave privada aparece debajo.";
+"Anahtar Zinciri Erişimi'nde login › Sertifikalarım'da sertifikanızı bulun; açınca altında özel anahtarın göründüğünü doğrulayın." = "En Acceso a Llaveros, busca tu certificado en Inicio de sesión › Mis certificados; despliégalo y comprueba que la clave privada aparece debajo.";
 "Sertifikaya sağ tıklayıp Dışa Aktar'ı seçin, biçim olarak .p12 (Personal Information Exchange) seçin ve bir parola belirleyin." = "Haz clic derecho en el certificado, elige Exportar, selecciona .p12 (Intercambio de información personal) como formato y establece una contraseña.";
 "Cihazın UDID'sini bulmak" = "Cómo encontrar el UDID de un dispositivo";
 "Cihazı Mac'e bağlayın; Preen'de Cihazlar'da cihazı seçin ve UDID'nin yanındaki kopyala düğmesine tıklayın." = "Conecta el dispositivo al Mac; en Preen, selecciónalo en Dispositivos y haz clic en el botón de copiar junto al UDID.";
 "Ya da Finder'da cihazı seçin, adının altındaki bilgi satırına UDID görünene kadar tıklayın, sonra sağ tıklayıp “UDID'yi Kopyala”yı seçin." = "O selecciona el dispositivo en el Finder, haz clic en la línea de información bajo su nombre hasta que aparezca el UDID, y luego haz clic derecho y elige “Copiar UDID”.";
 "Preen'de Sertifikalar › Sertifika İçe Aktar ile .p12 dosyasını, parolasını ve .mobileprovision profilini ekleyin." = "En Preen, usa Certificados › Importar certificado para añadir el archivo .p12, su contraseña y el perfil .mobileprovision.";
-"iPhone veya iPad'de Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın, cihazı yeniden başlatın ve sorulduğunda Aç'a dokunun. Bu seçenek cihaz bir Mac'e bağlandıktan sonra görünür. Apple TV'de gerekmez." = "En el iPhone o el iPad, activa Ajustes › Privacidad y seguridad › Modo desarrollador, reinicia el dispositivo y toca Activar cuando se te pida. Esta opción aparece después de conectar el dispositivo a un Mac. No es necesaria en el Apple TV.";
+"iPhone veya iPad'de Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'nu açın, cihazı yeniden başlatın ve sorulduğunda Aç'a dokunun. Bu seçenek cihaz bir Mac'e bağlandıktan sonra görünür. Apple TV'de gerekmez." = "En el iPhone o el iPad, activa Ajustes › Privacidad y seguridad › Modo de desarrollador, reinicia el dispositivo y toca Activar cuando se te pida. Esta opción aparece después de conectar el dispositivo a un Mac. No es necesaria en el Apple TV.";
 "Bir kaynaktan uygulama seçin ya da bir .ipa içe aktarın, sonra İmzala ve Kur'a tıklayın." = "Elige una app de una fuente o importa un archivo .ipa y haz clic en Firmar e instalar.";
 "Profili oluşturduktan sonra yeni bir cihaz eklerseniz profili yeniden oluşturup Preen'e tekrar içe aktarmanız gerekir." = "Si añades un dispositivo nuevo después de crear el perfil, tendrás que volver a generar el perfil e importarlo de nuevo en Preen.";
 "Kurulum başarısız olursa" = "Si falla la instalación";
 "**Cihaz profilde yok:** cihazın UDID'sini kaydedin, profili yeniden oluşturun ve tekrar içe aktarın." = "**El dispositivo no está en el perfil:** registra el UDID del dispositivo, vuelve a generar el perfil e impórtalo de nuevo.";
-"**Bundle ID eşleşmiyor:** profilin App ID'si wildcard değilse, kurulum penceresinde Gelişmiş Seçenekler › Bundle identifier'ı App ID ile aynı yapın." = "**El bundle ID no coincide:** si el App ID del perfil no es un comodín, en la hoja de instalación usa el mismo App ID en Opciones avanzadas › Bundle identifier.";
-"**Yetki (entitlement) hatası:** uygulama App Groups gibi profilin vermediği bir yetki istiyor olabilir; bu yetkiyi App ID'de etkinleştirip profili yenileyin." = "**Error de permisos (entitlement):** puede que la app solicite un permiso que el perfil no concede, como App Groups; actívalo en el App ID y renueva el perfil.";
+"**Bundle ID eşleşmiyor:** profilin App ID'si wildcard değilse, kurulum penceresinde Gelişmiş Seçenekler › Bundle identifier'ı App ID ile aynı yapın." = "**El bundle ID no coincide:** si el App ID del perfil no es un comodín, en la ventana de instalación usa el mismo App ID en Opciones avanzadas › Bundle identifier.";
+"**Yetki (entitlement) hatası:** uygulama App Groups gibi profilin vermediği bir yetki istiyor olabilir; bu yetkiyi App ID'de etkinleştirip profili yenileyin." = "**Error de permisos (entitlement):** puede que la app solicite un permiso que el perfil no concede, como App Groups; actívalo en el App ID y vuelve a generar el perfil.";
 "**Platform uyuşmuyor:** iOS uygulaması Apple TV'ye, tvOS uygulaması iPhone'a kurulamaz." = "**La plataforma no coincide:** una app de iOS no se puede instalar en un Apple TV, ni una app de tvOS en un iPhone.";
 "**Süresi dolan profil:** ücretsiz hesapta profil 7 günde dolar; yeni profil alıp uygulamayı yeniden imzalayın." = "**Perfil caducado:** en una cuenta gratuita, el perfil caduca a los 7 días; consigue un perfil nuevo y vuelve a firmar la app.";
 "Ücretsiz Apple ID" = "Apple ID gratuito";
@@ -290,14 +290,14 @@
 "Kaynak boş görünüyor." = "La fuente parece estar vacía.";
 "Cihaz backend'i yanıt vermedi." = "El componente de dispositivos no respondió.";
 "Apple TV arama yanıtı okunamadı." = "No se pudo leer la respuesta de la búsqueda del Apple TV.";
-"Apple TV eşleştirilemedi." = "No se pudo emparejar con el Apple TV.";
-"Apple TV eşleştirme durumu okunamadı." = "No se pudo leer el estado de emparejamiento del Apple TV.";
+"Apple TV eşleştirilemedi." = "No se pudo enlazar el Apple TV.";
+"Apple TV eşleştirme durumu okunamadı." = "No se pudo leer el estado de enlace del Apple TV.";
 "Wi-Fi bağlantısı etkinleştirilemedi." = "No se pudo activar la conexión Wi-Fi.";
 "Kaldırma başarısız oldu." = "No se pudo eliminar.";
 "Kurulum başarısız oldu." = "No se pudo instalar.";
 "Bu bir iOS uygulaması; Apple TV'ye (tvOS) kurulamaz. tvOS için derlenmiş bir IPA gerekir." = "Esta es una app de iOS y no se puede instalar en un Apple TV (tvOS). Necesitas un IPA compilado para tvOS.";
 "Bu bir tvOS uygulaması; iPhone/iPad'e kurulamaz." = "Esta es una app de tvOS y no se puede instalar en un iPhone ni en un iPad.";
-"Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın." = "Este perfil no tiene lista de dispositivos (parece un perfil de distribución de la App Store). Para instalar mediante sideload en un dispositivo, usa un perfil Development o Ad Hoc.";
+"Bu profilde cihaz listesi yok (App Store dağıtım profili gibi görünüyor). Cihaza sideload için Development ya da Ad Hoc profili kullanın." = "Este perfil no tiene lista de dispositivos (parece un perfil de distribución del App Store). Para instalar mediante sideload en un dispositivo, usa un perfil Development o Ad Hoc.";
 "Bu profil %@ cihazının UDID'sini içermiyor. Cihazı Apple Developer hesabınızda Devices bölümüne kaydedin, profili yeniden oluşturup içe aktarın (ücretsiz hesapta cihazı bağlayıp Xcode'da bir projeyi bir kez çalıştırın).\nUDID: %@" = "Este perfil no incluye el UDID del dispositivo “%@”. Registra el dispositivo en Devices en tu cuenta de Apple Developer, vuelve a generar el perfil e impórtalo de nuevo (con una cuenta gratuita, conecta el dispositivo y ejecuta un proyecto en Xcode una vez).\nUDID: %@";
 "\"%@\" sertifikasının süresi doldu. Kurulu uygulamalar açılmayabilir; geçerli bir sertifikayla yeniden imzalayın." = "“%@” ha caducado. Es posible que las apps instaladas ya no se abran; vuelve a firmarlas con un certificado válido.";
 
@@ -310,7 +310,7 @@
 "Bağlı Apple TV yok" = "Ningún Apple TV conectado";
 "Bağlı iPhone veya iPad yok" = "Ningún iPhone ni iPad conectado";
 "Uygun sertifika yok" = "Ningún certificado adecuado";
-"Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin." = "Esta es una app de tvOS. Empareja un Apple TV para instalarla.";
+"Bu bir tvOS uygulaması; kurmak için bir Apple TV eşleştirin." = "Esta es una app de tvOS. Enlaza un Apple TV para instalarla.";
 "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın." = "Esta es una app de iOS. Conecta un iPhone o un iPad para instalarla.";
 "Bu cihaz için %@ profili içeren bir sertifika gerekir." = "Este dispositivo necesita un certificado cuyo perfil sea para %@.";
 "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir." = "No se pudo leer la plataforma con antelación; la compatibilidad se comprobará después de la descarga.";
@@ -337,10 +337,10 @@
 "Boş alanlar özgün değeri korur. Profilin App ID'si wildcard değilse (ör. com.adiniz.uygulama), bundle ID'yi bu ID ile aynı yapın; aksi halde kurulum reddedilir." = "Los campos vacíos conservan el valor original. Si el App ID del perfil no es un comodín (p. ej., com.tunombre.app), usa el mismo ID en el bundle ID; de lo contrario, se rechaza la instalación.";
 "Uyumluluk" = "Compatibilidad";
 "Eski sistem sürümlerine izin ver" = "Permitir versiones anteriores del sistema";
-"En düşük sistem sürümünü %@ yapar. Uygulama, desteklemediği sürümlerde yine de çökebilir." = "Establece %@ como versión mínima del sistema. La app puede seguir fallando en las versiones que no admite.";
+"En düşük sistem sürümünü %@ yapar. Uygulama, desteklemediği sürümlerde yine de çökebilir." = "Establece %@ como versión mínima del sistema. Aun así, la app puede cerrarse inesperadamente en las versiones que no admite.";
 "Cihaz kısıtlamalarını kaldır" = "Quitar restricciones de dispositivo";
 "Yalnızca iPhone ya da yalnızca iPad için yayımlanan uygulamaların her ikisine de kurulmasına izin verir." = "Permite instalar en ambos las apps publicadas solo para iPhone o solo para iPad.";
-"Dosya paylaşımını aç" = "Activar compartir archivos";
+"Dosya paylaşımını aç" = "Activar el uso compartido de archivos";
 "Uygulamanın Belgeler klasörü Finder'da ve Dosyalar uygulamasında görünür." = "La carpeta Documentos de la app aparece en el Finder y en la app Archivos.";
 "Uzantıları ve Watch uygulamasını kaldır" = "Quitar extensiones y la app del Watch";
 "Widget'lar ve diğer uzantılar çalışmaz; ücretsiz hesapta daha az App ID gerekir ve uzantı imzalama hataları ortadan kalkar." = "Los widgets y otras extensiones dejan de funcionar; una cuenta gratuita necesita menos App ID y desaparecen los errores de firma de extensiones.";
@@ -358,7 +358,7 @@
 "Metin" = "Texto";
 "Evet/Hayır" = "Sí/No";
 "Sayı" = "Número";
-"Sil" = "Quitar";
+"Sil" = "Eliminar";
 "Değer" = "Valor";
 "evet / hayır" = "sí / no";
 "Bu değişikliği çıkar" = "Quitar este cambio";
@@ -399,7 +399,7 @@
 "Apple TV uygulamalarının simgesi değiştirilemez; simge olduğu gibi bırakıldı." = "No se puede cambiar el icono de las apps de Apple TV; se ha dejado el icono tal cual.";
 "%1$@, uygulamayla birlikte enjekte edilmeyen bir kanca kütüphanesine (%2$@) bağlı. Uygulama yalnızca bu kütüphanenin kurulu olduğu cihazlarda açılır." = "%1$@ depende de una biblioteca de hooking (%2$@) que no se inyectó con la app. La app solo se abrirá en dispositivos que tengan instalada esta biblioteca.";
 "%1$@, uygulamada bulunmayan %2$@ kütüphanesine ihtiyaç duyuyor. Bu kütüphane eklenmezse uygulama açılmayabilir." = "%1$@ necesita la biblioteca %2$@, que no está en la app. Si no la añades también, es posible que la app no se abra.";
-"Bu IPA, App Store'un şifrelemesini taşıyor. Yeniden imzalanan şifreli uygulamalar açılmaz ve bunlara tweak eklenemez. Uygulamanın şifresiz bir IPA'sını kullanın." = "Esta IPA conserva el cifrado del App Store. Las apps cifradas no se abren después de volver a firmarlas y no se les pueden añadir tweaks. Usa una IPA sin cifrar de la app.";
+"Bu IPA, App Store'un şifrelemesini taşıyor. Yeniden imzalanan şifreli uygulamalar açılmaz ve bunlara tweak eklenemez. Uygulamanın şifresiz bir IPA'sını kullanın." = "Este IPA conserva el cifrado del App Store. Las apps cifradas no se abren después de volver a firmarlas y no se les pueden añadir tweaks. Usa un IPA sin cifrar de la app.";
 
 /* Automatic refresh, menu bar and device log */
 "Yalnızca sertifikayla yapılan kurulumlar yenilenebilir." = "Solo se pueden renovar las instalaciones firmadas con un certificado.";
@@ -408,7 +408,7 @@
 "Bu cihaz için geçerli bir sertifika yok." = "No hay ningún certificado válido para este dispositivo.";
 "Daha uzun süreli yeni bir sertifika veya profil bekleniyor." = "Esperando un certificado o perfil nuevo que dure más.";
 "%@ yenilendi" = "%@ renovada";
-"%@ üzerindeki uygulama yeniden imzalanıp kuruldu." = "La app de %@ se ha vuelto a firmar e instalar.";
+"%@ üzerindeki uygulama yeniden imzalanıp kuruldu." = "Se ha vuelto a firmar e instalar la app en %@.";
 "%@ yenilenemedi" = "No se pudo renovar %@";
 "Yenilenecek kurulum yok" = "No hay instalaciones que renovar";
 "Yenilenecek Kurulumlar" = "Próximas renovaciones";
@@ -485,7 +485,7 @@
 "Doğrulama kodu" = "Código de verificación";
 "Kod gelmedi mi?" = "¿No te ha llegado un código?";
 "SMS ile Gönder" = "Enviar por SMS";
-"İki Adımlı Doğrulama" = "Autenticación de dos factores";
+"İki Adımlı Doğrulama" = "Autenticación de doble factor";
 "Apple aygıtlarınızda görünen 6 haneli kodu girin." = "Introduce el código de 6 dígitos que aparece en tus dispositivos Apple.";
 "Kalan App ID" = "App ID restantes";
 "Kayıtlı cihaz" = "Dispositivos registrados";
@@ -508,7 +508,7 @@
 "Anisette sunucusu" = "Servidor anisette";
 "Mac'iniz cihaz doğrulama verisini kendisi üretemediğinde Apple ID girişi bu sunucuyu kullanır. Boş bırakırsanız varsayılan sunucular kullanılır. Sunucu Apple ID'nizi ve parolanızı görmez." = "El inicio de sesión con Apple ID usa este servidor cuando tu Mac no puede generar por sí mismo los datos de verificación del dispositivo. Si lo dejas vacío, se usan los servidores predeterminados. El servidor no ve tu Apple ID ni tu contraseña.";
 "Apple ID e-posta adresi veya parola yanlış. Bilgilerinizi kontrol edip yeniden deneyin." = "El correo electrónico o la contraseña del Apple ID no son correctos. Comprueba los datos e inténtalo de nuevo.";
-"Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin." = "El código de verificación es incorrecto o ha caducado. Introduce el último código que te hemos enviado.";
+"Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin." = "El código de verificación es incorrecto o ha caducado. Introduce el último código que hayas recibido.";
 "Apple oturum açma isteğini doğrulayamadı (anisette sunucusu yanıt vermedi ya da istek reddedildi). Biraz sonra yeniden deneyin veya başka bir anisette sunucusu seçin." = "Apple no pudo verificar la solicitud de inicio de sesión (el servidor anisette no respondió o se rechazó la solicitud). Inténtalo de nuevo más tarde o elige otro servidor anisette.";
 "Apple ID hesabınız güvenlik nedeniyle kilitlendi. Kilidi iforgot.apple.com adresinden açtıktan sonra yeniden deneyin." = "Tu Apple ID se ha bloqueado por motivos de seguridad. Desbloquéalo en iforgot.apple.com y vuelve a intentarlo.";
 "Ücretsiz hesaplar 7 gün içinde en fazla 10 App ID oluşturabilir ve bu sınıra ulaşıldı. Birkaç gün sonra yeniden deneyin veya daha önce imzaladığınız bir uygulamayı yeniden imzalayın." = "Las cuentas gratuitas pueden crear como máximo 10 App ID en 7 días y se ha alcanzado ese límite. Inténtalo de nuevo dentro de unos días o vuelve a firmar una app que ya hayas firmado antes.";
@@ -558,7 +558,7 @@
 "Oyunlar" = "Juegos";
 "Yaşam Tarzı" = "Estilo de vida";
 "Fotoğraf ve Video" = "Foto y vídeo";
-"Sosyal" = "Social";
+"Sosyal" = "Redes sociales";
 "Araçlar" = "Utilidades";
 "Diğer" = "Otras";
 "Yerel Ağ" = "Red local";
@@ -570,12 +570,12 @@
 "Takvim" = "Calendario";
 "Bluetooth" = "Bluetooth";
 "Face ID" = "Face ID";
-"Hareket ve Fitness" = "Movimiento y forma física";
+"Hareket ve Fitness" = "Actividad física";
 "Arka Planda Yenileme" = "Actualización en segundo plano";
 "Arka Planda Ses" = "Audio en segundo plano";
 /* Shortcuts */
 "IPA Kur" = "Instalar IPA";
-"IPA dosyasını Preen kütüphanesine ekler ve bağlı bir cihaza kurulmak üzere sıraya alır. Cihaz ve imzalama yöntemi seçilmezse kurulum penceresindeki varsayılanlar kullanılır." = "Añade el archivo IPA a tu biblioteca de Preen y lo pone en cola para instalarlo en un dispositivo conectado. Si no se elige dispositivo ni método de firma, se usan los valores predeterminados de la hoja de instalación.";
+"IPA dosyasını Preen kütüphanesine ekler ve bağlı bir cihaza kurulmak üzere sıraya alır. Cihaz ve imzalama yöntemi seçilmezse kurulum penceresindeki varsayılanlar kullanılır." = "Añade el archivo IPA a tu biblioteca de Preen y lo pone en cola para instalarlo en un dispositivo conectado. Si no se elige dispositivo ni método de firma, se usan los valores predeterminados de la ventana de instalación.";
 "IPA dosyası" = "Archivo IPA";
 "İmzalama yöntemi" = "Método de firma";
 "İmzalama Yöntemi" = "Método de firma";
@@ -635,7 +635,7 @@
 "%@ tarihli yedek. Bu Mac'te zaten olan öğeler korunur, yalnızca eksikler eklenir. Apple ID ile imzalıyorsanız yeniden giriş yapmanız gerekir." = "Copia del %@. Los elementos que ya están en este Mac se conservan y solo se añaden los que faltan. Si firmas con un Apple ID, tendrás que volver a iniciar sesión.";
 "Geri yükleniyor…" = "Restaurando…";
 "Geri Yükle" = "Restaurar";
-"%lld eklendi" = "%lld añadidos";
+"%lld eklendi" = "Total añadido: %lld";
 "Uygulandı" = "Aplicado";
 "Değişmedi" = "Sin cambios";
 "Geri yükleme tamamlandı" = "Restauración completada";
@@ -656,7 +656,7 @@
 "Bu cihaza kurulu uygulamaları görmek için listeleyin." = "Lista las apps para ver qué hay instalado en este dispositivo.";
 "Ücretsiz hesap" = "Cuenta gratuita";
 "Preen veya başka bir araçla kurulmuş uygulama yok." = "No hay apps instaladas con Preen ni con otra herramienta.";
-"Yalnızca Yan Yüklenenleri Göster" = "Mostrar solo apps de sideload";
+"Yalnızca Yan Yüklenenleri Göster" = "Mostrar solo apps instaladas mediante sideload";
 "Kaldır…" = "Eliminar…";
 "Uygulamayı cihazdan kaldır" = "Eliminar la app del dispositivo";
 "Preen ile kuruldu" = "Instalada con Preen";
@@ -703,9 +703,9 @@
 /* Open with JIT */
 "JIT ile Aç" = "Abrir con JIT";
 "Uygulamayı cihazda JIT etkin olarak aç" = "Abrir la app en el dispositivo con JIT activado";
-"“%@” uygulamasını JIT ile aç" = "Abrir «%@» con JIT";
+"“%@” uygulamasını JIT ile aç" = "Abrir “%@” con JIT";
 "Beklemeyi durdur; uygulama açık kalır" = "Dejar de esperar; la app sigue abierta";
-"“%@” için JIT beklemesini durdur" = "Dejar de esperar el JIT de «%@»";
+"“%@” için JIT beklemesini durdur" = "Dejar de esperar el JIT de “%@”";
 "Cihaza bağlanılıyor…" = "Conectando con el dispositivo…";
 "Geliştirici disk görüntüsü bağlanıyor…" = "Montando la imagen de disco de desarrollador…";
 "Uygulama açılıyor…" = "Abriendo la app…";
@@ -713,14 +713,14 @@
 "JIT bekleniyor: uygulamada oyunu ya da sanal makineyi başlatın" = "Esperando JIT: inicia el juego o la máquina virtual en la app";
 "JIT etkin" = "JIT activado";
 "JIT etkinleştirilemedi" = "No se ha podido activar JIT";
-"“%@” JIT ile açıldı." = "«%@» se ha abierto con JIT.";
-"“%@” açıldı, ancak JIT için istekte bulunmadı. Bu cihazda (A15, M2 veya daha yeni bir çip; iOS 26 ve sonrası) JIT yalnızca bunu destekleyen uygulamalarda çalışır." = "«%@» se ha abierto, pero no ha solicitado JIT. En este dispositivo (chip A15, M2 o posterior; iOS 26 y posterior), JIT solo funciona en las apps compatibles.";
-"“%@” JIT hazırlanırken kapandı." = "«%@» se ha cerrado mientras se preparaba JIT.";
+"“%@” JIT ile açıldı." = "“%@” se ha abierto con JIT.";
+"“%@” açıldı, ancak JIT için istekte bulunmadı. Bu cihazda (A15, M2 veya daha yeni bir çip; iOS 26 ve sonrası) JIT yalnızca bunu destekleyen uygulamalarda çalışır." = "“%@” se ha abierto, pero no ha solicitado JIT. En este dispositivo (chip A15, M2 o posterior; iOS 26 y posterior), JIT solo funciona en las apps compatibles.";
+"“%@” JIT hazırlanırken kapandı." = "“%@” se ha cerrado mientras se preparaba JIT.";
 "Geliştirici disk görüntüsü bulunamadı. Xcode'u kurup bir kez açın; Preen görüntüyü Xcode'un kurduğu yerden alır." = "No se ha encontrado la imagen de disco de desarrollador. Instala Xcode y ábrelo una vez; Preen toma la imagen del lugar donde Xcode la instala.";
-"Cihazda Geliştirici Modu kapalı. Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın." = "El modo de desarrollador está desactivado en el dispositivo. Actívalo en Ajustes › Privacidad y seguridad › Modo desarrollador.";
+"Cihazda Geliştirici Modu kapalı. Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın." = "El modo de desarrollador está desactivado en el dispositivo. Actívalo en Ajustes › Privacidad y seguridad › Modo de desarrollador.";
 "Cihaz kilitli. Kilidini açıp yeniden deneyin." = "El dispositivo está bloqueado. Desbloquéalo e inténtalo de nuevo.";
 "Uygulama zamanında açılmadı. Cihazın kilidini açıp yeniden deneyin." = "La app no se ha abierto a tiempo. Desbloquea el dispositivo e inténtalo de nuevo.";
-"Bu uygulama geliştirme için imzalanmamış (get-task-allow yetkisi yok). JIT yalnızca Apple ID ile veya bir geliştirme sertifikasıyla imzalanan uygulamalarda kullanılabilir." = "Esta app no está firmada para desarrollo (le falta la autorización get-task-allow). JIT solo está disponible para apps firmadas con un Apple ID o con un certificado de desarrollo.";
+"Bu uygulama geliştirme için imzalanmamış (get-task-allow yetkisi yok). JIT yalnızca Apple ID ile veya bir geliştirme sertifikasıyla imzalanan uygulamalarda kullanılabilir." = "Esta app no está firmada para desarrollo (le falta el permiso get-task-allow). JIT solo está disponible para apps firmadas con un Apple ID o con un certificado de desarrollo.";
 "Uygulama cihazda bulunamadı. Uygulamaları yeniden listeleyin." = "No se ha encontrado la app en el dispositivo. Vuelve a listar las apps.";
 "JIT ile açmak için iOS, iPadOS veya tvOS 17.4 ya da sonrası gerekir." = "Para abrir con JIT se necesita iOS, iPadOS o tvOS 17.4 o posterior.";
 "Geliştirici disk görüntüsü Apple'ın sunucusunda imzalanamadı. İnternet bağlantınızı denetleyin." = "El servidor de Apple no ha podido firmar la imagen de disco de desarrollador. Comprueba tu conexión a internet.";
@@ -733,18 +733,18 @@
 
 /* Opening with JIT from the install sheet and the Library */
 "JIT ile Açma" = "Abrir con JIT";
-"JIT, emülatörler ve sanal makineler gibi kodu çalışırken derleyen uygulamaların hızlı çalışmasını sağlar. Preen uygulamayı cihazda açar ve JIT'i etkinleştirir. JIT yalnızca o açılış için geçerlidir: uygulamayı ana ekrandan açarsanız JIT olmaz, bu yüzden her seferinde Preen'den açın." = "JIT permite que las apps que compilan código mientras se ejecutan, como emuladores y máquinas virtuales, funcionen con rapidez. Preen abre la app en el dispositivo y activa JIT. JIT solo dura esa apertura: si abres la app desde la pantalla de inicio, funciona sin JIT, así que ábrela desde Preen cada vez.";
+"JIT, emülatörler ve sanal makineler gibi kodu çalışırken derleyen uygulamaların hızlı çalışmasını sağlar. Preen uygulamayı cihazda açar ve JIT'i etkinleştirir. JIT yalnızca o açılış için geçerlidir: uygulamayı ana ekrandan açarsanız JIT olmaz, bu yüzden her seferinde Preen'den açın." = "JIT permite que las apps que compilan código mientras se ejecutan, como emuladores y máquinas virtuales, funcionen con rapidez. Preen abre la app en el dispositivo y activa JIT. JIT solo se activa para esa ejecución: si abres la app desde la pantalla de inicio, funciona sin JIT, así que ábrela desde Preen cada vez.";
 "Kurduktan sonra JIT ile aç" = "Abrir con JIT tras instalar";
 "Emülatör ve sanal makine gibi uygulamaların hızlı çalışması için." = "Para que apps como emuladores y máquinas virtuales funcionen con rapidez.";
 "Ad-hoc imzalı uygulamalar JIT ile açılamaz." = "Las apps firmadas ad hoc no se pueden abrir con JIT.";
 "JIT için geliştirme profili olan bir sertifika gerekir; bu sertifikanın profili dağıtım veya Ad Hoc profili." = "JIT necesita un certificado con un perfil de desarrollo; el perfil de este certificado es de distribución o Ad Hoc.";
-"JIT yalnızca bu açılış için geçerlidir. Sonraki açılışlarda uygulamayı Kütüphane'den veya Cihazlar'dan JIT ile açın." = "JIT solo dura esta apertura. La próxima vez, abre la app con JIT desde la Biblioteca o Dispositivos.";
+"JIT yalnızca bu açılış için geçerlidir. Sonraki açılışlarda uygulamayı Kütüphane'den veya Cihazlar'dan JIT ile açın." = "JIT solo se activa para esta ejecución. La próxima vez, abre la app con JIT desde la Biblioteca o Dispositivos.";
 "JIT ile açmak" = "Abrir con JIT";
 "Emülatörler ve sanal makineler (UTM, Dolphin gibi) hızlı çalışmak için JIT'e ihtiyaç duyar. Uygulamayı kurarken **Kurduktan sonra JIT ile aç**'ı seçin ya da kurulu uygulamayı Kütüphane'deki uygulama sayfasından veya Cihazlar'daki listeden **JIT ile Aç** ile açın." = "Los emuladores y las máquinas virtuales (como UTM y Dolphin) necesitan JIT para funcionar con rapidez. Activa **Abrir con JIT tras instalar** al instalar la app, o abre una app instalada con **Abrir con JIT** desde su página en la Biblioteca o desde la lista de Dispositivos.";
 "JIT yalnızca Apple ID ile veya geliştirme profili olan bir sertifikayla imzalanan uygulamalarda çalışır." = "JIT solo funciona con apps firmadas con un Apple ID o con un certificado que tenga un perfil de desarrollo.";
-"JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT solo dura esa apertura; si abres la app desde la pantalla de inicio, funciona sin JIT.";
-"Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "El dispositivo debe estar conectado y desbloqueado, con el Modo de desarrollador activado.";
-"Ya da verilerini silerek" = "O, borrando sus datos";
+"JIT yalnızca o açılış için geçerlidir; uygulamayı ana ekrandan açarsanız JIT olmaz." = "JIT solo se activa para esa ejecución; si abres la app desde la pantalla de inicio, funciona sin JIT.";
+"Cihaz bağlı ve kilidi açık olmalı; Geliştirici Modu açık olmalı." = "El dispositivo debe estar conectado y desbloqueado, con el modo de desarrollador activado.";
+"Ya da verilerini silerek" = "O borrando sus datos";
 "Önce Mevcut Sürümü Kaldır" = "Eliminar primero la versión instalada";
 
 /* Menu bar panel, Dock icon and notifications */
@@ -793,32 +793,32 @@
 "Paket, hangi uygulama için yapıldığını belirtmiyor." = "El paquete no indica para qué app está hecho.";
 "Bu tweak şu uygulama için yapılmış: %@. Kütüphanenizde bu uygulama yok." = "Este tweak está hecho para %@, que no está en tu biblioteca.";
 "Gereken paketler depolarınızda yok: %@. Tweak bunlar olmadan çalışmayabilir." = "Faltan paquetes necesarios en tus repositorios: %@. Es posible que el tweak no funcione sin ellos.";
-"Tweak yalnızca kurulacak kopyaya eklenir; kütüphanedeki IPA değişmez." = "El tweak solo se añade a la copia que se instala; la IPA de tu biblioteca no cambia.";
-"Bu adreste AltStore uyumlu bir kaynak ya da tweak deposu bulunamadı." = "En esta dirección no hay ninguna fuente compatible con AltStore ni un repositorio de tweaks.";
+"Tweak yalnızca kurulacak kopyaya eklenir; kütüphanedeki IPA değişmez." = "El tweak solo se añade a la copia que se instala; el IPA de tu biblioteca no cambia.";
+"Bu adreste AltStore uyumlu bir kaynak ya da tweak deposu bulunamadı." = "En esta dirección no hay ninguna fuente compatible con AltStore ni ningún repositorio de tweaks.";
 "Bu depoda ücretsiz tweak yok." = "Este repositorio no tiene tweaks gratuitos.";
 "%1$@ indirilemedi: %2$@" = "No se pudo descargar %1$@: %2$@";
 "%@ indirilemedi: depo bir paket göndermedi." = "No se pudo descargar %@: el repositorio no envió un paquete.";
 "%@ kullanılmadı: indirilen dosya deponun bildirdiği dosyayla aynı değil." = "%@ no se ha usado: el archivo descargado no coincide con el que indica el repositorio.";
-"%@ yenilenemedi." = "No se pudo actualizar %@.";
+"%@ yenilenemedi." = "No se pudo recargar %@.";
 "Eklenecek tweak'ler" = "Tweaks que se añadirán";
-"Mevcut imza korunurken tweak eklenemez. Başka bir imzalama yöntemi seçin." = "No se pueden añadir tweaks si se conserva la firma actual. Elige otro método de firma.";
+"Mevcut imza korunurken tweak eklenemez. Başka bir imzalama yöntemi seçin." = "No se pueden añadir tweaks si se conserva la firma existente. Elige otro método de firma.";
 "Uygulama verileri yedekleniyor" = "Creando la copia de seguridad de los datos de la app";
 "Uygulama verileri geri yükleniyor" = "Restaurando los datos de la app";
 "Uygulama verileri yedeklenemedi, bu yüzden hiçbir şey kaldırılmadı: %@" = "No se pudieron copiar los datos de la app, así que no se ha eliminado nada: %@";
 "%@\n\nEski sürüm kaldırıldı ama verileri bu Mac'te yedekli. Aynı seçeneklerle yeniden kurduğunuzda geri yüklenir." = "%@\n\nSe eliminó la versión anterior, pero sus datos están guardados en este Mac. Se restaurarán cuando vuelvas a instalar con las mismas opciones.";
-"Kurulu kopyanın imzası yalnızca belgelerin okunmasına izin veriyor. Belgeler yedeklendi. Ayarlar olmadan devam etmek için “Uygulama verilerini koru” seçeneğini kapatın." = "La firma de la copia instalada solo permite leer sus documentos. Los documentos se han copiado. Para continuar sin los ajustes, desactiva «Conservar los datos de la app».";
+"Kurulu kopyanın imzası yalnızca belgelerin okunmasına izin veriyor. Belgeler yedeklendi. Ayarlar olmadan devam etmek için “Uygulama verilerini koru” seçeneğini kapatın." = "La firma de la copia instalada solo permite leer sus documentos. Los documentos se han copiado. Para continuar sin los ajustes, desactiva “Conservar los datos de la app”.";
 "Bu sürüm %@ %@ veya üstünü gerektiriyor; %@ %@ kullanıyor." = "Esta versión necesita %1$@ %2$@ o posterior; %3$@ tiene %4$@.";
 "Uygulama verileri geri yüklenemedi: %@ Yedek duruyor; Cihazlar sayfasında uygulamanın Verileri… düğmesinden yeniden deneyin." = "No se pudieron restaurar los datos de la app: %@ La copia sigue aquí; inténtalo de nuevo con el botón Datos… de la app en la página Dispositivos.";
 "App ID'ler" = "App ID";
-"Kurduğunuz her uygulama bir App ID kullanır. Uygulamayı kaldırmak yer açmaz; App ID'nin süresi dolunca yeri boşalır." = "Cada app que instalas usa un App ID. Eliminar la app no libera su lugar; queda libre cuando el App ID caduca.";
+"Kurduğunuz her uygulama bir App ID kullanır. Uygulamayı kaldırmak yer açmaz; App ID'nin süresi dolunca yeri boşalır." = "Cada app que instalas usa un App ID. Eliminar la app no libera su App ID; vuelve a estar disponible cuando caduca.";
 "%@ boşalır" = "Se libera %@";
 "Verileri…" = "Datos…";
 "Uygulamanın verilerini yedekle veya geri yükle" = "Hacer una copia de seguridad de los datos de la app o restaurarla";
-"“%@” verileri" = "Datos de «%@»";
+"“%@” verileri" = "Datos de “%@”";
 "Yalnızca %@ için geçerlidir." = "Solo se aplica a %@.";
 "Uygulama verilerini koru" = "Conservar los datos de la app";
 "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir." = "Para esto se necesita un Apple ID o un certificado con perfil de desarrollo. Con esta firma, los datos se eliminan.";
-"Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz." = "Los archivos y ajustes se copian primero al Mac y se devuelven tras la instalación. Si la copia falla, no se elimina nada. Las sesiones guardadas en el Llavero no se trasladan.";
+"Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz." = "Los archivos y ajustes se copian primero al Mac y se restauran tras la instalación. Si la copia falla, no se elimina nada. Las sesiones guardadas en el llavero no se trasladan.";
 "Son kurulumdaki seçenekler kullanılıyor." = "Se usan las opciones de la última instalación.";
 "Burada başka bir imzayla kurulu; üzerine kurulamayabilir." = "Instalada aquí con otra firma; quizá no se pueda instalar encima.";
 "Bu Sürümü Atla" = "Omitir esta versión";
@@ -850,12 +850,12 @@
 "Sıraya alınan iş yok" = "No se ha puesto nada en cola";
 "Cihaz bağlı değil." = "El dispositivo no está conectado.";
 "Kendi imzasıyla kuruldu; bu uygulamayı tek başına güncelleyin." = "Instalada con su propia firma; actualiza esta app por separado.";
-"“%@” dosyası bulunamadı. Gelişmiş Seçenekler'de dosyayı yeniden seçin." = "No se encontró el archivo «%@». Elígelo de nuevo en las opciones avanzadas.";
+"“%@” dosyası bulunamadı. Gelişmiş Seçenekler'de dosyayı yeniden seçin." = "No se encontró el archivo “%@”. Elígelo de nuevo en las opciones avanzadas.";
 "Şimdi Yedekle" = "Crear copia ahora";
-"Uygulamanın dosyaları ve ayarları bu Mac'e şifrelenmeden kopyalanır. Önbellek ve Anahtar Zinciri'ndeki oturumlar kopyalanmaz. Başlamadan önce cihazın kilidini açın ve uygulamayı kapatın." = "Los archivos y ajustes de la app se copian a este Mac sin cifrar. La caché y las sesiones guardadas en el Llavero no se copian. Antes de empezar, desbloquea el dispositivo y cierra la app.";
+"Uygulamanın dosyaları ve ayarları bu Mac'e şifrelenmeden kopyalanır. Önbellek ve Anahtar Zinciri'ndeki oturumlar kopyalanmaz. Başlamadan önce cihazın kilidini açın ve uygulamayı kapatın." = "Los archivos y ajustes de la app se copian a este Mac sin cifrar. La caché y las sesiones guardadas en el llavero no se copian. Antes de empezar, desbloquea el dispositivo y cierra la app.";
 "Yedekler" = "Copias de seguridad";
 "Henüz yedek yok." = "Aún no hay copias.";
-"“%@” verileri bu yedekle değiştirilsin mi?" = "¿Sustituir los datos de «%@» por esta copia?";
+"“%@” verileri bu yedekle değiştirilsin mi?" = "¿Sustituir los datos de “%@” por esta copia?";
 "Yedekteki dosyalar cihazdakilerin üzerine yazılır. Önce uygulamayı cihazda kapatın." = "Los archivos de la copia sobrescriben los del dispositivo. Cierra antes la app en el dispositivo.";
 "Bu yedek silinsin mi?" = "¿Eliminar esta copia?";
 "Yedek bu Mac'ten kalıcı olarak silinir." = "La copia se elimina de este Mac de forma permanente.";
@@ -870,10 +870,10 @@
 "Preen, cihazdaki kopyanın App ID'si için Apple'dan profil alır." = "Preen obtiene de Apple un perfil para el App ID de la copia del dispositivo.";
 "Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi." = "El App ID de la copia del dispositivo no está registrado en el equipo de este Apple ID. No se ha cambiado nada.";
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ está instalada en este dispositivo con otra firma (%@). iOS no permite que una copia firmada de otra forma la reemplace.";
-"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Esta app está instalada en el dispositivo con otro certificado o perfil, e iOS no permite que una versión firmada de otra forma la reemplace. Si la ventana de instalación ofrece «Actualizar y conservar los datos», úsalo, o fírmala con el certificado anterior. Como último recurso, activa «Eliminar antes la versión existente del dispositivo» (se borrarán los datos de la app).";
+"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Esta app está instalada en el dispositivo con otro certificado o perfil, e iOS no permite que una versión firmada de otra forma la reemplace. Si la ventana de instalación ofrece “Actualizar y conservar los datos”, úsalo, o fírmala con el certificado anterior. Como último recurso, activa “Eliminar antes la versión existente del dispositivo” (se borrarán los datos de la app).";
 "Cihazdaki kopya denetleniyor…" = "Comprobando la copia del dispositivo…";
 "Ayrı uygulama olarak kur" = "Instalar como app aparte";
-"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ y sus datos se quedan como están en el dispositivo; esta se instala al lado como una segunda app.";
+"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ y sus datos se quedan como están en el dispositivo; esta se instala aparte, como una segunda app.";
 "Güncellenecek kopya" = "Copia que se actualizará";
 "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Error de instalación: no se pudieron leer las apps del dispositivo. Desbloquéalo e inténtalo de nuevo.";
 "Güncelle" = "Actualizar";
@@ -883,7 +883,7 @@
 "Kapalı" = "Cerrado";
 "Apple ID ile imzalanır" = "Se firma con el Apple ID";
 "Ad-hoc imzalanır" = "Con firma ad hoc";
-"Mevcut imza korunur" = "Se conserva la firma actual";
+"Mevcut imza korunur" = "Se conserva la firma existente";
 "Ayrıca kur: %@" = "Instalar también en %@";
 "Uygulama imzalanır ve bir IPA dosyası olarak kaydedilir." = "La app se firma y se guarda como archivo IPA.";
 "Cihazdaki kopya silinip yeniden kurulur; verileri yedekten geri konur." = "La copia del dispositivo se elimina y se instala de nuevo; sus datos se recuperan de una copia de seguridad.";
@@ -891,7 +891,7 @@
 "Cihazda kurulu olan %@ sürümünün üzerine kurulur; verileri silinmez." = "Se instala encima de la versión %@ del dispositivo; sus datos no se borran.";
 "Cihazdaki %@ sürümü güncellenir; verileri silinmez." = "Se actualiza la versión %@ del dispositivo; sus datos no se borran.";
 "Cihazdaki kopyanın yanına ikinci bir uygulama olarak kurulur." = "Se instala como una segunda app junto a la copia del dispositivo.";
-"Cihazdaki kopya başka bir imzayla kurulu ve güncellenemez. Bu, yanına ikinci bir uygulama olarak kurulur." = "La copia del dispositivo tiene otra firma y no se puede actualizar. Esta se instala al lado como una segunda app.";
+"Cihazdaki kopya başka bir imzayla kurulu ve güncellenemez. Bu, yanına ikinci bir uygulama olarak kurulur." = "La copia del dispositivo tiene otra firma y no se puede actualizar. Esta se instala aparte, como una segunda app.";
 "Cihazdaki App Store sürümünün yanına ikinci bir uygulama olarak kurulur." = "Se instala como una segunda app junto a la versión del App Store del dispositivo.";
 "Bu cihazda kurulu değil; yeni kurulur." = "Aún no está en este dispositivo; se instala como app nueva.";
 "Diğer İşlemler" = "Más acciones";
@@ -899,6 +899,6 @@
 "Otomatik Yenilemeyi Aç" = "Activar la renovación automática";
 "kendiliğinden yenilenir" = "se renueva sola";
 "otomatik yenilenmez" = "sin renovación automática";
-"Mac, Preen'in kayıtlı parolayı okumasına izin vermedi. Yeniden deneyin; Mac sorduğunda Mac'inizin parolasını yazıp “Her Zaman İzin Ver”i seçin." = "El Mac no permitió que Preen leyera la contraseña guardada. Inténtelo de nuevo y, cuando el Mac lo pregunte, introduzca la contraseña del Mac y elija «Permitir siempre».";
+"Mac, Preen'in kayıtlı parolayı okumasına izin vermedi. Yeniden deneyin; Mac sorduğunda Mac'inizin parolasını yazıp “Her Zaman İzin Ver”i seçin." = "El Mac no permitió que Preen leyera la contraseña guardada. Inténtalo de nuevo y, cuando el Mac lo pregunte, introduce la contraseña del Mac y elige “Permitir siempre”.";
 "Alınamadı" = "No disponible";
 "Apple ID girişi tamamlanmadı." = "No se completó el inicio de sesión con el Apple ID.";

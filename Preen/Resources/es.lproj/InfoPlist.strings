@@ -1,5 +1,5 @@
 /* Privacidad de la red local */
-"NSLocalNetworkUsageDescription" = "Preen usa tu red local para detectar y emparejar dispositivos Apple TV.";
+"NSLocalNetworkUsageDescription" = "Preen usa tu red local para detectar y enlazar dispositivos Apple TV.";
 
 /* Tipo de archivo de copia de seguridad */
 "Preen Yedeği" = "Copia de seguridad de Preen";

@@ -159,6 +159,11 @@ The site in `site/` is static and served by GitHub Pages. The page exists once p
 - `site/src/index.template.html`: the page with `{{key}}` placeholders
 - `site/src/strings/<lang>.json`: the text per language; English is the source and every
   language must have the same keys and keep the markup of each value
+- `site/src/llms.template.txt`: the source of `site/llms.txt`, a plain text summary of Preen
+  ([llmstxt.org](https://llmstxt.org)); features and FAQ come from the English page text
+
+The structured data for search engines (schema.org) is built from the same text by
+`structured_data()` in `scripts/build_site.py`; add only what the page itself says.
 
 After changing the page or its text, run `scripts/build_site.py` and commit the generated
 pages; `scripts/check.sh` (and CI) fails when they are out of date. Screenshots per language

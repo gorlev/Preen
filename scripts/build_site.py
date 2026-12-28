@@ -4,9 +4,10 @@
 
   site/src/index.template.html   the page, with {{key}} placeholders
   site/src/strings/<lang>.json   the text of each language (en is the source)
+  site/src/llms.template.txt     a plain text summary, with the English text
 
 writes site/index.html (English), site/<lang>/index.html for the other
-languages and site/sitemap.xml. The generated pages are committed, because
+languages, site/sitemap.xml and site/llms.txt. The generated pages are committed, because
 GitHub Pages serves the site folder as it is.
 
 Usage:
@@ -16,6 +17,7 @@ Usage:
 """
 
 import argparse
+import html
 import json
 import os
 import re
@@ -93,7 +95,7 @@ def validate(strings, template):
         fail("translation problems:\n  " + "\n  ".join(problems))
 
 
-PAGE_KEYS = {"lang", "url", "locale", "base", "shots", "alternates", "langpicker", "langlinks", "i18njson"}
+PAGE_KEYS = {"lang", "url", "locale", "base", "shots", "alternates", "langpicker", "langlinks", "i18njson", "jsonld"}
 
 
 def page_href(code, base):
@@ -105,6 +107,59 @@ def page_href(code, base):
 
 def page_url(code):
     return BASE_URL if code == "en" else f"{BASE_URL}{code}/"
+
+
+def questions(page):
+    """The keys of the page's questions and answers, in order."""
+    pairs = re.findall(
+        r"<summary>\{\{([a-z0-9_.-]+)\}\}</summary>\s*<div class=\"answer\"><p>\{\{([a-z0-9_.-]+)\}\}</p>", page)
+    if len(pairs) != page.count("<summary>"):
+        fail("a question on the page was not recognized")
+    return pairs
+
+
+def plain(fragment):
+    """The text of a fragment without its markup."""
+    return html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"\s*<br>\s*", " ", fragment)))
+
+
+def structured_data(template, values, code, shots):
+    """schema.org data for search engines. It repeats what the page says and
+    leaves out the version, which the page reads from the latest release."""
+    url = page_url(code)
+    app = {
+        "@type": "SoftwareApplication",
+        "@id": BASE_URL + "#app",
+        "name": "Preen",
+        "description": plain(values["head.03"]),
+        "url": url,
+        "image": BASE_URL + "assets/icon-512.png",
+        "screenshot": [f"{BASE_URL}{shots}shot-{name}.webp" for name in ("sources", "library", "devices", "signing")],
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "macOS 14 or later",
+        "processorRequirements": "Apple Silicon",
+        "inLanguage": [c for c, _, _ in LANGUAGES],
+        "downloadUrl": "https://github.com/gorlev/Preen/releases/latest",
+        "releaseNotes": "https://github.com/gorlev/Preen/blob/main/CHANGELOG.md",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "sameAs": "https://github.com/gorlev/Preen",
+    }
+    faq = {
+        "@type": "FAQPage",
+        "@id": url + "#faq",
+        "url": url,
+        "inLanguage": code,
+        "about": {"@id": BASE_URL + "#app"},
+        "mainEntity": [
+            {"@type": "Question", "name": plain(values[q]),
+             "acceptedAnswer": {"@type": "Answer", "text": plain(values[a])}}
+            for q, a in questions(template)
+        ],
+    }
+    data = {"@context": "https://schema.org", "@graph": [app, faq]}
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
 
 def render(template, strings, code):
@@ -154,6 +209,7 @@ def render(template, strings, code):
         "alternates": alternates,
         "langpicker": picker,
         "langlinks": links,
+        "jsonld": structured_data(template, values, code, shots_dir),
         # Inside <script type="application/json">: only "</" could end the element.
         "i18njson": json.dumps(script_strings, ensure_ascii=False).replace("</", "<\\/"),
     }
@@ -181,6 +237,31 @@ def sitemap():
             'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(entries) + "\n</urlset>\n")
 
 
+def markdown(fragment):
+    """The page's inline markup as Markdown."""
+    text = re.sub(r"</?strong>", "**", fragment)
+    text = re.sub(r"</?code>", "`", text)
+    text = re.sub(r"\s*<br>\s*", " ", text)
+    if re.search(r"</?[a-z]", text):
+        fail(f"llms.txt: no Markdown for the markup in: {fragment}")
+    return html.unescape(text)
+
+
+def summary(template, page, values):
+    """llms.txt: the template with English text and the page's questions."""
+    faq = "\n\n".join(f"### {markdown(values[q])}\n\n{markdown(values[a])}" for q, a in questions(page))
+
+    def substitute(match):
+        key = match.group(1)
+        if key == "faq":
+            return faq
+        if key not in values:
+            fail(f"llms.template.txt uses a key without text: {key}")
+        return markdown(values[key])
+
+    return re.sub(r"\{\{([a-z0-9_.-]+)\}\}", substitute, template)
+
+
 def outputs():
     with open(os.path.join(SRC, "index.template.html"), encoding="utf-8") as handle:
         template = handle.read()
@@ -191,6 +272,8 @@ def outputs():
         path = os.path.join(SITE, "index.html") if code == "en" else os.path.join(SITE, code, "index.html")
         files[path] = render(template, strings, code)
     files[os.path.join(SITE, "sitemap.xml")] = sitemap()
+    with open(os.path.join(SRC, "llms.template.txt"), encoding="utf-8") as handle:
+        files[os.path.join(SITE, "llms.txt")] = summary(handle.read(), template, strings["en"])
     return files
 
 

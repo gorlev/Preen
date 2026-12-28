@@ -1047,7 +1047,9 @@ html:not(.js) .segmented { display: none; }
   body { font-size: 16px; }
   .hero { padding-top: 48px; }
   .hero-title br { display: none; }
-  .announce-text { max-width: 60vw; }
+  .announce { border-radius: 20px; text-align: left; }
+  .announce-tag { flex: none; }
+  .announce-text { white-space: normal; line-height: 1.35; text-wrap: balance; }
   .hero-sub, .section-sub { font-size: 16.5px; }
   .hero-actions { flex-direction: column; align-items: stretch; max-width: 340px; margin-left: auto; margin-right: auto; }
   .fine-print { font-size: 13px; }
@@ -1106,6 +1108,15 @@ html:not(.js) .segmented { display: none; }
   .segmented button { font-size: 13px; }
 }
 
+@media (max-width: 350px) {
+  .header-inner { gap: 10px; }
+  .brand span { display: none; }
+  .site-header .lang-menu { right: -14px; }
+  .segmented button { font-size: 12px; }
+  .hero-title { font-size: 38px; }
+  .demo-mac strong { font-size: 17px; }
+}
+
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(16px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -1120,12 +1131,15 @@ html:not(.js) .segmented { display: none; }
 .whats-new {
   width: min(640px, calc(100vw - 32px));
   max-height: min(760px, calc(100vh - 48px));
+  max-height: min(760px, calc(100dvh - 48px)); /* without the browser's toolbars */
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text);
   overflow: visible;
 }
+/* The page behind the dialog stays where it is. */
+html:has(.whats-new[open]) { overflow: hidden; }
 .whats-new::backdrop {
   background: rgba(4, 5, 12, 0.62);
   backdrop-filter: blur(8px);
@@ -1135,6 +1149,7 @@ html:not(.js) .segmented { display: none; }
   display: flex;
   flex-direction: column;
   max-height: min(760px, calc(100vh - 48px));
+  max-height: min(760px, calc(100dvh - 48px));
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, #1a1d2e, var(--bg-raised) 140px);
@@ -1166,11 +1181,15 @@ html:not(.js) .segmented { display: none; }
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 }
+/* A finger-sized target around the small button. */
+.wn-close { position: relative; }
+.wn-close::after { content: ""; position: absolute; inset: -7px; }
 .wn-close:hover { background: rgba(222, 226, 255, 0.14); color: var(--text); }
 .wn-body {
   padding: 8px 28px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   font-size: 15.5px;
   line-height: 1.6;
 }
@@ -1183,7 +1202,7 @@ html:not(.js) .segmented { display: none; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.wn-body ul { display: grid; gap: 10px; }
+.wn-body ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .wn-body li {
   position: relative;
   padding-left: 20px;
@@ -1208,6 +1227,7 @@ html:not(.js) .segmented { display: none; }
   color: var(--text);
   font-family: var(--mono);
   font-size: 0.88em;
+  white-space: normal; /* long identifiers must break on phones */
 }
 .wn-body a { color: var(--brand-text); }
 .wn-body .wn-fine { color: var(--faint); font-size: 13px; word-break: break-all; }

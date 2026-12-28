@@ -8,15 +8,26 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Website:** the features section shows what 0.5 added (updates that keep app data, tweak
+  repositories, app data backup and the menu bar panel), and the FAQ answers whether tweaks
+  need a jailbreak. In all five languages.
+- **Website:** structured data for search engines, and `llms.txt`, a plain text summary of
+  Preen. Both are built from the page's own text.
+
 ### Changed
 - **German, Spanish and French reviewed:** about 190 texts in the app were corrected, among
   them literal translations, typos and wrong agreement. Pairing a device, renewing a
   signature and backups now have one name each, and buttons and settings of macOS and iOS are
-  called what Apple calls them.
+  called what Apple calls them. The website's texts were reviewed the same way.
 
 ### Fixed
 - In German and Spanish, the button that reloads sources and devices was named like the one
   that renews signatures.
+- The website's release notes no longer scroll sideways on phones, and the header, the
+  language menu and the announcement fit narrow screens.
+- The Turkish website called Preen "not approved by a notary". It now says that macOS blocks
+  the first launch, and why.
 
 ## [0.5.0] - 2026-12-28
 

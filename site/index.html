@@ -22,6 +22,7 @@
   <link rel="alternate" hreflang="es" href="https://gorlev.github.io/Preen/es/">
   <link rel="alternate" hreflang="fr" href="https://gorlev.github.io/Preen/fr/">
   <link rel="alternate" hreflang="x-default" href="https://gorlev.github.io/Preen/">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The Preen app icon and its main window">
@@ -30,9 +31,11 @@
   <meta name="twitter:description" content="Free and open source. Sideload with a free Apple ID or your own developer certificate. Signatures renew automatically.">
   <meta name="twitter:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
 
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://gorlev.github.io/Preen/#app", "name": "Preen", "description": "Preen is a free, open-source macOS app that signs and installs iOS, iPadOS and tvOS apps with a free Apple ID or your own developer certificate, and renews signatures automatically.", "url": "https://gorlev.github.io/Preen/", "image": "https://gorlev.github.io/Preen/assets/icon-512.png", "screenshot": ["https://gorlev.github.io/Preen/assets/shot-sources.webp", "https://gorlev.github.io/Preen/assets/shot-library.webp", "https://gorlev.github.io/Preen/assets/shot-devices.webp", "https://gorlev.github.io/Preen/assets/shot-signing.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "processorRequirements": "Apple Silicon", "inLanguage": ["en", "tr", "de", "es", "fr"], "downloadUrl": "https://github.com/gorlev/Preen/releases/latest", "releaseNotes": "https://github.com/gorlev/Preen/blob/main/CHANGELOG.md", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/gorlev/Preen"}, {"@type": "FAQPage", "@id": "https://gorlev.github.io/Preen/#faq", "url": "https://gorlev.github.io/Preen/", "inLanguage": "en", "about": {"@id": "https://gorlev.github.io/Preen/#app"}, "mainEntity": [{"@type": "Question", "name": "Is Preen free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Preen is free software under the GNU General Public License v3.0, and a free Apple ID is all you need to sign apps with it."}}, {"@type": "Question", "name": "Do I need an Apple developer account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Sign in with any Apple ID and Preen registers your device and creates the certificate, App ID and provisioning profile for you. If you are in the Apple Developer Program, you can import your .p12 and .mobileprovision instead."}}, {"@type": "Question", "name": "Why do apps signed with a free account last only 7 days?", "acceptedAnswer": {"@type": "Answer", "text": "That is Apple's limit for free accounts. Preen renews installs automatically before the signature runs out; keep it running in the menu bar, and let it open at login if you like. With a paid developer account, signatures last a year."}}, {"@type": "Question", "name": "What are the limits of a free account?", "acceptedAnswer": {"@type": "Answer", "text": "Apple allows 3 sideloaded apps per device at a time and 10 new App IDs per 7 days. If you reach the App ID limit, wait, or reinstall an app you signed before."}}, {"@type": "Question", "name": "Can I install apps over Wi-Fi?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. On iOS 27 and later, choose Add Device… and click Pair Wirelessly. On versions before iOS 26.4, connect the device over USB once and click Enable Wi-Fi Connection in Devices. On the versions in between, install over USB."}}, {"@type": "Question", "name": "I opened my emulator with JIT, but it is slow again. Why?", "acceptedAnswer": {"@type": "Answer", "text": "JIT lasts for one launch. An app you open from the Home Screen starts without it, so open it from Preen with Open with JIT each time. On devices with an A15, M2 or later chip and iOS 26 or later, the app itself also has to support JIT."}}, {"@type": "Question", "name": "Can I add tweaks to an app without a jailbreak?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Preen puts the tweak into the app before signing it. Add a Cydia or Sileo repository and choose Add to App…, or use your own .deb or .dylib file. Only tweaks that change the app itself can work this way, not those that change the system or the Home Screen. Paid packages and IPAs that still have the App Store’s encryption are not supported."}}, {"@type": "Question", "name": "macOS will not open Preen. What do I do?", "acceptedAnswer": {"@type": "Answer", "text": "Preen is not notarized. Open it once, then go to System Settings → Privacy & Security and click Open Anyway. You only need to do this the first time."}}, {"@type": "Question", "name": "How do I get new versions of Preen?", "acceptedAnswer": {"@type": "Answer", "text": "Preen checks for a new version once a day and asks before installing it; every update's signature is verified first. You can also choose Preen → Check for Preen Updates…, or turn the daily check off in Settings."}}, {"@type": "Question", "name": "Does Preen run on Intel Macs?", "acceptedAnswer": {"@type": "Answer", "text": "Released builds run on Apple Silicon Macs with macOS 14 or later."}}, {"@type": "Question", "name": "The app opens on my device and closes at once. Why?", "acceptedAnswer": {"@type": "Answer", "text": "Turn on Developer Mode (iOS 16 and later) in Settings → Privacy & Security → Developer Mode, then restart. With a free account, the signature may also have expired: refresh it in the Library."}}]}]}</script>
+
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -224,6 +227,16 @@
             <p>Change the name, bundle ID, version and icon. Use custom entitlements, edit any <code>Info.plist</code> key, and inject <code>.dylib</code>, <code>.framework</code>, <code>.bundle</code> and <code>.deb</code> tweaks.</p>
           </li>
           <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="8.5" y="3.5" width="15" height="25" rx="3"/><path d="M16 20v-8.5m0 0-3.5 3.5m3.5-3.5 3.5 3.5M12.5 23.5h7"/></svg>
+            <h3>Updates that keep app data</h3>
+            <p>With an Apple ID, Preen updates the copy already on your device in place, so its data stays, even if it was signed another way by the same developer team.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 3.5 27 9.5v13l-11 6-11-6v-13Z"/><path d="M5 9.5l11 6 11-6M16 15.5v13"/></svg>
+            <h3>Tweak repositories</h3>
+            <p>Add a Cydia or Sileo repository and put its free tweaks into an app you have. Preen downloads the packages they depend on, too.</p>
+          </li>
+          <li class="feature">
             <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M25.5 13A10 10 0 0 0 7.2 10.2M6.5 19a10 10 0 0 0 18.3 2.8"/><path d="M6.6 4.8v5.6h5.6M25.4 27.2v-5.6h-5.6"/></svg>
             <h3>Automatic refresh</h3>
             <p>Installs are renewed before their signature expires. A menu bar extra keeps Preen running in the background and can open at login.</p>
@@ -239,9 +252,19 @@
             <p>See what is installed on an iPhone, iPad or Apple TV, remove apps, and check how many of a free account's 3 app slots are in use.</p>
           </li>
           <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><ellipse cx="16" cy="8" rx="10.5" ry="4"/><path d="M5.5 8v16c0 2.2 4.7 4 10.5 4s10.5-1.8 10.5-4V8M5.5 16c0 2.2 4.7 4 10.5 4s10.5-1.8 10.5-4"/></svg>
+            <h3>App data backup</h3>
+            <p>Save the files and settings of a development-signed app from the Devices page and put them back later. Keychain items are not included.</p>
+          </li>
+          <li class="feature">
             <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="12.5" width="25" height="14" rx="2"/><path d="M11 29.5h10M11.5 7.2a6.4 6.4 0 0 1 9 0M14 9.8a2.8 2.8 0 0 1 4 0"/></svg>
             <h3>Apple TV pairing</h3>
             <p>Pair an Apple TV over the network, natively, without Apple Configurator. iPhone and iPad connect over USB or Wi-Fi.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="4.5" width="25" height="23" rx="2.5"/><path d="M3.5 9.5h25M22 7h2.5"/><rect x="14.5" y="13" width="10" height="10.5" rx="1.6"/><path d="M17.5 16.5h4M17.5 20h4"/></svg>
+            <h3>Everything in the menu bar</h3>
+            <p>Click the swan to see waiting updates, running jobs and the next renewals. Without an open window, Preen leaves the Dock.</p>
           </li>
           <li class="feature">
             <svg class="feature-icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3.5" y="5.5" width="25" height="21" rx="2.5"/><path d="M3.5 10.5h25M8 15h9M8 18.5h13M8 22h6"/></svg>
@@ -418,6 +441,10 @@
           <details>
             <summary>I opened my emulator with JIT, but it is slow again. Why?</summary>
             <div class="answer"><p>JIT lasts for one launch. An app you open from the Home Screen starts without it, so open it from Preen with <strong>Open with JIT</strong> each time. On devices with an A15, M2 or later chip and iOS 26 or later, the app itself also has to support JIT.</p></div>
+          </details>
+          <details>
+            <summary>Can I add tweaks to an app without a jailbreak?</summary>
+            <div class="answer"><p>Yes. Preen puts the tweak into the app before signing it. Add a Cydia or Sileo repository and choose <strong>Add to App…</strong>, or use your own <code>.deb</code> or <code>.dylib</code> file. Only tweaks that change the app itself can work this way, not those that change the system or the Home Screen. Paid packages and IPAs that still have the App Store’s encryption are not supported.</p></div>
           </details>
           <details>
             <summary>macOS will not open Preen. What do I do?</summary>

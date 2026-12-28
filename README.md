@@ -99,6 +99,18 @@
 - A desktop **widget** shows the next refreshes and available updates.
 - Jobs run one after another in a queue you can stop at any time.
 
+**On the iPhone, without the Mac**
+- Preen can install a small **Preen for iPhone** from the device's page. It shows how long each
+  app still opens, renews apps over Wi-Fi and reminds you before one stops.
+- Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
+  of them when a source has a new version.
+- It signs with a free or paid Apple ID or your own certificate. On the same network, both
+  apps keep each other up to date; you can also send your certificates from the Mac.
+- A **Shortcuts** action renews every app.
+- Renewing and installing need Wi-Fi and do not work over mobile data. With a free account,
+  Preen for iPhone takes one of the three app places and has to be renewed every 7 days too.
+  Requires iOS 17.4 or later.
+
 **A real Mac app**
 - Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,
   in English, Turkish, German, Spanish and French.
@@ -157,6 +169,9 @@ certificate with Xcode or the developer portal.
   **Settings → General**.
 - **Certificates** you import are stored in Preen's Application Support folder; their
   passwords live in the Keychain.
+- **Preen for iPhone** gets your Apple ID session, its signing certificate, the pairing record
+  and the list of installs from the Mac, never the password. Your own certificates are sent only
+  when you choose it, together with their private keys and passwords.
 - Preen has no analytics, no telemetry and no accounts of its own.
 
 ## Troubleshooting
@@ -206,8 +221,9 @@ Preen/
   Models/      Plain data types
   Resources/   App icon (Icon Composer), localizations, Info.plist
   Vendor/      zsign (code signing), ElleKit (tweaks) and preen-idevice (Rust: devices, Apple ID)
+PreenMobile/   Preen for iPhone; shares models and device code with the Mac app
 docs/          Design notes, development and release guides, screenshots
-scripts/       Disk image script
+scripts/       Disk image, iPhone app and check scripts
 ```
 
 ## Contributing

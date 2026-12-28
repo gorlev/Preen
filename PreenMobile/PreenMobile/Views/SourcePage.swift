@@ -40,7 +40,7 @@ struct SourcePage: View {
                     .accessibilityHidden(true)
             }
             HStack(spacing: 16) {
-                AppIcon(name: source.name, picture: .remote(source.iconURL), size: 76)
+                AppIcon(name: source.name, picture: .remote(source.artworkURL), size: 76)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: source.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     if let subtitle = source.subtitle {

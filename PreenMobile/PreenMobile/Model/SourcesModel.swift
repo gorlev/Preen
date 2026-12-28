@@ -208,11 +208,11 @@ final class SourcesModel {
 
     // MARK: Updates
 
-    /// Compares the installed apps with the sources. Only apps this phone can
-    /// sign are looked at, and not Preen, which the Mac installs.
+    /// Compares the installed apps with the sources, also those that only the
+    /// Mac can sign, but not Preen, which the Mac installs.
     func findUpdates(for apps: [ManagedApp], origins: [AppOrigin], systemVersion: String) {
         var found: [ManagedApp.ID: Update] = [:]
-        for app in apps where app.isSignedHere && !app.isPreen {
+        for app in apps where !app.isPreen {
             let origin = origins.first { $0.installedBundleIdentifier == app.record.bundleIdentifier }
             found[app.id] = update(for: app, origin: origin, systemVersion: systemVersion)
         }

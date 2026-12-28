@@ -182,6 +182,10 @@ enum SampleData {
         if withUpdate, let installed = model.apps.first(where: { $0.name == "Not Defteri" }),
            let notes = sources[0].apps.first(where: { $0.name == installed.name }), let version = notes.latest {
             updates[installed.id] = .init(app: notes, version: version, source: sources[0])
+            // Another one, for the button that updates all.
+            if let podcast = model.apps.first(where: { $0.name == "Podcast Kutusu" }) {
+                updates[podcast.id] = .init(app: notes, version: version, source: sources[0])
+            }
         }
         model.sources.show(sources: sources, updates: updates)
     }

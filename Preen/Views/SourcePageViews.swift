@@ -246,7 +246,7 @@ private struct SourceHeader: View {
                 }
             }
             HStack(alignment: .center, spacing: 12) {
-                RemoteIcon(url: source.iconURL, symbol: source.iconSymbol,
+                RemoteIcon(url: source.artworkURL, symbol: source.iconSymbol,
                            tintHex: source.tintHex, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(source.name)

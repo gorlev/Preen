@@ -246,7 +246,7 @@ struct SidebarView: View {
                     Label {
                         Text(source.name).lineLimit(1)
                     } icon: {
-                        RemoteIcon(url: source.iconURL, symbol: source.iconSymbol,
+                        RemoteIcon(url: source.artworkURL, symbol: source.iconSymbol,
                                    tintHex: source.tintHex, size: 18)
                     }
                     .badge(source.apps.count)

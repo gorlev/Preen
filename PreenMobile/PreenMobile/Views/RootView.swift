@@ -144,7 +144,10 @@ struct RootView: View {
         guard let route, model.phase == .ready else { return }
         model.route = nil
         (local, tab) = (nil, .apps)
-        if case .update(let id) = route { model.offerUpdate(for: id) }
+        guard case .update(let id) = route else { return }
+        model.offerUpdate(for: id)
+        // One that is signed on the Mac.
+        if model.incoming == nil { local = .app(id) }
     }
 
     private func activate() async {

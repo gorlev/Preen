@@ -111,6 +111,8 @@ enum PhoneClient {
         var sources: String?
         /// The phone app this Mac had then.
         var phoneApp: PhoneAppRelease?
+        /// The certificates that went with it.
+        var certificateRequest: UUID?
 
         init(records: [InstallRecord], on udid: String, account: PhoneTransfer.Account?, isSignedIn: Bool,
              origins: [AppOrigin] = [], sources: [URL] = [], phoneApp: PhoneAppRelease? = nil, date: Date = Date()) {
@@ -167,6 +169,22 @@ enum PhoneClient {
         }
     }
 
+    /// Certificates the user wants on a phone. They go with every transfer
+    /// until the phone says it has them: a later transfer replaces one that
+    /// Preen on the phone was not opened for.
+    struct CertificateRequest: Codable, Equatable, Sendable {
+        var id = UUID()
+        var certificates: [SigningCertificate.ID]
+    }
+
+    /// Whether Preen on this phone could sign with a certificate and its
+    /// profile. The phone checks again, with the same rules.
+    static func canUse(_ profile: ProvisionInfo, on udid: String, at date: Date = Date()) -> Bool {
+        guard profile.applicationIdentifier != nil, let expiry = profile.expirationDate, expiry > date,
+              profile.platforms.isEmpty || profile.platforms.contains(where: { $0.lowercased() == "ios" }) else { return false }
+        return profile.provisionsAllDevices || profile.lists(device: udid)
+    }
+
     /// What the device page shows about one phone.
     struct SyncStatus: Equatable, Sendable {
         var mark: SyncMark?
@@ -176,12 +194,27 @@ enum PhoneClient {
         var problem: String?
         /// When the phone was last asked.
         var checkedAt: Date?
+        /// Not on the phone yet.
+        var certificates: CertificateRequest?
+        /// What the phone took over last.
+        var sentCertificates: [SigningCertificate.ID] = []
+
+        var hasUnsentCertificates: Bool { certificates != nil && mark?.certificateRequest != certificates?.id }
+
+        /// Whether `state` says that the certificates have arrived.
+        mutating func confirmCertificates(_ state: PhoneState) -> Bool {
+            guard let request = certificates, state.certificateRequest == request.id else { return false }
+            (certificates, sentCertificates) = (nil, request.certificates)
+            return true
+        }
     }
 
     /// The part of `SyncStatus` that is kept between launches.
     private struct Stored: Codable {
         var mark: SyncMark?
         var hasAnswered: Bool
+        var certificates: CertificateRequest?
+        var sentCertificates: [SigningCertificate.ID]?
     }
 
     private static let storageKey = "preen.phoneSync"
@@ -198,11 +231,17 @@ enum PhoneClient {
     static func loadStatus() -> [String: SyncStatus] {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let stored = try? JSONDecoder().decode([String: Stored].self, from: data) else { return [:] }
-        return stored.mapValues { SyncStatus(mark: $0.mark, hasAnswered: $0.hasAnswered) }
+        return stored.mapValues {
+            SyncStatus(mark: $0.mark, hasAnswered: $0.hasAnswered, certificates: $0.certificates,
+                       sentCertificates: $0.sentCertificates ?? [])
+        }
     }
 
     static func saveStatus(_ status: [String: SyncStatus]) {
-        let stored = status.mapValues { Stored(mark: $0.mark, hasAnswered: $0.hasAnswered) }
+        let stored = status.mapValues {
+            Stored(mark: $0.mark, hasAnswered: $0.hasAnswered, certificates: $0.certificates,
+                   sentCertificates: $0.sentCertificates)
+        }
         guard let data = try? JSONEncoder().encode(stored) else { return }
         UserDefaults.standard.set(data, forKey: storageKey)
     }

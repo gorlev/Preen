@@ -134,6 +134,7 @@ struct HomeView: View {
                 Text("Dosyalar'dan, bir bağlantıdan ya da kaynaklardan uygulama kurabilirsiniz.")
                     .foregroundStyle(Color.muted)
             } else {
+                UpdateRow()
                 AppListView(plan: plan) { app in show(app) }
             }
             ReminderOffer()
@@ -143,7 +144,7 @@ struct HomeView: View {
 
     /// An app with a new version opens on it; everything else is there too.
     private func show(_ app: ManagedApp) {
-        if model.sources.updates[app.id] != nil, !model.isBusy {
+        if !model.isBusy {
             model.offerUpdate(for: app.id)
             if model.incoming != nil { return }
         }
@@ -197,6 +198,33 @@ private struct AddButton: View {
 }
 
 /// "Tümünü Yenile", or "Durdur" while something runs.
+/// Above the apps while some have new versions to install here.
+private struct UpdateRow: View {
+    @Environment(PhoneModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let apps = model.updatableApps
+        if let first = apps.first, model.installation == nil {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                Text("\(apps.count) uygulama için güncelleme var")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if apps.count == 1 {
+                        Button("Güncelle") { model.offerUpdate(for: first.id) }
+                    } else {
+                        Button("Tümünü Güncelle") { Task { await model.updateAll() } }
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
+                .disabled(model.isBusy)
+            }
+        }
+    }
+}
+
 private struct MainAction: View {
     let plan: HomePlan
     let browse: () -> Void
@@ -210,6 +238,7 @@ private struct MainAction: View {
         } else if model.installation != nil {
             Button("Durdur") { model.stopInstalling() }
                 .buttonStyle(MainButtonStyle(isQuiet: true))
+                .disabled(model.isStopping)
         } else if !model.renewableApps.isEmpty {
             Button("Tümünü Yenile") { Task { await model.renew() } }
                 .buttonStyle(MainButtonStyle(isQuiet: !plan.isUrgent))

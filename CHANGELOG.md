@@ -13,10 +13,14 @@ version is 0, minor versions may include breaking changes.
   apps there over Wi-Fi, without the Mac. It shows how long each app still opens, reminds you
   before one stops, and installs apps from sources, files and links. An .ipa in the Files app
   has a button that opens it in Preen.
+- It looks for new versions in your sources, also in the background when iOS allows it, tells
+  you about them and updates one app or all of them. A Shortcuts action renews every app.
 - It signs with a free or paid Apple ID or with your own certificate, and can also be set up
   without Preen on a Mac, from a pairing file made on any computer.
 - When both are on the same network, the Mac sends the phone what it needs and takes over what
   the phone renewed or installed. The Apple ID password never leaves the Mac.
+- If you choose to, the Mac also sends your own certificates with their keys and passwords to
+  the phone, so that you need not add them there again.
 - The Mac shows when Preen on an iPhone can be updated: in the sidebar, on the device, in the
   menu bar panel and with a notification.
 

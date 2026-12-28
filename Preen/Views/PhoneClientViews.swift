@@ -8,6 +8,8 @@ struct PhoneClientSection: View {
     @Environment(AppRouter.self) private var router
     let device: Device
     @State private var offer: PhoneClient.Offer?
+    @State private var certificates: [SigningCertificate] = []
+    @State private var confirmsCertificates = false
 
     private var status: PhoneClient.SyncStatus { model.phoneSync[device.udid] ?? .init() }
 
@@ -61,6 +63,13 @@ struct PhoneClientSection: View {
             guard activeJob == nil, let record = model.phoneClient(on: device) else { return }
             offer = SnapshotMode.isActive ? .update : await model.phoneClientOffer(for: record)
         }
+        .task(id: model.certificates) { certificates = model.phoneCertificates(for: device) }
+        .confirmationDialog("Sertifikalarınız iPhone'a gönderilsin mi?", isPresented: $confirmsCertificates) {
+            Button("Gönder") { Task { await model.sendCertificates(certificates, to: device) } }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            CertificateWarning(certificates: certificates)
+        }
     }
 
     @ViewBuilder private func installed(_ record: InstallRecord) -> some View {
@@ -88,12 +97,35 @@ struct PhoneClientSection: View {
                     .help("Hesabı ve kurulum kayıtlarını iPhone'a yeniden aktar")
             }
         }
+        // An older Preen there would not understand them; its update offers it.
+        if !certificates.isEmpty, offer == .reinstall || SnapshotMode.isActive {
+            LabeledContent("Sertifikalarınız") {
+                HStack {
+                    if status.certificates != nil {
+                        Text("iPhone'da Preen açılınca eklenecek")
+                    } else if Set(certificates.map(\.id)).isSubset(of: status.sentCertificates) {
+                        Text("Gönderildi")
+                    }
+                    Button("Gönder…") { confirmsCertificates = true }
+                        .disabled(status.isRunning || model.activeJobCount > 0)
+                }
+            }
+        }
     }
 
     private func statusText(_ record: InstallRecord) -> String {
         guard let expiry = record.expiresAt else { return String(localized: "Kurulu") }
         return record.isExpired ? String(localized: "Süresi doldu")
             : String(localized: "Süresi \(expiry.formatted(.relative(presentation: .named))) doluyor")
+    }
+}
+
+/// What sending certificates means.
+private struct CertificateWarning: View {
+    let certificates: [SigningCertificate]
+
+    var body: some View {
+        Text("Özel anahtarlar ve parolalar da kopyalanır: \(certificates.map(\.name).formatted(.list(type: .and))). Yalnızca kendi iPhone'unuza gönderin.")
     }
 }
 
@@ -106,6 +138,8 @@ struct PhoneClientSheet: View {
     @State private var isPreparing = false
     @State private var problem: String?
     @State private var showsAppleSignIn = false
+    @State private var certificates: [SigningCertificate] = []
+    @State private var sendsCertificates = false
     @State private var offer: PhoneClient.Offer?
 
     private var installed: InstallRecord? { model.phoneClient(on: device) }
@@ -128,6 +162,19 @@ struct PhoneClientSheet: View {
                     }
                 } else {
                     introduction
+                }
+
+                if !certificates.isEmpty {
+                    Section {
+                        Toggle(isOn: $sendsCertificates) {
+                            Text("Sertifikalarımı da gönder")
+                            if sendsCertificates {
+                                CertificateWarning(certificates: certificates)
+                            } else {
+                                Text("iPhone'da yeniden eklemeniz gerekmez.")
+                            }
+                        }
+                    }
                 }
 
                 if !model.isSignedInWithAppleID {
@@ -172,6 +219,7 @@ struct PhoneClientSheet: View {
         .frame(width: 520)
         .noInitialFocus()
         .task {
+            certificates = model.phoneCertificates(for: device)
             guard let installed else { return }
             offer = SnapshotMode.isActive ? .update : await model.phoneClientOffer(for: installed)
         }
@@ -211,7 +259,7 @@ struct PhoneClientSheet: View {
         Task {
             defer { isPreparing = false }
             do {
-                try await model.installPhoneClient(on: device)
+                try await model.installPhoneClient(on: device, sending: sendsCertificates ? certificates : [])
                 dismiss()
             } catch {
                 problem = describe(error)

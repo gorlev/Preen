@@ -56,9 +56,9 @@ struct UpdateTests {
         #expect(find([app], [origin], in: sources).isEmpty)
     }
 
-    @Test func leavesOutPreenAndAppsOfTheMac() throws {
+    @Test func leavesOutPreenButNotAppsOfTheMac() throws {
         let apps = [Sample.app(Sample.ownID, days: 3), Sample.app("com.a", days: 3, mode: .certificate)]
-        #expect(find(apps, in: [try source("one", [("P", Sample.ownID, "9"), ("A", "com.a", "9")])]).isEmpty)
+        #expect(find(apps, in: [try source("one", [("P", Sample.ownID, "9"), ("A", "com.a", "9")])]).keys.elementsEqual([apps[1].id]))
     }
 
     @Test func comparesWithTheRightVersion() {

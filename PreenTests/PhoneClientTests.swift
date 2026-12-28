@@ -21,6 +21,47 @@ struct PhoneClientTests {
                            expiresAt: record.expiresAt!.addingTimeInterval(days * 86_400))
     }
 
+    // MARK: Certificates
+
+    @Test("Certificates go along until the phone confirms this request")
+    func certificateRequests() throws {
+        var status = PhoneClient.SyncStatus()
+        let wanted = UUID()
+        status.certificates = .init(certificates: [wanted])
+        #expect(status.hasUnsentCertificates)
+        status.mark = PhoneClient.SyncMark(records: [], on: Fixtures.udid, account: nil, isSignedIn: false)
+        status.mark?.certificateRequest = status.certificates?.id
+        #expect(!status.hasUnsentCertificates && status.certificates != nil)
+
+        let id = status.certificates?.id
+        let answers = [nil, UUID(), id].map { status.confirmCertificates(PhoneState(renewals: [], certificateRequest: $0)) }
+        #expect(answers == [false, false, true])
+        #expect(status.certificates == nil && status.sentCertificates == [wanted] && !status.hasUnsentCertificates)
+    }
+
+    @Test("Only certificates whose profile works on that phone are offered")
+    func usableCertificates() {
+        func profile(_ devices: [String], platform: String = "iOS", days: Double = 30, id: String = "TEAM.*") -> ProvisionInfo {
+            ProvisionInfo(plist: ["Entitlements": ["application-identifier": id], "Platform": [platform],
+                                  "ProvisionedDevices": devices, "ExpirationDate": Date().addingTimeInterval(days * 86_400)])
+        }
+        #expect(PhoneClient.canUse(profile([Fixtures.udid]), on: Fixtures.udid))
+        #expect(!PhoneClient.canUse(profile(["OTHER"]), on: Fixtures.udid))
+        #expect(!PhoneClient.canUse(profile([Fixtures.udid], platform: "tvOS"), on: Fixtures.udid))
+        #expect(!PhoneClient.canUse(profile([Fixtures.udid], days: -1), on: Fixtures.udid))
+    }
+
+    @Test("A source without an icon shows that of its first app")
+    func sourceArtwork() {
+        let icon = URL(string: "https://example.com/icon.png")!
+        var source = Fixtures.source("Example", apps: [Fixtures.storeApp("Alpha", bundleID: "com.example.alpha")])
+        #expect(source.artworkURL == nil)
+        source.apps[0].iconURL = icon
+        #expect(source.artworkURL == icon)
+        source.iconURL = URL(string: "https://example.com/own.png")
+        #expect(source.artworkURL == source.iconURL)
+    }
+
     // MARK: Which phones
 
     @Test("Only iPhones with iOS 17.4 or later")

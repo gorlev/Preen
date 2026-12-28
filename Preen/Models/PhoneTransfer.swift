@@ -55,6 +55,22 @@ struct PhoneTransfer: Codable, Sendable {
     /// The phone app in this Mac's Preen, so the phone can say when it is
     /// newer than itself.
     var phoneApp: PhoneAppRelease?
+    /// The user's own certificates, only when the user chose to send them.
+    var certificates: Certificates?
+
+    /// Private keys and their passwords. They travel in `transfer.json`, which
+    /// the phone deletes once it has taken them over.
+    struct Certificates: Codable, Sendable {
+        struct Item: Codable, Sendable {
+            var p12: Data
+            var password: String
+            var profile: Data
+        }
+
+        /// The phone repeats this in `PhoneState` once it has them.
+        var request: UUID
+        var items: [Item]
+    }
 }
 
 /// A build of the phone app.
@@ -106,6 +122,8 @@ struct PhoneState: Codable, Sendable {
     var installs: [InstallRecord]?
     /// Bundle ids of apps removed on the phone since then.
     var removed: [String]?
+    /// The last `PhoneTransfer.Certificates` this phone took over.
+    var certificateRequest: UUID?
 }
 
 extension InstallRecord {

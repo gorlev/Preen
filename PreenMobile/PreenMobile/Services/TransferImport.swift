@@ -11,6 +11,9 @@ extension PhoneStore {
     ///
     /// The folder goes last: an import that was interrupted runs again and
     /// finds the files it already moved in their places.
+    ///
+    /// The certificates in it are taken before, see `waitingTransfer`. The Mac
+    /// is told so even when one was refused: sending it again would not help.
     func importTransfer() throws -> LocalState? {
         guard hasTransfer else { return nil }
         try prepare()
@@ -39,11 +42,17 @@ extension PhoneStore {
 
         let changes = loadPhoneState()
         let state = TransferMerge.state(from: incoming, known: known, changes: changes)
-        try updatePhoneState { $0 = TransferMerge.changes($0, after: incoming, in: state) }
+        try updatePhoneState {
+            $0 = TransferMerge.changes($0, after: incoming, in: state)
+            if let request = incoming.certificates?.request { $0.certificateRequest = request }
+        }
         try save(state)
         try remove(transfer)
         return state
     }
+
+    /// What the Mac left, still in its place.
+    var waitingTransfer: PhoneTransfer? { hasTransfer ? try? readTransfer() : nil }
 
     /// Copies the certificate keys this phone made into the folder from the
     /// Mac: apps signed with them are renewed only while they are here.

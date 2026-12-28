@@ -942,3 +942,12 @@
 "Preen güncellenebilir" = "Preen-Update verfügbar";
 "iPhone'daki Preen güncellenebilir" = "Preen auf dem iPhone kann aktualisiert werden";
 "“%@” cihazındaki Preen eski. Güncellemek için tıklayın." = "Preen auf „%@“ ist veraltet. Zum Aktualisieren klicken.";
+"Sertifikalarınız" = "Ihre Zertifikate";
+"Gönder…" = "Senden …";
+"Sertifikalarınız iPhone'a gönderilsin mi?" = "Zertifikate an das iPhone senden?";
+"iPhone'da Preen açılınca eklenecek" = "Werden hinzugefügt, sobald Sie Preen auf dem iPhone öffnen";
+"Gönderildi" = "Gesendet";
+"Özel anahtarlar ve parolalar da kopyalanır: %@. Yalnızca kendi iPhone'unuza gönderin." = "Private Schlüssel und Passwörter werden mitkopiert: %@. Senden Sie sie nur an Ihr eigenes iPhone.";
+"Sertifikalarımı da gönder" = "Auch meine Zertifikate senden";
+"iPhone'da yeniden eklemeniz gerekmez." = "Sie müssen sie auf dem iPhone nicht erneut hinzufügen.";
+"Sertifikalar bu Mac'ten okunamadığı için iPhone'a gönderilmedi." = "Die Zertifikate wurden nicht an das iPhone gesendet, weil sie auf diesem Mac nicht gelesen werden konnten.";

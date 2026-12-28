@@ -172,13 +172,21 @@ The phone app also works without a Mac that has Preen. In `PreenMobile/PreenMobi
 - `Model/PhoneModel+SignIn.swift`: signing in for the first time, and creating a certificate
   for the account after the user agreed. Nothing is ever revoked.
 
-Certificates and keys of the user's own never travel between the devices. The Mac recognizes
+The user's own certificates travel only from the Mac to the phone, and only when the user asks
+for it (`AppModel.sendCertificates`, or the switch in the install sheet). They go inside
+`transfer.json` with every transfer until the phone names the request in `phone-state.json`,
+because each transfer replaces the one before. The phone checks them like any other, takes them
+over and deletes the file; it keeps what it has unless the new profile lasts longer. Never log
+or hash them. The Mac recognizes
 an app the phone signed by the certificate's serial, and renews it only with the same one.
 
 Every build of the phone app has its own build number. The transfer names the version and
 build in the Mac app, so the phone can say that a newer one is ready there; it also looks for
 new releases in the appcast. Only the Mac installs them. `PhoneSync.findPhoneUpdates` finds
 the phones with an older Preen for the badge, the menu bar panel and one notification each.
+
+Apps signed with a certificate the phone does not have show their new versions too, but are
+updated on the Mac. `PhoneModel.updateAll` installs the others one after the other.
 
 A source may list several builds of an app under one bundle id. They are told apart by name,
 in lists, updates (`UpdateRules.candidates`) and downloads.

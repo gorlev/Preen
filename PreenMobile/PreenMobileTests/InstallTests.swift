@@ -97,6 +97,41 @@ struct InstallTests {
         #expect(try leftovers().isEmpty)
     }
 
+    /// Two apps with a new version.
+    private func modelWithUpdates(tools: InstallTools? = nil) async throws -> PhoneModel {
+        let model = try await makeModel(tools: tools, others: ["com.example.other.TEAM"])
+        let source = try SourceLoader.parse(Data("""
+        {"name": "S", "apps": [
+          {"name": "A", "bundleIdentifier": "com.example.app", "versions": [{"version": "2", "downloadURL": "\(link)"}]},
+          {"name": "B", "bundleIdentifier": "com.example.other", "versions": [{"version": "2", "downloadURL": "\(link)"}]}]}
+        """.utf8), sourceURL: link)
+        var updates: [ManagedApp.ID: SourcesModel.Update] = [:]
+        for (app, entry) in zip(model.apps.filter { !$0.isPreen }.sorted { $0.record.bundleIdentifier < $1.record.bundleIdentifier }, source.apps) {
+            updates[app.id] = .init(app: entry, version: try #require(entry.latest), source: source)
+        }
+        model.sources.show(sources: [source], updates: updates)
+        return model
+    }
+
+    @Test func updatesAllAndShowsTheOneThatFailed() async throws {
+        // Both links lead to the first app.
+        let model = try await modelWithUpdates()
+        #expect(model.updatableApps.count == 2)
+        await model.updateAll()
+        #expect(backend.provisionRequests.map(\.bundleIdentifier) == ["com.example.app.TEAM"])
+        #expect(model.incoming?.bundleIdentifier == "com.example.other" && model.installProblem?.kind == .otherFile)
+        #expect(!model.isBusy && !model.isUpdatingMore && model.installation == nil)
+    }
+
+    @Test func stoppingEndsAllUpdates() async throws {
+        let model = try await modelWithUpdates(tools: Self.tools(download: { _, _ in try await Task.sleep(for: .seconds(60)) }))
+        let work = Task { await model.updateAll() }
+        while model.download == nil { await Task.yield() }
+        model.stopInstalling()
+        await work.value
+        #expect(model.incoming == nil && model.installProblem == nil && !model.isBusy && backend.provisionRequests.isEmpty)
+    }
+
     @Test func installsANewAppFromALink() async throws {
         let model = try await makeModel(tools: Self.tools(download: { _, to in
             try FileManager.default.copyItem(at: SampleArchive.ipa("com.new"), to: to)

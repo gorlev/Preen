@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+"${applicationName} ile uygulamaları yenile" = "Renovar apps con ${applicationName}";
+"${applicationName} uygulamalarını yenile" = "Renovar mis apps de ${applicationName}";

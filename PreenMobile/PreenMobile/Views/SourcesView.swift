@@ -89,7 +89,7 @@ struct SourcesView: View {
                     ForEach(sources.sources) { source in
                         NavigationLink(value: StorePlace.source(source.sourceURL)) {
                             tile(Text(verbatim: source.name)) {
-                                AppIcon(name: source.name, picture: .remote(source.iconURL), size: 68)
+                                AppIcon(name: source.name, picture: .remote(source.artworkURL), size: 68)
                             }
                         }
                     }

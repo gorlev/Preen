@@ -59,6 +59,12 @@ struct AppSheet: View {
             }
         } else if app.isPreen {
             Text("Süresi dolarsa Preen açılmaz ve yalnızca Mac'ten kurtarılabilir. Bu yüzden hep önce yenilenir.")
+        } else if !app.isSignedHere, let update = model.sources.updates[app.id] {
+            if app.renewal == .needsCertificate {
+                Text("\(update.version.version) sürümü çıktı. Güncellemek için imzalandığı sertifikayı Ayarlar'da yeniden ekleyin.")
+            } else {
+                Text("\(update.version.version) sürümü çıktı. Mac'ten güncelleyin ya da burada güncellemek için Mac'teki Preen'de bu iPhone'un sayfasından sertifikanızı gönderin.")
+            }
         } else {
             switch app.renewal {
             case .here: nil

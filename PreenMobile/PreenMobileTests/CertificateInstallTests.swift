@@ -123,6 +123,55 @@ struct CertificateInstallTests {
         #expect(model.phase == .ready && model.incoming?.signer == .certificate(certificate.id))
     }
 
+    /// Leaves what the Mac sends.
+    private func leave(_ items: [PhoneTransfer.Certificates.Item], request: UUID) throws {
+        let transfer = PhoneTransfer(createdAt: Sample.now, deviceUDID: "PHONE", deviceName: "iPhone", account: nil,
+                                     records: [Sample.record(Sample.ownID, days: 5)],
+                                     certificates: .init(request: request, items: items))
+        try FileManager.default.createDirectory(at: store.transfer, withIntermediateDirectories: true)
+        try PhoneTransferCoding.encode(transfer).write(to: store.transfer.appending(path: PhoneTransfer.fileName))
+    }
+
+    private func item(days: Double = 200, password: String = CertificateSample.password) -> PhoneTransfer.Certificates.Item {
+        .init(p12: CertificateSample.p12, password: password, profile: CertificateSample.profile(days: days))
+    }
+
+    @Test func takesCertificatesFromTheMac() async throws {
+        let model = try await makeModel()
+        let first = UUID()
+        try leave([item(days: 100)], request: first)
+        await model.activate()
+        let old = try #require(model.certificates.first)
+        #expect(store.loadPhoneState().certificateRequest == first && !store.exists(store.transfer))
+        #expect(passwords.password(for: old.id) == CertificateSample.password)
+        #expect(try mode(of: model.certificateStore.p12(of: old.id)) == 0o600)
+
+        // A later profile replaces it, and stays the one chosen last.
+        await model.open(file: try SampleArchive.ipa("com.new"))
+        model.choose(.certificate(old.id))
+        try leave([item(days: 200)], request: UUID())
+        await model.activate()
+        let new = try #require(model.certificates.first)
+        #expect(model.certificates.count == 1 && new.id != old.id && store.load()?.lastSigner == .certificate(new.id))
+        #expect(passwords.password(for: old.id) == nil)
+
+        // An earlier one changes nothing, and other transfers keep them.
+        try leave([item(days: 100)], request: UUID())
+        await model.activate()
+        #expect(model.certificates.map(\.id) == [new.id])
+    }
+
+    @Test func aCertificateThatCannotBeTakenIsShownOnce() async throws {
+        let model = try await makeModel()
+        let request = UUID()
+        try leave([item(password: "wrong")], request: request)
+        await model.activate()
+        #expect(model.certificates.isEmpty && model.problem != nil && model.phase == .ready)
+        #expect(store.loadPhoneState().certificateRequest == request && !store.exists(store.transfer))
+        await model.activate()
+        #expect(model.problem == nil)
+    }
+
     /// Has no limit of three apps.
     private let paid = PhoneTransfer.Account(email: "ad@ornek.com", teamID: "TEAM",
                                              teams: [AppleTeam(id: "TEAM", name: "Ad", isFree: false)], hasSession: true)

@@ -36,15 +36,68 @@ extension AppModel {
     }
 
     /// Installs the bundled phone app like any other app, so its record and
-    /// its renewals work the same. The transfer follows once the job is done.
-    func installPhoneClient(on device: Device) async throws {
+    /// its renewals work the same. The transfer follows once the job is done,
+    /// with these certificates.
+    func installPhoneClient(on device: Device, sending certificates: [SigningCertificate] = []) async throws {
         guard let ipa = PhoneClientService.bundledIPA else { throw PhoneClientError.notBundled }
         // A new install knows nothing of what an earlier one was sent.
         if phoneClient(on: device) == nil { phoneSync[device.udid] = nil }
         let app: LibraryApp
         if let known = await libraryCopy(of: ipa) { app = known } else { app = try await importIPA(from: ipa) }
+        requestCertificates(certificates, on: device)
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                        findsInstalledCopy: true))
+    }
+
+    // MARK: Certificates
+
+    /// The user's certificates that Preen on this phone could sign with.
+    func phoneCertificates(for device: Device) -> [SigningCertificate] {
+        certificates.filter { certificate in
+            if SnapshotMode.isActive { return certificate.platforms.contains("iOS") }
+            guard !certificate.isExpired, certificate.p12FileName != nil, let name = certificate.provisionFileName,
+                  let profile = CertificateImporter.parseProvisionFile(at: certStore.fileURL(name)) else { return false }
+            return PhoneClient.canUse(profile, on: device.udid)
+        }
+    }
+
+    /// Copies certificates with their keys to Preen on the phone.
+    func sendCertificates(_ certificates: [SigningCertificate], to device: Device) async {
+        requestCertificates(certificates, on: device)
+        await syncPhone(device, isManual: true)
+    }
+
+    /// Older versions did not note the serial, by which the phone knows what an
+    /// app was signed with.
+    private func fillCertificateSerials() {
+        var records = installRecords
+        for index in records.indices where records[index].mode == .certificate && records[index].certificateSerial == nil {
+            records[index].certificateSerial = certificates.first { $0.id == records[index].certificateID }.flatMap(serial(of:))
+        }
+        if records != installRecords { installRecords = records }
+    }
+
+    private func requestCertificates(_ certificates: [SigningCertificate], on device: Device) {
+        guard !certificates.isEmpty else { return }
+        phoneSync[device.udid, default: .init()].certificates = .init(certificates: certificates.map(\.id))
+        PhoneClient.saveStatus(phoneSync)
+    }
+
+    /// The files of the certificates a phone is still missing. Ones that were
+    /// removed from the Mac meanwhile are left out.
+    private func certificateFiles(for udid: String) async throws -> PhoneTransfer.Certificates? {
+        guard let request = phoneSync[udid]?.certificates else { return nil }
+        let wanted = certificates.filter { request.certificates.contains($0.id) }
+        let store = certStore
+        let items = try await Task.detached(priority: .userInitiated) {
+            try wanted.compactMap { certificate -> PhoneTransfer.Certificates.Item? in
+                guard let p12 = certificate.p12FileName, let profile = certificate.provisionFileName else { return nil }
+                guard let password = try Keychain.password(for: certificate.id) else { throw CocoaError(.fileReadNoPermission) }
+                return .init(p12: try Data(contentsOf: store.fileURL(p12)), password: password,
+                             profile: try Data(contentsOf: store.fileURL(profile)))
+            }
+        }.value
+        return items.isEmpty ? nil : .init(request: request.id, items: items)
     }
 
     /// The Library's entry when it holds this very file, which a job for
@@ -140,7 +193,8 @@ extension AppModel {
     }
 
     private func phoneIsCurrent(_ udid: String) -> Bool {
-        phoneSync[udid]?.mark?.isCurrent(records: installRecords, on: udid, account: phoneAccount,
+        if phoneSync[udid]?.hasUnsentCertificates == true { return false }
+        return phoneSync[udid]?.mark?.isCurrent(records: installRecords, on: udid, account: phoneAccount,
                                          isSignedIn: hasAppleSession, origins: phoneOrigins(on: udid),
                                          sources: phoneSources, phoneApp: bundledPhoneApp) ?? false
     }
@@ -180,7 +234,9 @@ extension AppModel {
         }
         do {
             try await readPhoneState(from: device)
+            fillCertificateSerials()
             var mustSend = isManual
+            var certificateProblem: String?
             // A second round covers a change made while the first one ran.
             for _ in 0..<2 where mustSend || !phoneIsCurrent(udid) {
                 guard activeJobCount == 0, let client = phoneClient(on: device) else { break }
@@ -189,19 +245,28 @@ extension AppModel {
                 if !mustSend, !hasAppleSession, let status = phoneSync[udid],
                    status.mark?.wasSignedIn == true, !status.hasAnswered { break }
                 mustSend = false
-                let transfer = PhoneClient.transfer(for: device, records: installRecords, account: phoneAccount,
+                var files: PhoneTransfer.Certificates?
+                do { files = try await certificateFiles(for: udid) } catch {
+                    Self.phoneLog.notice("Could not read the certificates for a phone")
+                    certificateProblem = String(localized: "Sertifikalar bu Mac'ten okunamadığı için iPhone'a gönderilmedi.")
+                }
+                // Nothing to wait for: they are unreadable or were removed.
+                if files == nil { phoneSync[udid]?.certificates = nil }
+                var transfer = PhoneClient.transfer(for: device, records: installRecords, account: phoneAccount,
                                                     origins: phoneOrigins(on: udid), sources: phoneSources,
                                                     macID: PhoneClient.macID(), phoneApp: bundledPhoneApp)
-                let mark = PhoneClient.SyncMark(records: transfer.records, on: udid, account: transfer.account,
+                transfer.certificates = files
+                var mark = PhoneClient.SyncMark(records: transfer.records, on: udid, account: transfer.account,
                                                 isSignedIn: hasAppleSession,
                                                 origins: transfer.origins ?? [], sources: transfer.sources ?? [],
                                                 phoneApp: transfer.phoneApp)
+                mark.certificateRequest = files?.request
                 let bundleID = client.bundleIdentifier
-                try await Task.detached(priority: .utility) {
+                try await Task.detached(priority: .utility) { [transfer] in
                     try PhoneClientService.push(transfer, to: bundleID)
                 }.value
                 phoneSync[udid]?.mark = mark
-                phoneSync[udid]?.problem = nil
+                phoneSync[udid]?.problem = certificateProblem
                 PhoneClient.saveStatus(phoneSync)
             }
         } catch {
@@ -223,6 +288,7 @@ extension AppModel {
             phoneSync[udid]?.hasAnswered = true
             PhoneClient.saveStatus(phoneSync)
         }
+        if phoneSync[udid]?.confirmCertificates(state) == true { PhoneClient.saveStatus(phoneSync) }
         adopt(state, from: udid)
     }
 

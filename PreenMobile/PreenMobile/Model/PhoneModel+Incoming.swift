@@ -55,12 +55,19 @@ extension PhoneModel {
         show(incoming(app, version, source))
     }
 
-    /// Shows the new version of an installed app.
+    /// Shows the new version of an installed app that can be signed here.
     func offerUpdate(for id: ManagedApp.ID) {
-        guard let update = sources.updates[id] else { return }
+        if let app = newVersion(of: id) { show(app) }
+    }
+
+    /// Installed apps with a new version that can be signed here.
+    var updatableApps: [ManagedApp] { apps.filter { $0.isSignedHere && sources.updates[$0.id] != nil } }
+
+    func newVersion(of id: ManagedApp.ID) -> IncomingApp? {
+        guard let update = sources.updates[id], apps.first(where: { $0.id == id })?.isSignedHere == true else { return nil }
         var app = incoming(update.app, update.version, update.source)
         app.requested = id
-        show(app)
+        return app
     }
 
     private func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {

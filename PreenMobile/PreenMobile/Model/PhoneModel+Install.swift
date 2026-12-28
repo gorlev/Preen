@@ -17,12 +17,7 @@ extension PhoneModel {
         activity = .installing
         isStopping = false
         installProblem = nil
-        let needsDownload = if case .download = app.origin { true } else { false }
-        installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
-        var problem: PhoneProblem?
-        do { try await install(app) } catch { problem = await explained(error) }
-
-        installation = nil
+        let problem = await run(app)
         activity = .idle
         isStopping = false
         // Stopping is what the user wanted, not a problem.
@@ -36,10 +31,43 @@ extension PhoneModel {
         }
     }
 
+    /// Installs every new version, one after the other. The first one that
+    /// fails is shown at the end, to try it again.
+    func updateAll() async {
+        guard !isBusy else { return }
+        activity = .installing
+        isStopping = false
+        installProblem = nil
+        let queue = updatableApps.map(\.id)
+        var failed: (app: IncomingApp, problem: PhoneProblem)?
+        for (index, id) in queue.enumerated() {
+            guard !isStopping, let new = newVersion(of: id) else { continue }
+            let app = completed(new)
+            isUpdatingMore = index < queue.count - 1
+            guard let problem = await run(app) else { continue }
+            if problem.kind == .cancelled { break }
+            if failed == nil { failed = (app, problem) }
+            if problem.endsRun { break }
+        }
+        (isUpdatingMore, isStopping) = (false, false)
+        activity = .idle
+        if let failed { (incoming, installProblem) = (failed.app, failed.problem) }
+    }
+
+    private func run(_ app: IncomingApp) async -> PhoneProblem? {
+        let needsDownload = if case .download = app.origin { true } else { false }
+        installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
+        var problem: PhoneProblem?
+        do { try await install(app) } catch { problem = await explained(error) }
+
+        installation = nil
+        return problem
+    }
+
     /// Stops a download at once, and signing before the app is installed. An
-    /// install that iOS has begun cannot be stopped.
+    /// install that iOS has begun cannot be stopped, only the ones after it.
     func stopInstalling() {
-        guard activity == .installing, installation?.stage != .installing else { return }
+        guard activity == .installing, isUpdatingMore || installation?.stage != .installing else { return }
         isStopping = true
         download?.cancel()
     }

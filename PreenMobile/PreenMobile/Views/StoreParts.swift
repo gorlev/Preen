@@ -52,7 +52,7 @@ struct StoreAction: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(listing.app.name), \(installation.stage.text)"))
         } else if let installed = model.installed(listing) {
-            if model.sources.updates[installed.id] != nil {
+            if installed.isSignedHere, model.sources.updates[installed.id] != nil {
                 button("Güncelle", label: Text("\(listing.app.name), güncelle")) { model.offerUpdate(for: installed.id) }
             } else {
                 Text("Kurulu").font(isWide ? .headline : .subheadline).foregroundStyle(Color.muted)

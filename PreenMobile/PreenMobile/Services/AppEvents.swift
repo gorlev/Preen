@@ -13,6 +13,9 @@ final class AppEvents: NSObject {
 
     private static var shared: AppEvents?
 
+    /// For shortcuts, which iOS runs outside the views.
+    static var model: PhoneModel? { shared?.model }
+
     private let model: PhoneModel
     /// The app of a tapped notification, until its update is known.
     private var tappedApp: String?

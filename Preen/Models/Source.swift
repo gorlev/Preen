@@ -158,6 +158,9 @@ struct AppVersion: Identifiable, Hashable {
 }
 
 extension Source {
+    /// The source's own icon. Many give none; their first app's stands for them.
+    var artworkURL: URL? { iconURL ?? apps.lazy.compactMap(\.iconURL).first }
+
     /// Returns this (freshly loaded) source carrying the ids of `old`: the
     /// source itself, apps matched by bundle id (and by name, where several
     /// share one) and versions by version/build.

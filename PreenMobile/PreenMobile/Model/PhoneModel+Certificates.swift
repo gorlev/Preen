@@ -26,6 +26,27 @@ extension PhoneModel {
         return new.id
     }
 
+    /// Stores the certificates that came from the Mac, checked like any other.
+    /// One this phone has stays unless the Mac's profile is later. Returns the
+    /// new ids of the ones that were replaced.
+    func takeCertificates(from transfer: PhoneTransfer) async -> [PhoneCertificate.ID: PhoneCertificate.ID] {
+        var replaced: [PhoneCertificate.ID: PhoneCertificate.ID] = [:]
+        for item in transfer.certificates?.items ?? [] {
+            do {
+                let new = try await checked(item.p12, item.password, item.profile, udid: transfer.deviceUDID)
+                let known = certificateStore.load()
+                let old = known.first { $0.isSame(as: new) }
+                if let old, old.profileExpiresAt >= new.profileExpiresAt { continue }
+                _ = try certificateStore.add(new, p12: item.p12, password: item.password, profile: item.profile,
+                                             replacing: old, in: known)
+                if let old { replaced[old.id] = new.id }
+            } catch {
+                certificateProblem = .from(error)
+            }
+        }
+        return replaced
+    }
+
     func removeCertificate(_ id: PhoneCertificate.ID) {
         guard !isBusy, let certificate = certificates.first(where: { $0.id == id }) else { return }
         do {
@@ -38,6 +59,10 @@ extension PhoneModel {
 
     private func checked(_ p12: Data, _ password: String, _ profile: Data) async throws -> PhoneCertificate {
         guard let udid = state?.deviceUDID else { throw PhoneProblem(.notSetUp) }
+        return try await checked(p12, password, profile, udid: udid)
+    }
+
+    private func checked(_ p12: Data, _ password: String, _ profile: Data, udid: String) async throws -> PhoneCertificate {
         let now = now()
         return try await Task.detached(priority: .userInitiated) {
             let identity = try SigningMaterial.checkedIdentity(in: p12, password: password)

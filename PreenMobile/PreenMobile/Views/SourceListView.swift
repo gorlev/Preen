@@ -78,7 +78,7 @@ struct SourceListView: View {
     private var items: [Item] {
         let sources = model.sources
         let loaded = sources.sources.map { source in
-            Item(id: source.sourceURL, name: source.name, icon: source.iconURL,
+            Item(id: source.sourceURL, name: source.name, icon: source.artworkURL,
                  note: sources.failures[source.sourceURL] ?? String(localized: "\(source.apps.count) uygulama"),
                  failed: sources.failures[source.sourceURL] != nil)
         }

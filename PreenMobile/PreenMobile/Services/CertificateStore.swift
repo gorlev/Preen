@@ -3,7 +3,8 @@ import Foundation
 import Security
 
 /// The user's certificates: a list, the .p12 and .mobileprovision files next
-/// to it, and the passwords in the Keychain. Nothing of it leaves this phone.
+/// to it, and the passwords in the Keychain. They are added here or sent by the
+/// Mac; nothing of it leaves this phone.
 struct CertificateStore: Sendable {
     let store: PhoneStore
     let passwords: PasswordStore

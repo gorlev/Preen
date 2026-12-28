@@ -29,6 +29,15 @@ extension PhoneModel {
         if ended?.kind == .localNetworkDenied { sheet = .localNetwork }
     }
 
+    /// For the shortcut, which may have just started Preen.
+    func renewWhenReady(within seconds: Int = 60) async throws {
+        for _ in 0..<(seconds * 5) where phase == .starting || isBusy { try await Task.sleep(for: .milliseconds(200)) }
+        guard phase == .ready else { throw PhoneProblem(.notSetUp) }
+        guard !isBusy else { throw PhoneProblem(.busy) }
+        await renew()
+        if let problem = summary?.problem { throw problem }
+    }
+
     /// Finishes the app in progress and leaves the others.
     func stopRenewing() { isStopping = true }
 
@@ -136,7 +145,7 @@ extension PhoneModel {
     }
 }
 
-private extension PhoneProblem {
+extension PhoneProblem {
     var endsRun: Bool {
         switch kind {
         case .cancelled, .noWiFi, .localNetworkDenied, .signInNeeded, .storage: true

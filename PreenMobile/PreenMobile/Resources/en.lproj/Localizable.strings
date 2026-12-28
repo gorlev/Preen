@@ -339,3 +339,8 @@
 "Yeni sürüm Mac'inizde hazır. Mac'teki Preen'de Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın. Ayarlarınız yerinde kalır." = "A new version is ready on your Mac. In Preen on the Mac, choose this iPhone under Devices and click “Update”. Your settings stay in place.";
 "Preen %@ çıktı. Önce Mac'teki Preen'i güncelleyin, sonra orada Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın." = "Preen %@ is out. Update Preen on your Mac first, then choose this iPhone under Devices there and click “Update”.";
 "Uygulamalarım" = "My Apps";
+"Uygulamaları Yenile" = "Renew Apps";
+"Preen'i açar ve bu iPhone'da yenilenebilen bütün uygulamaların süresini uzatır. Wi-Fi gerekir." = "Opens Preen and extends every app that can be renewed on this iPhone. Needs Wi-Fi.";
+"Tümünü Güncelle" = "Update All";
+"%@ sürümü çıktı. Güncellemek için imzalandığı sertifikayı Ayarlar'da yeniden ekleyin." = "Version %@ is out. To update, add the certificate it was signed with again in Settings.";
+"%@ sürümü çıktı. Mac'ten güncelleyin ya da burada güncellemek için Mac'teki Preen'de bu iPhone'un sayfasından sertifikanızı gönderin." = "Version %@ is out. Update it from the Mac, or send your certificate from this iPhone’s page in Preen on the Mac to update it here.";

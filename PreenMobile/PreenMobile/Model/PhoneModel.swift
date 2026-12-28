@@ -33,6 +33,8 @@ final class PhoneModel {
 
     // Seen by the views
     var phase = Phase.starting
+    /// Why a certificate from the Mac could not be taken.
+    var certificateProblem: PhoneProblem?
     var activity = Activity.idle
     var apps: [ManagedApp] = []
     var state: LocalState?
@@ -49,6 +51,8 @@ final class PhoneModel {
     var check: Result<ConnectionCheck, PhoneProblem>?
     var remindersAllowed = false
     var isStopping = false
+    /// More new versions follow the one being installed.
+    var isUpdatingMore = false
     /// The app the install sheet shows.
     var incoming: IncomingApp? {
         didSet { if incoming?.id != oldValue?.id { discardFile(of: oldValue) } }
@@ -126,6 +130,7 @@ final class PhoneModel {
         await updateWiFi()
         guard phase == .ready, !isBusy else { return }
         await refresh()
+        if let certificateProblem { problem = certificateProblem }
     }
 
     /// While the setup screen is open, looks for the Mac's files.
@@ -141,15 +146,22 @@ final class PhoneModel {
 
     private func importAndLoad() async {
         var imported: LocalState?
+        var replaced: [PhoneCertificate.ID: PhoneCertificate.ID] = [:]
         do {
+            certificateProblem = nil
+            if let sent = store.waitingTransfer { replaced = await takeCertificates(from: sent) }
             imported = try store.importTransfer()
             if imported != nil { (isConfigured, hasSession, problem) = (false, false, nil) }
         } catch {
             problem = .from(error)
         }
-        guard let state = imported ?? state ?? store.load(), store.exists(store.pairing) else {
+        guard var state = imported ?? state ?? store.load(), store.exists(store.pairing) else {
             phase = .notSetUp
             return
+        }
+        if case .certificate(let old) = state.lastSigner, let new = replaced[old] {
+            state.lastSigner = .certificate(new)
+            try? store.save(state)
         }
         self.state = state
         if imported != nil || apps.isEmpty {

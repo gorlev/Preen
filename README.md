@@ -68,13 +68,19 @@
 - Preen reads each app's platform (iOS or tvOS) from the IPA before downloading it and
   only offers matching devices and certificates.
 - Downloads are kept in the Library, so reinstalling never downloads the same file twice.
-- **Update notifications** when a source publishes a newer version of a Library app.
+- **Update notifications** when a source publishes a newer version of a Library app, with
+  **Update All**, and a way to skip a version or turn updates off for an app.
+- Preen checks which system version an app needs and picks the newest one your device runs.
+- Sort a source by name, last update or size, and filter it by category.
 
 **Devices**
 - iPhone and iPad over USB or Wi-Fi; Apple TV over the network with native pairing
   (no Apple Configurator needed).
 - See and remove the apps installed on a device, with Preen's installs marked and the
   free account's 3-app limit shown.
+- Install an app on several connected devices in one go.
+- **Back up and restore an app's data** (development-signed apps; Keychain items are not
+  included), also when an existing copy has to be removed first.
 - **Open with JIT** — start a development-signed app with just-in-time compilation
   allowed (emulators and similar apps need it). Requires iOS, iPadOS or tvOS 17.4 or later,
   Developer Mode and Xcode on the Mac, whose Developer Disk Image Preen mounts when
@@ -84,7 +90,8 @@
 
 **Staying signed**
 - **Automatic refresh** renews installs before their signature expires — fully automatic
-  with an Apple ID, and with a newer certificate or profile otherwise.
+  with an Apple ID, and with a newer certificate or profile otherwise. Your tweaks, icon and
+  other options are kept.
 - **Lives in the menu bar:** waiting updates, running jobs and upcoming refreshes are one click
   away, without a Dock icon while no window is open; it can open at login.
 - A desktop **widget** shows the next refreshes and available updates.

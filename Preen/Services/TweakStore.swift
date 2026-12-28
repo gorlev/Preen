@@ -17,14 +17,14 @@ enum TweakError: LocalizedError {
     }
 }
 
-/// Downloads tweak packages and keeps them: installs refer to these files when
-/// an app is signed again before its signature runs out.
+/// Downloads tweak packages into the cache. An install keeps its own copy of
+/// what it uses (`SigningFileStore`), so these may be deleted at any time.
 struct TweakStore: Sendable {
     var session: URLSession = .shared
     var directory: URL = Self.defaultDirectory
 
     private static var defaultDirectory: URL {
-        var base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         if TestEnvironment.isActive || SnapshotMode.isActive { base = FileManager.default.temporaryDirectory }
         return base.appendingPathComponent("Preen/Tweaks", isDirectory: true)
     }

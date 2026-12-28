@@ -6,6 +6,14 @@ struct StoreAppList: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     let sourceURL: URL?
+    @AppStorage("preen.sourceSort") private var sort = SourceSort.source
+    /// The title of the category shown, or nil for all.
+    @State private var category: String?
+
+    private var categories: [String] { SourceCategory.titles(in: shownSources.flatMap(\.apps)) }
+
+    /// Plain browsing also shows the source's own page.
+    private var isFiltering: Bool { !router.searchText.isEmpty || category != nil }
 
     private var shownSources: [Source] {
         guard let sourceURL else { return model.sources }
@@ -13,6 +21,7 @@ struct StoreAppList: View {
     }
 
     private func matches(_ app: StoreApp) -> Bool {
+        if let category, SourceCategory.title(of: app) != category { return false }
         let query = router.searchText
         return query.isEmpty
             || app.name.localizedStandardContains(query)
@@ -43,8 +52,16 @@ struct StoreAppList: View {
                 } actions: {
                     Button("Kaynak Ekle…") { router.present(.addSource) }
                 }
-            } else if !router.searchText.isEmpty && resultCount == 0 {
-                ContentUnavailableView.search(text: router.searchText)
+            } else if isFiltering && resultCount == 0 {
+                if router.searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("Bu kategoride uygulama yok", systemImage: "line.3.horizontal.decrease.circle")
+                    } actions: {
+                        Button("Tüm Kategorileri Göster") { category = nil }
+                    }
+                } else {
+                    ContentUnavailableView.search(text: router.searchText)
+                }
             } else {
                 List(selection: $router.storeSelection) {
                     if let error = model.lastSourceError {
@@ -55,16 +72,18 @@ struct StoreAppList: View {
                     }
                     if sourceURL == nil {
                         ForEach(shownSources) { source in
-                            Section(source.name) { rows(for: source) }
+                            if !isFiltering || source.apps.contains(where: matches) {
+                                Section(source.name) { rows(for: source) }
+                            }
                         }
                     } else {
                         ForEach(shownSources) { source in
                             // The source's own page (header, featured apps, news)
                             // sits above the plain app list; searching hides it.
-                            if router.searchText.isEmpty {
+                            if !isFiltering {
                                 SourcePageSections(source: source)
                             }
-                            Section(router.searchText.isEmpty ? String(localized: "Tüm Uygulamalar") : "") {
+                            Section(isFiltering ? category ?? "" : String(localized: "Tüm Uygulamalar")) {
                                 rows(for: source)
                             }
                             if source.apps.isEmpty {
@@ -78,12 +97,13 @@ struct StoreAppList: View {
             }
         }
         .navigationTitle(title)
-        .navigationSubtitle(router.searchText.isEmpty ? "" : String(localized: "\(resultCount) sonuç"))
+        .navigationSubtitle(!isFiltering ? "" : String(localized: "\(resultCount) sonuç"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 ToolbarSearchField(text: $router.searchText, prompt: String(localized: "Uygulama Ara"))
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                sortMenu
                 Button("Yenile", systemImage: "arrow.clockwise") {
                     Task { await model.refreshSources() }
                 }
@@ -93,6 +113,7 @@ struct StoreAppList: View {
                     .help("AltStore uyumlu bir kaynak ekle (⌘N)")
             }
         }
+        .onChange(of: sourceURL) { category = nil }
         .overlay {
             if model.isRefreshing && model.sources.isEmpty {
                 ProgressView("Kaynaklar yükleniyor…")
@@ -100,8 +121,31 @@ struct StoreAppList: View {
         }
     }
 
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sırala", selection: $sort) {
+                Text("Kaynaktaki Sıra").tag(SourceSort.source)
+                Text("Ad").tag(SourceSort.name)
+                Text("Son Güncelleme").tag(SourceSort.updated)
+                Text("Boyut").tag(SourceSort.size)
+            }
+            .pickerStyle(.inline)
+            if !categories.isEmpty {
+                Picker("Kategori", selection: $category) {
+                    Text("Tümü").tag(String?.none)
+                    ForEach(categories, id: \.self) { Text(verbatim: $0).tag(Optional($0)) }
+                }
+                .pickerStyle(.inline)
+            }
+        } label: {
+            Label("Sırala ve Süz", systemImage: category == nil
+                  ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .help("Uygulamaları sırala veya kategoriye göre süz")
+    }
+
     @ViewBuilder private func rows(for source: Source) -> some View {
-        ForEach(source.apps.filter(matches)) { app in
+        ForEach(sort.sorted(source.apps.filter(matches))) { app in
             StoreAppRow(app: app)
                 .tag(StoreAppKey(source: source, app: app))
                 .contextMenu {
@@ -209,6 +253,11 @@ struct StoreAppDetail: View {
                     if let minOS = latest.minOSVersion {
                         LabeledContent("En düşük sistem", value: minOS)
                     }
+                    if let note = systemNote(for: latest) {
+                        Label(note, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if app.subtitle != nil, !app.developerName.isEmpty {
                     LabeledContent("Geliştirici", value: app.developerName)
@@ -238,6 +287,23 @@ struct StoreAppDetail: View {
         }
         .formStyle(.grouped)
         .navigationTitle(app.name)
+    }
+}
+
+extension StoreAppDetail {
+    /// A warning when no connected device can run the newest version. The
+    /// platform is not known here, so any device that can counts.
+    private func systemNote(for latest: AppVersion) -> String? {
+        let connected = model.devices.filter(\.isConnected)
+        guard !connected.isEmpty, !connected.contains(where: { $0.canRun(minimumOSVersion: latest.minOSVersion) })
+        else { return nil }
+        let older = app.versions.first { version in
+            connected.contains { $0.canRun(minimumOSVersion: version.minOSVersion) }
+        }
+        if let older {
+            return String(localized: "Bağlı cihazlarınız bu sürümü çalıştıramıyor; kurulumda \(older.version) seçilir.")
+        }
+        return String(localized: "Bağlı cihazlarınız bu uygulamayı çalıştıramıyor.")
     }
 }
 

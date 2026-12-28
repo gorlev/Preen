@@ -74,8 +74,16 @@ struct InstallSheet: View {
     @State private var mode: SigningMode = .certificate
     @State private var destination: SigningDestination = .device
     @State private var removeExisting = false
+    @State private var keepsData = true
     @State private var openWithJIT = false
     @State private var options = SigningOptions()
+    /// The options taken from the last install, while the user has not
+    /// changed them.
+    @State private var savedOptions = SigningOptions()
+    /// Tweaks picked before this sheet opened. They join the saved options.
+    @State private var addedTweaks: [URL] = []
+    /// Further devices to install on, by UDID.
+    @State private var extraDevices: Set<String> = []
     @State private var showAdvanced = false
     @State private var showAppleSignIn = false
     @State private var didChooseDefaultMode = false
@@ -90,7 +98,50 @@ struct InstallSheet: View {
 
     private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
-        versions.first { $0.id == selectedVersionID } ?? versions.first
+        versions.first { $0.id == selectedVersionID } ?? defaultVersion
+    }
+
+    /// The newest version the chosen device can run.
+    private var defaultVersion: AppVersion? {
+        guard let device = selectedDevice else { return versions.first }
+        return versions.first { device.canRun(minimumOSVersion: $0.minOSVersion) } ?? versions.first
+    }
+
+    private var minimumOSVersion: String? {
+        if case .local(let app) = target { return app.minOSVersion }
+        return selectedVersion?.minOSVersion
+    }
+
+    /// Why this version cannot run on `device`, if it cannot.
+    private func systemProblem(on device: Device?) -> String? {
+        guard let device, let minimum = minimumOSVersion,
+              mode == .keepSignature || !options.supportOlderOS,
+              !device.canRun(minimumOSVersion: minimum) else { return nil }
+        return AppModel.systemProblem(minimum: minimum, device: device)
+    }
+
+    private var otherDevices: [Device] {
+        guard let selected = selectedDevice else { return [] }
+        // The certificate and the app fit one platform, even while the app's
+        // own platform is still unknown.
+        return compatibleDevices.filter {
+            $0.id != selected.id && ($0.kind == .appletv) == (selected.kind == .appletv)
+        }
+    }
+
+    private var chosenExtraDevices: [Device] {
+        guard selectedDevice != nil else { return [] }
+        return otherDevices.filter { extraDevices.contains($0.udid) && systemProblem(on: $0) == nil }
+    }
+
+    /// Starts with the options of the last install, so an update keeps its
+    /// tweaks, name and icon. Never replaces what the user has changed.
+    private func applySavedOptions() {
+        guard options == savedOptions.addingTweaks(addedTweaks) else { return }
+        let record = selectedDevice.flatMap { model.lastInstall(of: target.bundleIdentifier, on: $0.udid) }
+            ?? model.lastInstall(of: target.bundleIdentifier, on: nil)
+        savedOptions = InstallHistory.options(from: record, installing: versionPlaceholder)
+        options = savedOptions.addingTweaks(addedTweaks)
     }
 
     private var connectedDevices: [Device] { model.devices.filter(\.isConnected) }
@@ -132,7 +183,7 @@ struct InstallSheet: View {
         if isEncrypted && mode != .keepSignature { return false }
         if mode == .certificate && selectedCert == nil { return false }
         if mode == .appleID && !model.isSignedInWithAppleID { return false }
-        if destination == .device && selectedDevice == nil { return false }
+        if destination == .device && (selectedDevice == nil || systemProblem(on: selectedDevice) != nil) { return false }
         return true
     }
 
@@ -149,13 +200,7 @@ struct InstallSheet: View {
     /// identifier, so those count too.
     private func existingInstall(on device: Device?) -> InstallRecord? {
         guard let device else { return nil }
-        let base = target.bundleIdentifier
-        return model.installRecords
-            .filter { record in
-                record.deviceUDID == device.udid
-                    && (record.bundleIdentifier == base || record.bundleIdentifier.hasPrefix(base + "."))
-            }
-            .max { $0.installedAt < $1.installedAt }
+        return model.lastInstall(of: target.bundleIdentifier, on: device.udid)
     }
 
     /// The bundle id this install will give the app on the device. iOS treats
@@ -263,10 +308,10 @@ struct InstallSheet: View {
                 if target.versions != nil {
                     Section {
                         Picker("Sürüm", selection: Binding(
-                            get: { selectedVersionID ?? versions.first?.id },
+                            get: { selectedVersion?.id },
                             set: { selectedVersionID = $0 })) {
                             ForEach(versions) { v in
-                                Text(verbatim: "\(v.version) · \(formatBytes(v.sizeBytes))").tag(Optional(v.id))
+                                Text(verbatim: versionTitle(v)).tag(Optional(v.id))
                             }
                         }
                         if let minOS = selectedVersion?.minOSVersion {
@@ -277,6 +322,7 @@ struct InstallSheet: View {
 
                 signingSection
                 targetSection
+                otherDevicesSection
 
                 if destination == .device, let record = existingInstall(on: selectedDevice),
                    record.bundleIdentifier != plannedBundleIdentifier {
@@ -310,7 +356,7 @@ struct InstallSheet: View {
                                 Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
                             }
                         }
-                        LabeledContent("Ya da verilerini silerek") {
+                        LabeledContent("Ya da yeniden kurarak") {
                             Button("Önce Mevcut Sürümü Kaldır") { removeExisting = true }
                         }
                     }
@@ -321,6 +367,21 @@ struct InstallSheet: View {
                         Toggle(isOn: $removeExisting) {
                             Text("Önce cihazdaki mevcut sürümü kaldır")
                             Text("Farklı bir imzayla kurulu kopyayı ve verilerini önce siler; aksi halde kurulum başarısız olur.")
+                            if let device = selectedDevice, !chosenExtraDevices.isEmpty {
+                                Text("Yalnızca \(device.name) için geçerlidir.")
+                            }
+                        }
+                        if removeExisting {
+                            // iOS lets data be written back only to an app
+                            // signed for development, as with JIT.
+                            Toggle(isOn: Binding(
+                                get: { keepsData && signatureAllowsJIT }, set: { keepsData = $0 })) {
+                                Text("Uygulama verilerini koru")
+                                Text(!signatureAllowsJIT
+                                     ? "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir."
+                                     : "Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz.")
+                            }
+                            .disabled(!signatureAllowsJIT)
                         }
                         Toggle(isOn: Binding(
                             get: { openWithJIT && signatureAllowsJIT }, set: { openWithJIT = $0 })) {
@@ -353,6 +414,11 @@ struct InstallSheet: View {
                                 Button("Düzenle…") { showAdvanced = true }
                             }
                         }
+                    } footer: {
+                        if options.changeCount > 0 && options == savedOptions {
+                            Label("Son kurulumdaki seçenekler kullanılıyor.", systemImage: "clock.arrow.circlepath")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -363,6 +429,8 @@ struct InstallSheet: View {
             .task(id: selectedVersion?.id) { await detectPlatform() }
             .onAppear { if SnapshotMode.page == "installAdvanced" { showAdvanced = true } }
             .onChange(of: model.devices) { restoreSelection() }
+            .onChange(of: selectedDevice?.udid) { applySavedOptions() }
+            .onChange(of: selectedVersion?.id) { applySavedOptions() }
             .onChange(of: mode) { _, new in
                 if new == .keepSignature || new == .appleID { destination = .device }
             }
@@ -371,7 +439,8 @@ struct InstallSheet: View {
                 // (the sheet then offers to sign in).
                 guard !didChooseDefaultMode else { return }
                 didChooseDefaultMode = true
-                options.injections = router.pendingInjections
+                addedTweaks = router.pendingInjections
+                options = savedOptions.addingTweaks(addedTweaks)
                 router.pendingInjections = []
                 openWithJIT = model.opensWithJIT(target.bundleIdentifier)
                 let device = compatibleDevices.first(where: { $0.udid == lastDeviceUDID }) ?? selectedDevice
@@ -385,6 +454,7 @@ struct InstallSheet: View {
                 } else if model.isSignedInWithAppleID || model.certificates.isEmpty {
                     mode = .appleID
                 }
+                applySavedOptions()
             }
 
             HStack {
@@ -517,6 +587,36 @@ struct InstallSheet: View {
         }
     }
 
+    private func versionTitle(_ version: AppVersion) -> String {
+        let title = "\(version.version) · \(formatBytes(version.sizeBytes))"
+        guard let minimum = version.minOSVersion, let device = selectedDevice,
+              !device.canRun(minimumOSVersion: minimum) else { return title }
+        return "\(title) · \(device.kind.osName) \(minimum)+"
+    }
+
+    /// The other connected devices the app fits, each with its own job.
+    @ViewBuilder private var otherDevicesSection: some View {
+        if selectedDevice != nil && !otherDevices.isEmpty {
+            Section("Bu cihazlara da kur") {
+                ForEach(otherDevices) { device in
+                    let problem = systemProblem(on: device)
+                    Toggle(isOn: Binding(
+                        get: { problem == nil && extraDevices.contains(device.udid) },
+                        set: { if $0 { extraDevices.insert(device.udid) } else { extraDevices.remove(device.udid) } })) {
+                        Text(verbatim: device.osVersion.isEmpty
+                             ? device.name : "\(device.name) · \(device.kind.osName) \(device.osVersion)")
+                        if let problem {
+                            Text(problem)
+                        } else if let record = existingInstall(on: device), signsDifferently(from: record) {
+                            Text("Burada başka bir imzayla kurulu; üzerine kurulamayabilir.")
+                        }
+                    }
+                    .disabled(problem != nil)
+                }
+            }
+        }
+    }
+
     private typealias Note = (text: String, symbol: String, color: Color)
 
     /// The most important thing to know about the chosen signing.
@@ -580,6 +680,9 @@ struct InstallSheet: View {
                 : (String(localized: "Bu bir iOS uygulaması; kurmak için bir iPhone veya iPad bağlayın."),
                    "iphone", .orange)
         }
+        if let problem = systemProblem(on: selectedDevice) {
+            return (problem, "exclamationmark.triangle.fill", .orange)
+        }
         if appPlatform == nil, case .store = target {
             return (String(localized: "Platform önceden okunamadı; uyumluluk indirmeden sonra denetlenir."),
                     "info.circle", .secondary)
@@ -605,7 +708,7 @@ struct InstallSheet: View {
     private func start() {
         var request = InstallRequest(mode: mode, destination: destination,
                                      certificate: selectedCert, device: selectedDevice,
-                                     removeExisting: removeExisting,
+                                     removeExisting: removeExisting, keepsData: removeExisting && keepsData && signatureAllowsJIT,
                                      options: mode == .keepSignature ? .none : options)
         if destination == .device && signatureAllowsJIT {
             request.openWithJIT = openWithJIT
@@ -621,12 +724,22 @@ struct InstallSheet: View {
             request.exportURL = url
         }
         if let device = request.device { lastDeviceUDID = device.udid }
+        // Removing the old copy and JIT were chosen for the first device only.
+        let requests = [request] + chosenExtraDevices.map { device in
+            var other = request
+            other.device = device
+            other.removeExisting = false
+            other.openWithJIT = false
+            return other
+        }
         switch target {
         case .store(let app, let sourceName):
             guard let version = selectedVersion else { return }
-            model.signAndInstall(app, version: version, request: request, sourceName: sourceName)
+            for request in requests {
+                model.signAndInstall(app, version: version, request: request, sourceName: sourceName)
+            }
         case .local(let app):
-            model.installLibraryApp(app, request: request)
+            for request in requests { model.installLibraryApp(app, request: request) }
         }
         dismiss()
     }

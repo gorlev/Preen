@@ -15,7 +15,7 @@ struct CheckForUpdatesIntent: AppIntent {
         await model.checkForUpdatesNow()
         let lines = model.library.compactMap { app -> String? in
             guard let update = model.update(for: app) else { return nil }
-            return String(localized: "\(app.name): \(app.version) → \(update.version.version)")
+            return String(localized: "\(app.name): \(update.installedVersion ?? app.version) → \(update.version.version)")
         }
         .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         let text = lines.isEmpty ? String(localized: "Güncelleme yok.") : lines.joined(separator: "\n")

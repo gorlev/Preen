@@ -45,6 +45,11 @@ extension AppModel {
             model.appleUsage = AppleAccountUsage(appIDsAvailable: 7, appIDsUsed: 3, devices: 2, certificates: [
                 AppleCertificateInfo(id: "1A2B3C", name: "Apple Development", machineName: "Preen (MacBook Pro)",
                                      expires: MockData.daysFromNow(360))
+            ], appIDs: [
+                AppleAppID(identifier: "com.example.workbench.A1B2C3D4E5", name: "Workbench",
+                           expires: MockData.daysFromNow(2)),
+                AppleAppID(identifier: "com.example.retroshell.A1B2C3D4E5", name: "Retro Shell",
+                           expires: MockData.daysFromNow(5))
             ])
         } else {
             model.appleEmail = nil
@@ -275,6 +280,13 @@ extension MockData {
         ]
         return TweakRepo(url: base, name: "Example Tweaks", summary: "Sample repository", iconURL: nil,
                          tweaks: tweaks, hiddenCount: 12, packages: tweaks)
+    }
+
+    static var dataBackups: [AppDataBackup] {
+        [AppDataBackup(appName: "Workbench", bundleIdentifier: "com.example.workbench", appVersion: "4.5.3",
+                       deviceName: "iPhone", createdAt: daysFromNow(-1), sizeBytes: 184_000_000, documentsOnly: false),
+         AppDataBackup(appName: "Workbench", bundleIdentifier: "com.example.workbench", appVersion: "4.5.0",
+                       deviceName: "iPad Pro", createdAt: daysFromNow(-20), sizeBytes: 96_400_000, documentsOnly: true)]
     }
 
     /// A backup summary for the restore sheet's snapshot (no secrets, no files).

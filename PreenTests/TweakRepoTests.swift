@@ -142,6 +142,18 @@ struct TweakRepoTests {
         #expect(TweakPlan.make(for: tweak, in: repo).missing == ["old-lib", "gone"])
     }
 
+    @Test func addsTweaksToTheOptionsOfTheLastInstall() {
+        let file = { (path: String) in URL(fileURLWithPath: path) }
+        var saved = SigningOptions()
+        saved.displayName = "Mine"
+        saved.injections = [file("/kept/own.dylib"), file("/kept/a_1.0_iphoneos-arm64.deb"), file("/kept/ab_1.0_all.deb")]
+        let options = saved.addingTweaks([file("/new/lib_2_all.deb"), file("/new/a_1.1_iphoneos-arm64.deb")])
+        #expect(options.displayName == "Mine")
+        #expect(options.injections.map(\.lastPathComponent)
+            == ["own.dylib", "ab_1.0_all.deb", "lib_2_all.deb", "a_1.1_iphoneos-arm64.deb"])
+        #expect(saved.addingTweaks([]) == saved)
+    }
+
     // MARK: Targets
 
     @Test func knowsWhichAppsATweakIsFor() {

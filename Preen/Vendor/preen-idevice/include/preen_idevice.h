@@ -117,6 +117,45 @@ char *preen_idevice_jit_status_json(void);
 // the app keeps running. Safe to call repeatedly. Returns {"ok":true}.
 char *preen_idevice_cancel_jit(void);
 
+// --- App data (backup and restore) ------------------------------------------
+// One export or restore runs at a time; a second call returns an error.
+
+// Copies the data of the installed app with bundle_id into output_dir, an
+// existing empty folder. Apps signed for development (get-task-allow) give
+// their whole container (without tmp, caches and system folders), apps with
+// file sharing only Documents; other apps are refused. Blocking. Returns
+// {"ok":true,"scope":"container|documents","files":N,"bytes":N,"skipped":N}
+// or {"error":"..."}. "skipped" counts symbolic links and special files; any
+// other item that cannot be read fails the whole export.
+//
+// Writes files/<n> (n = 1, 2, 3...) and, last, index.json:
+// {"formatVersion":1,"bundleIdentifier":"...","scope":"...","entries":[
+// {"path":"Documents/a.txt","kind":"file","blob":n,"size":N,"modified":N|null},
+// {"path":"Documents","kind":"directory","modified":N|null}]}, times in Unix
+// seconds. A folder without index.json is an interrupted export; what it
+// holds is left for the caller to delete.
+char *preen_idevice_app_data_export(const char *udid, const char *bundle_id,
+                                    const char *output_dir);
+
+// Writes a folder made by preen_idevice_app_data_export into the data of the
+// installed app with bundle_id. The backup is checked completely before the
+// device is touched. Files with the same path are replaced, others stay; a
+// failed or cancelled restore leaves what it had already written. A
+// "container" backup needs an app signed for development. Blocking; the app
+// should not be running. Returns {"ok":true,"files":N,"bytes":N} or
+// {"error":"..."}.
+char *preen_idevice_app_data_restore(const char *udid, const char *bundle_id,
+                                     const char *input_dir);
+
+// Progress of the running export or restore: {"phase":"idle|exporting|
+// restoring","files":N,"bytes":N,"totalBytes":N}. "totalBytes" is 0 until the
+// files are listed. Cheap; safe to poll from any thread.
+char *preen_idevice_app_data_status_json(void);
+
+// Makes the running export or restore end soon with the error "cancelled".
+// Does nothing when none is running. Returns {"ok":true}.
+char *preen_idevice_app_data_cancel(void);
+
 // --- Apple ID (free account signing) ---------------------------------------
 // Errors from these calls are {"error":"...","kind":"wrongPassword|wrongCode|
 // anisette|locked|appIDLimit|certificateLimit|network|other","code":N|null}.
@@ -159,7 +198,8 @@ char *preen_appleid_provision(const char *team_id, const char *device_udid,
                               const char *output_dir);
 
 // Blocking. Returns {appIDsAvailable,appIDsUsed,devices,certificates:[{serial,
-// name,machineName,expires}]}.
+// name,machineName,expires}],appIDs:[{identifier,name,expires}]}. "expires" is
+// in Unix seconds or null; the App IDs that expire soonest come first.
 char *preen_appleid_usage_json(const char *team_id);
 
 // Blocking. Revokes the development certificate with the given serial number.

@@ -6,6 +6,8 @@ struct AvailableUpdate: Hashable {
     let app: StoreApp
     let version: AppVersion
     let sourceName: String
+    /// The oldest version still on a device that this one would replace.
+    var installedVersion: String?
 }
 
 /// Settings for update checks, stored in UserDefaults.
@@ -31,7 +33,7 @@ extension AppModel {
     func update(for app: LibraryApp) -> AvailableUpdate? { availableUpdates[app.id] }
 
     /// True when `candidate` is a later version than `current` ("2.10" > "2.9").
-    static func isNewer(_ candidate: String, than current: String) -> Bool {
+    nonisolated static func isNewer(_ candidate: String, than current: String) -> Bool {
         candidate.trimmingCharacters(in: .whitespaces)
             .compare(current.trimmingCharacters(in: .whitespaces), options: .numeric) == .orderedDescending
     }
@@ -60,12 +62,57 @@ extension AppModel {
         var found: [LibraryApp.ID: AvailableUpdate] = [:]
         for app in library {
             guard let match = await sourceMatch(for: app),
-                  let latest = match.app.latest,
-                  Self.isNewer(latest.version, than: app.version) else { continue }
-            found[app.id] = AvailableUpdate(app: match.app, version: latest, sourceName: match.source.name)
+                  let version = Self.offeredVersion(for: app, among: match.app.versions,
+                                                    installs: records(for: app)) else { continue }
+            let outdated = records(for: app).compactMap(\.installedVersion)
+                .filter { Self.isNewer(version.version, than: $0) }
+            found[app.id] = AvailableUpdate(app: match.app, version: version, sourceName: match.source.name,
+                                            installedVersion: outdated.min { Self.isNewer($1, than: $0) })
         }
         if found != availableUpdates { availableUpdates = found }
         if persistsRecords { announceUpdates(found) }
+    }
+
+    /// The newest version worth offering: later than the one the user skipped
+    /// and, for an app that is installed, later than the version on a device
+    /// that can run it. The Library may already have it, when an update did not
+    /// reach every device.
+    nonisolated static func offeredVersion(for app: LibraryApp, among versions: [AppVersion],
+                                           installs: [InstallRecord]) -> AppVersion? {
+        if app.ignoresUpdates == true { return nil }
+        return versions.first { version in
+            if isNewer(app.version, than: version.version) { return false }
+            if let skipped = app.skippedVersion, !isNewer(version.version, than: skipped) { return false }
+            if installs.isEmpty { return isNewer(version.version, than: app.version) }
+            return installs.contains {
+                guard isNewer(version.version, than: $0.installedVersion ?? app.version) else { return false }
+                return $0.options.supportOlderOS
+                    || SystemVersion.isSupported(minimum: version.minOSVersion, on: $0.deviceOSVersion)
+            }
+        }
+    }
+
+    // MARK: Skipping
+
+    /// Hides this version; the next one is offered again.
+    func skipUpdate(for app: LibraryApp) {
+        guard let update = update(for: app) else { return }
+        changeUpdateChoice(for: app) { $0.skippedVersion = update.version.version }
+    }
+
+    func unskipUpdate(for app: LibraryApp) {
+        changeUpdateChoice(for: app) { $0.skippedVersion = nil }
+    }
+
+    /// Stays on the current version until turned off again.
+    func setIgnoresUpdates(_ ignores: Bool, for app: LibraryApp) {
+        changeUpdateChoice(for: app) { $0.ignoresUpdates = ignores ? true : nil }
+    }
+
+    private func changeUpdateChoice(for app: LibraryApp, _ change: (inout LibraryApp) -> Void) {
+        guard let index = library.firstIndex(where: { $0.id == app.id }) else { return }
+        change(&library[index])
+        Task { await findUpdates() }
     }
 
     /// The source entry a Library app came from: same bundle ID, preferring

@@ -1367,7 +1367,9 @@ fn unix_seconds(date: Option<plist::Date>) -> Value {
 }
 
 /// Returns `{"appIDsAvailable":N|null,"appIDsUsed":N,"devices":N,
-/// "certificates":[{"serial","name","machineName","expires"}]}`.
+/// "certificates":[{"serial","name","machineName","expires"}],
+/// "appIDs":[{"identifier","name","expires"}]}`, App IDs that expire soonest
+/// first.
 #[no_mangle]
 pub extern "C" fn preen_appleid_usage_json(team_id: *const c_char) -> *mut c_char {
     let team_id = from_c(team_id);
@@ -1394,6 +1396,7 @@ async fn usage(mut developer: DeveloperSession, team: &DeveloperTeam) -> Result<
         (Some(max), Some(available)) if available >= 0 => (max as i64 - available).max(0) as usize,
         _ => app_ids.app_ids.len(),
     };
+    let app_id_list = app_id_values(app_ids.app_ids);
     let certificates = certificates
         .into_iter()
         .filter_map(|certificate| {
@@ -1411,7 +1414,27 @@ async fn usage(mut developer: DeveloperSession, team: &DeveloperTeam) -> Result<
         "appIDsUsed": used,
         "devices": devices.len(),
         "certificates": certificates,
+        "appIDs": app_id_list,
     }))
+}
+
+/// The App IDs as JSON: the one that expires soonest first, ones without a
+/// date last.
+fn app_id_values(mut app_ids: Vec<AppId>) -> Vec<Value> {
+    app_ids.sort_by_cached_key(|app_id| {
+        let expires = app_id.expiration_date.map(SystemTime::from);
+        (expires.is_none(), expires, app_id.name.to_lowercase())
+    });
+    app_ids
+        .into_iter()
+        .map(|app_id| {
+            json!({
+                "identifier": app_id.identifier,
+                "name": app_id.name,
+                "expires": unix_seconds(app_id.expiration_date),
+            })
+        })
+        .collect()
 }
 
 /// Revokes the development certificate with `serial`.
@@ -1569,6 +1592,35 @@ mod tests {
         assert!(storage.retrieve_data("abc/key").unwrap().is_none());
         storage.delete("abc/key").unwrap();
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn app_ids_are_listed_by_expiry_then_name() {
+        let app_id = |name: &str, expires: Option<u64>| AppId {
+            app_id_id: "ID".into(),
+            identifier: format!("com.example.{name}"),
+            name: name.into(),
+            features: Default::default(),
+            expiration_date: expires
+                .map(|seconds| (UNIX_EPOCH + Duration::from_secs(seconds)).into()),
+        };
+        let list = app_id_values(vec![
+            app_id("undated", None),
+            app_id("late", Some(300)),
+            app_id("Beta", Some(200)),
+            app_id("alpha", Some(200)),
+        ]);
+        let names = list
+            .iter()
+            .map(|item| item["name"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["alpha", "Beta", "late", "undated"]);
+        assert_eq!(
+            list[2],
+            json!({"identifier": "com.example.late", "name": "late", "expires": 300.0})
+        );
+        assert!(list[3]["expires"].is_null());
+        assert!(app_id_values(Vec::new()).is_empty());
     }
 
     #[test]

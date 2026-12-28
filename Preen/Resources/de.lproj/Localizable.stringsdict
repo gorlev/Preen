@@ -469,5 +469,37 @@
 			<string>%lld Pakete werden nicht angezeigt: kostenpflichtige und solche, die sich keiner App hinzufügen lassen.</string>
 		</dict>
 	</dict>
+	<key>%lld iş sıraya alındı</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Auftrag eingereiht</string>
+			<key>other</key>
+			<string>%lld Aufträge eingereiht</string>
+		</dict>
+	</dict>
+	<key>%lld App ID</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld App-ID</string>
+			<key>other</key>
+			<string>%lld App-IDs</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

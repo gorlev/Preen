@@ -126,6 +126,14 @@ final class AppRouter {
     var preferredSigningMode: SigningMode?
     /// Tweak packages the next install sheet starts with.
     var pendingInjections: [URL] = []
+    /// What "Update All" or "Refresh All" could not start; RootView shows it.
+    var batchReport: BatchReport?
+
+    /// The Activity list already shows what started, so only a report with
+    /// something left out needs words.
+    func show(_ report: BatchReport) {
+        if !report.skipped.isEmpty || report.queued == 0 { batchReport = report }
+    }
 
     /// The page of the last session is restored once, by the first window.
     /// Later windows, and one opened to show something, keep `sidebar`.
@@ -235,6 +243,10 @@ struct PreenCommands: Commands {
             // Sources only; updates of Preen itself are in the app menu.
             Button("Uygulama Güncellemelerini Denetle") { Task { await model.checkForUpdatesNow() } }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
+            Button("Tüm Uygulamaları Güncelle") { router.show(model.updateAll()) }
+                .disabled(model.updateCount == 0)
+            Button("Tüm İmzaları Yenile") { router.show(model.refreshAll()) }
+                .disabled(model.upcomingRefreshes.isEmpty)
         }
 
         CommandGroup(after: .windowList) {

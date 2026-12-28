@@ -9,6 +9,22 @@ struct PreparedTweak: Equatable {
     var targets: TweakTargets
 }
 
+extension SigningOptions {
+    /// These options with more tweaks. Packages from a repository are named
+    /// `package_version_architecture.deb`; one that is there in another version
+    /// is replaced, since an app cannot hold both.
+    func addingTweaks(_ files: [URL]) -> SigningOptions {
+        func package(_ url: URL) -> String {
+            let name = url.lastPathComponent
+            return url.pathExtension == "deb" ? String(name.prefix { $0 != "_" }) : name
+        }
+        let added = Set(files.map(package))
+        var copy = self
+        copy.injections = injections.filter { !added.contains(package($0)) } + files
+        return copy
+    }
+}
+
 /// Tweak repositories: adding, refreshing and preparing tweaks.
 extension AppModel {
     private static let tweakRepoURLsKey = "preen.tweakRepoURLs"

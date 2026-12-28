@@ -13,6 +13,7 @@ struct DeviceAppsSection: View {
     @State private var removalError: String?
     @State private var removing: Set<String> = []
     @State private var jitRequest: JITIntro.Request?
+    @State private var dataApp: DeviceApp?
 
     private var list: DeviceAppList? { model.appList(for: device) }
 
@@ -71,6 +72,10 @@ struct DeviceAppsSection: View {
             Button("Tamam", role: .cancel) {}
         } message: { Text(removalError ?? "") }
         .jitIntro($jitRequest)
+        .sheet(item: $dataApp) { AppDataSheet(app: $0, device: device) }
+        .onAppear {
+            if SnapshotMode.page == "appData" { dataApp = visibleApps.first(where: \.isDebuggable) }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -116,7 +121,8 @@ struct DeviceAppsSection: View {
                              jitStage: jitStage(for: app),
                              canOpenWithJIT: app.isDebuggable && model.jitSession == nil,
                              onOpenWithJIT: { openWithJIT(app) },
-                             onStopJIT: { model.stopJIT() }) {
+                             onStopJIT: { model.stopJIT() },
+                             onShowData: { dataApp = app }) {
                     pendingRemoval = app
                 }
             }
@@ -169,6 +175,7 @@ private struct DeviceAppRow: View {
     let canOpenWithJIT: Bool
     let onOpenWithJIT: () -> Void
     let onStopJIT: () -> Void
+    let onShowData: () -> Void
     let onRemove: () -> Void
 
     var body: some View {
@@ -218,6 +225,14 @@ private struct DeviceAppRow: View {
                         .help("Uygulamayı cihazda JIT etkin olarak aç")
                         .accessibilityLabel(Text("“\(app.name)” uygulamasını JIT ile aç"))
                 }
+                // iOS hands out the data of apps signed for development.
+                if app.isDebuggable {
+                    Button("Verileri…", systemImage: "externaldrive", action: onShowData)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Uygulamanın verilerini yedekle veya geri yükle")
+                        .accessibilityLabel(Text("“\(app.name)” verileri"))
+                }
                 Button("Kaldır…", systemImage: "trash", action: onRemove)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -229,6 +244,9 @@ private struct DeviceAppRow: View {
             if app.isDebuggable {
                 Button("JIT ile Aç", action: onOpenWithJIT)
                     .disabled(!canOpenWithJIT || isRemoving)
+            }
+            if app.isSideloaded {
+                Button("Verileri…", action: onShowData).disabled(isRemoving)
             }
             Button("Bundle ID'yi Kopyala") { copyToPasteboard(app.bundleIdentifier) }
             Divider()

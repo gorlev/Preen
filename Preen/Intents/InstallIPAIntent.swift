@@ -46,7 +46,9 @@ struct InstallIPAIntent: AppIntent {
         let app = try await importFile(into: model)
         let platform = await model.platform(of: app)
         let target = try await chooseDevice(model: model, platform: platform)
-        let request = try chooseSigning(model: model, device: target)
+        var request = try chooseSigning(model: model, app: app, device: target)
+        request.options = InstallHistory.options(
+            from: model.lastInstall(of: app.bundleIdentifier, on: target.udid), installing: app.version)
 
         UserDefaults.standard.set(target.udid, forKey: Self.lastDeviceKey)
         let job = model.installLibraryApp(app, request: request)
@@ -119,10 +121,12 @@ struct InstallIPAIntent: AppIntent {
         return chosen
     }
 
+    /// The way the app was signed on this device before; for a first install,
     /// Apple ID when signed in, otherwise the default certificate if its
     /// profile fits the device, otherwise the first certificate that fits.
     @MainActor
-    private func chooseSigning(model: AppModel, device: Device) throws -> InstallRequest {
+    private func chooseSigning(model: AppModel, app: LibraryApp, device: Device) throws -> InstallRequest {
+        let last = model.lastInstall(of: app.bundleIdentifier, on: device.udid)
         let mode: SigningMode
         switch method {
         case .appleID?:
@@ -131,7 +135,9 @@ struct InstallIPAIntent: AppIntent {
         case .certificate?:
             mode = .certificate
         case nil:
-            if model.isSignedInWithAppleID {
+            if last?.mode == .certificate, model.certificates.contains(where: { $0.id == last?.certificateID }) {
+                mode = .certificate
+            } else if model.isSignedInWithAppleID {
                 mode = .appleID
             } else if !model.certificates.isEmpty {
                 mode = .certificate
@@ -143,7 +149,8 @@ struct InstallIPAIntent: AppIntent {
             return InstallRequest(mode: .appleID, destination: .device, device: device)
         }
         let compatible = model.certificates.filter { $0.supports(device.kind) }
-        guard let certificate = compatible.first(where: { $0.id == model.defaultCertificate?.id })
+        guard let certificate = compatible.first(where: { $0.id == last?.certificateID && !$0.isExpired })
+                ?? compatible.first(where: { $0.id == model.defaultCertificate?.id })
                 ?? compatible.first else {
             throw PreenIntentError.noCertificate(device.kind == .appletv ? "tvOS" : "iOS")
         }

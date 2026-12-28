@@ -12,6 +12,8 @@ struct MenuBarPanel: View {
     /// Closes the panel before something else opens.
     var close: () -> Void = {}
     @State private var isChecking = false
+    /// The outcome of the last "all" action, when something was left out.
+    @State private var report: BatchReport?
 
     private static let maxRefreshes = 4
 
@@ -28,6 +30,7 @@ struct MenuBarPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let version = updater.availableVersion { preenUpdate(version) }
+                    if let report { reportNote(report) }
                     if !runningJobs.isEmpty { jobsSection }
                     if !updates.isEmpty { updatesSection }
                     refreshesSection
@@ -157,7 +160,7 @@ struct MenuBarPanel: View {
     }
 
     private var updatesSection: some View {
-        section("Güncellemeler") {
+        section("Güncellemeler", action: updates.count > 1 ? ("Tümünü Güncelle", { show(model.updateAll()) }) : nil) {
             ForEach(updates, id: \.app.id) { app, update in
                 HStack(spacing: 10) {
                     Button {
@@ -195,13 +198,13 @@ struct MenuBarPanel: View {
     /// The versions, and the platform: an app's iOS and tvOS builds often
     /// share a name.
     private func updateDetail(_ app: LibraryApp, _ update: AvailableUpdate) -> String {
-        let versions = "\(app.version) → \(update.version.version)"
+        let versions = "\(update.installedVersion ?? app.version) → \(update.version.version)"
         return app.platform.map { "\(versions) · \($0.shortLabel)" } ?? versions
     }
 
     @ViewBuilder private var refreshesSection: some View {
         let upcoming = model.upcomingRefreshes
-        section("Yenilenecek Kurulumlar") {
+        section("Yenilenecek Kurulumlar", action: upcoming.isEmpty ? nil : ("Tümünü Yenile", { show(model.refreshAll()) })) {
             if upcoming.isEmpty {
                 Text("Yenilenecek kurulum yok")
                     .foregroundStyle(.secondary)
@@ -235,14 +238,45 @@ struct MenuBarPanel: View {
         }
     }
 
+    private func show(_ report: BatchReport) {
+        self.report = report.skipped.isEmpty && report.queued > 0 ? nil : report
+    }
+
+    private func reportNote(_ report: BatchReport) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(report.title).fontWeight(.medium)
+                ForEach(report.skipped, id: \.self) { line in
+                    Text(line)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 4)
+            Button("Kapat", systemImage: "xmark") { self.report = nil }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+        }
+    }
+
     private func section<Content: View>(_ title: LocalizedStringKey,
+                                        action: (title: LocalizedStringKey, run: () -> Void)? = nil,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                if let action {
+                    Spacer()
+                    Button(action.title, action: action.run)
+                        .buttonStyle(.link)
+                        .font(.subheadline)
+                }
+            }
             content()
         }
     }

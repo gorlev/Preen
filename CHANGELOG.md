@@ -22,6 +22,21 @@ version is 0, minor versions may include breaking changes.
 - Clicking a notification opens what it is about. Settings says so when macOS blocks Preen's
   notifications, and a background sign-in that needs a verification code sends one.
 - **Settings > Refresh > Show in Dock:** while a window is open, always, or never.
+- **System version check:** Preen compares the iOS, iPadOS or tvOS version an app needs with
+  your device before the download, picks the newest version the device can run, and does not
+  offer updates that none of your devices with the app can run.
+- **Update All** (Library, View menu and menu bar panel) updates every app on the connected
+  devices that have it, with the signature and options of its last install. **Refresh All
+  Signatures** renews everything at once. Both say what had to be left out and why.
+- **Skip This Version** hides one update, and **Show updates** in an app's details turns
+  them off for that app.
+- Install on several devices at once: the install sheet lists the other connected devices.
+- The Apple ID page lists the account's App IDs, the app that uses each one and when its
+  place is free again.
+- **App data backup:** save the files and settings of a development-signed app from its row
+  on the Devices page and put them back later. Removing an existing copy before an install
+  can carry its data over; nothing is removed unless the backup is complete.
+- Source pages can be sorted by name, last update or size, and filtered by category.
 
 ### Changed
 - Tweaks no longer need a separately added hooking library: Preen adds ElleKit to iOS apps
@@ -43,8 +58,13 @@ version is 0, minor versions may include breaking changes.
 - Loaders and safe mode files in jailbreak packages are no longer injected into apps.
 - The website no longer scrolls sideways on phones, where the screenshot tabs were wider
   than the screen.
-
-### Fixed
+- Updating, downloading or importing an app again cut its installs off from the Library, so
+  they disappeared from the app's page and automatic refresh stopped with "the IPA is no
+  longer in the Library". Installs that were cut off before are connected again.
+- Updating an app forgot its tweaks, name, icon and bundle identifier. The install sheet and
+  the Shortcuts action now start with the options of the last install.
+- Refreshing failed once a tweak, icon or entitlements file was moved or deleted. Preen keeps
+  its own copies and includes them in backups.
 - The first update notification was lost: it was sent before macOS had asked for permission and
   still counted as announced. Notifications also appear now while Preen is the active app.
 - Update checks and automatic refresh start with the app, not with its window, and a check made

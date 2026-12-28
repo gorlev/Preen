@@ -86,7 +86,10 @@ extension AppModel {
                 try DeviceService.uninstall(udid: udid, bundleId: bundleID)
             }.value
         }
+        let kept = installRecords
+            .filter { $0.deviceUDID == udid && $0.bundleIdentifier == bundleID }.compactMap(\.keptIPAURL)
         installRecords.removeAll { $0.deviceUDID == udid && $0.bundleIdentifier == bundleID }
+        deleteUnusedIPAs(kept)
         deviceApps[udid]?.apps.removeAll { $0.bundleIdentifier == bundleID }
     }
 

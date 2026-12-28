@@ -20,8 +20,11 @@ final class InstallJob: Identifiable {
     var notes: [String] = []
     /// Started by automatic refresh rather than by the user.
     var isAutomatic = false
-    /// The install an automatic refresh renews.
+    /// The install this job renews or updates.
     var recordID: InstallRecord.ID?
+    /// The device and bundle id a job the user set up installs to.
+    var targetUDID: String?
+    var targetBundleID: String?
     var message: String = String(localized: "Sırada") {
         didSet {
             let cancelledLabel = Stage.cancelled.label
@@ -30,7 +33,7 @@ final class InstallJob: Identifiable {
     }
 
     enum Stage: String {
-        case queued, downloading, signing, installing, done, failed, cancelled
+        case queued, downloading, signing, installing, backingUp, restoring, done, failed, cancelled
 
         var label: String {
             switch self {
@@ -38,6 +41,8 @@ final class InstallJob: Identifiable {
             case .downloading: return String(localized: "İndiriliyor")
             case .signing: return String(localized: "İmzalanıyor")
             case .installing: return String(localized: "Kuruluyor")
+            case .backingUp: return String(localized: "Uygulama verileri yedekleniyor")
+            case .restoring: return String(localized: "Uygulama verileri geri yükleniyor")
             case .done: return String(localized: "Tamamlandı")
             case .failed: return String(localized: "Başarısız")
             case .cancelled: return String(localized: "İptal edildi")
@@ -50,6 +55,18 @@ final class InstallJob: Identifiable {
     init(appName: String, deviceName: String) {
         self.appName = appName
         self.deviceName = deviceName
+    }
+
+    func setTarget(_ request: InstallRequest, bundleIdentifier: String) {
+        targetUDID = request.destination == .device ? request.device?.udid : nil
+        targetBundleID = request.options.bundleIdentifier.isEmpty ? bundleIdentifier : request.options.bundleIdentifier
+    }
+
+    /// Whether this job installs what `record` describes.
+    func installs(_ record: InstallRecord) -> Bool {
+        if let recordID { return recordID == record.id }
+        guard targetUDID == record.deviceUDID, let targetBundleID else { return false }
+        return InstallHistory.isSameBundle(record.bundleIdentifier, as: targetBundleID)
     }
 
     @MainActor
@@ -72,17 +89,38 @@ struct InstallRequest {
     /// Where to save the .ipa when the destination is a file.
     var exportURL: URL?
     var removeExisting = false
+    /// With `removeExisting`: carry the app's data over to the new copy.
+    var keepsData = false
     var options = SigningOptions()
     /// Open the app with JIT once it is installed on the device.
     var openWithJIT = false
     /// Set for jobs that automatic refresh starts.
     var isAutomaticRefresh = false
+    /// Signs this file instead of the Library's current one.
+    var keptIPAURL: URL?
 
     /// Shown as the job's target in the Activity list.
     var targetName: String {
         switch destination {
         case .device: return device?.name ?? ""
         case .file: return exportURL?.lastPathComponent ?? String(localized: "Dosya")
+        }
+    }
+}
+
+enum DataTransferError: LocalizedError {
+    case backupFailed(String)
+    case onlyDocuments
+    case installFailedAfterRemoval(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .backupFailed(let reason):
+            return String(localized: "Uygulama verileri yedeklenemedi, bu yüzden hiçbir şey kaldırılmadı: \(reason)")
+        case .installFailedAfterRemoval(let reason):
+            return String(localized: "\(reason)\n\nEski sürüm kaldırıldı ama verileri bu Mac'te yedekli. Aynı seçeneklerle yeniden kurduğunuzda geri yüklenir.")
+        case .onlyDocuments:
+            return String(localized: "Kurulu kopyanın imzası yalnızca belgelerin okunmasına izin veriyor. Belgeler yedeklendi. Ayarlar olmadan devam etmek için “Uygulama verilerini koru” seçeneğini kapatın.")
         }
     }
 }
@@ -130,6 +168,10 @@ final class AppModel {
     var deviceApps: [String: DeviceAppList] = [:]
     /// The app being opened with JIT, if any (DeviceApps.swift).
     var jitSession: JITSession?
+    /// The .ipa the running job reads; not deleted until the job ends.
+    @ObservationIgnored var ipaInUse: URL?
+    /// Changes when an app data backup is made or deleted (AppDataStore.swift).
+    var appDataRevision = 0
     /// What to tell the user after opening an app with JIT (RootView shows it).
     var jitReport: JITReport?
 
@@ -218,6 +260,7 @@ final class AppModel {
         guard !hasStarted else { return }
         hasStarted = true
         configureAppleID()
+        await repairInstallRecords()
         // Devices do not wait for slow or unreachable sources.
         async let devices: Void = refreshDevices()
         await loadCachedTweakRepos()
@@ -393,6 +436,12 @@ final class AppModel {
                 device.isConnected && !devices.contains { $0.udid == device.udid && $0.isConnected }
             }
             devices = found
+            let known = InstallHistory.updatingSystems(of: found, in: installRecords, library: library)
+            if known != installRecords {
+                let kept = installRecords.compactMap(\.keptIPAURL)
+                installRecords = known
+                deleteUnusedIPAs(kept)
+            }
             // A device that just came back may have apps waiting for a refresh.
             if newlyConnected { Task { await refreshDueInstalls() } }
         }
@@ -509,11 +558,15 @@ final class AppModel {
 
     /// Removes a library app and deletes its .ipa files from disk.
     func removeLibraryApp(_ app: LibraryApp) {
-        if let url = app.localIPAURL { Self.deleteIPAFiles(at: url) }
+        let files = [app.localIPAURL].compactMap { $0 } + records(for: app).compactMap(\.keptIPAURL)
         library.removeAll { $0.id == app.id }
+        for index in installRecords.indices where installRecords[index].libraryAppID == app.id {
+            installRecords[index].keptIPAURL = nil
+        }
+        deleteUnusedIPAs(files)
     }
 
-    private static func deleteIPAFiles(at url: URL) {
+    static func deleteIPAFiles(at url: URL) {
         try? FileManager.default.removeItem(at: url)
         // Older builds kept the signed copy next to the original.
         let signed = url.deletingPathExtension()
@@ -521,23 +574,15 @@ final class AppModel {
         try? FileManager.default.removeItem(at: signed)
     }
 
-    /// Puts `app` at the top of the library, replacing older entries for the
-    /// same app and deleting their .ipa files, which nothing else references
-    /// once the entry is gone. The iOS and tvOS builds of an app can share a
-    /// bundle id, so they count as different apps when both platforms are known.
-    private func upsertLibraryApp(_ app: LibraryApp) {
-        let keep = app.localIPAURL?.standardizedFileURL
-        let replaces = { (old: LibraryApp) in
-            old.bundleIdentifier == app.bundleIdentifier
-                && (old.platform == nil || app.platform == nil || old.platform == app.platform)
-        }
-        var updated = library
-        for old in updated where replaces(old) {
-            if let url = old.localIPAURL, url.standardizedFileURL != keep { Self.deleteIPAFiles(at: url) }
-        }
-        updated.removeAll(where: replaces)
-        updated.insert(app, at: 0)
-        library = updated
+    /// Adds `app` to the library in place of older entries for the same app
+    /// (see InstallHistory) and deletes the files that are no longer needed.
+    @discardableResult
+    private func upsertLibraryApp(_ app: LibraryApp) -> LibraryApp {
+        let result = InstallHistory.replacing(with: app, in: library, records: installRecords)
+        library = result.library
+        if result.records != installRecords { installRecords = result.records }
+        deleteUnusedIPAs(result.filesToDelete)
+        return result.entry
     }
 
     // MARK: - Activity / jobs
@@ -551,7 +596,7 @@ final class AppModel {
 
     /// Adds a job to the Activity list and runs it once the jobs before it
     /// have finished.
-    private func enqueue(_ job: InstallJob, work: @escaping @MainActor () async -> Void) {
+    func enqueue(_ job: InstallJob, work: @escaping @MainActor () async -> Void) {
         jobs.insert(job, at: 0)
         pendingWork.append((job, work))
         updateDockBadge()
@@ -640,10 +685,10 @@ final class AppModel {
             sizeBytes: size,
             state: .downloaded,
             localIPAURL: destination,
-            platform: meta.platform
+            platform: meta.platform,
+            minOSVersion: meta.minOSVersion
         )
-        upsertLibraryApp(app)
-        return app
+        return upsertLibraryApp(app)
     }
 
     // MARK: - Download only (to library, without installing)
@@ -680,6 +725,7 @@ final class AppModel {
         job.stage = .done
         job.message = String(localized: "İndirildi")
 
+        let meta = await localMetadata(of: downloadedURL)
         upsertLibraryApp(LibraryApp(
             name: app.name,
             bundleIdentifier: app.bundleIdentifier,
@@ -692,8 +738,9 @@ final class AppModel {
             state: .downloaded,
             sourceName: sourceName,
             localIPAURL: downloadedURL,
-            platform: await localPlatform(of: downloadedURL),
-            downloadURL: version.downloadURL
+            platform: meta?.platform,
+            downloadURL: version.downloadURL,
+            minOSVersion: meta?.minOSVersion ?? version.minOSVersion
         ))
     }
 
@@ -703,6 +750,7 @@ final class AppModel {
     func signAndInstall(_ app: StoreApp, version: AppVersion, request: InstallRequest,
                         sourceName: String? = nil) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: request.targetName)
+        job.setTarget(request, bundleIdentifier: app.bundleIdentifier)
         enqueue(job) { [weak self] in
             await self?.run(job, app: app, version: version, request: request, sourceName: sourceName)
         }
@@ -742,7 +790,8 @@ final class AppModel {
         // install failure never throws it away: the app can be installed again
         // from the Library (or from the source) without downloading it again.
         let previous = library.first { $0.localIPAURL?.standardizedFileURL == downloadedURL.standardizedFileURL }
-        let libraryEntry = LibraryApp(
+        let meta = await localMetadata(of: downloadedURL)
+        let libraryEntry = upsertLibraryApp(LibraryApp(
             id: previous?.id ?? UUID(),
             name: app.name,
             bundleIdentifier: app.bundleIdentifier,
@@ -756,10 +805,10 @@ final class AppModel {
             signedWithCertificate: previous?.signedWithCertificate,
             sourceName: sourceName,
             localIPAURL: downloadedURL,
-            platform: await localPlatform(of: downloadedURL),
-            downloadURL: version.downloadURL
-        )
-        upsertLibraryApp(libraryEntry)
+            platform: meta?.platform,
+            downloadURL: version.downloadURL,
+            minOSVersion: meta?.minOSVersion ?? version.minOSVersion
+        ))
 
         await process(job, ipaURL: downloadedURL, bundleIdentifier: app.bundleIdentifier,
                       libraryID: libraryEntry.id, request: request)
@@ -834,8 +883,12 @@ final class AppModel {
     }
 
     private func localPlatform(of ipaURL: URL) async -> AppPlatform? {
+        await localMetadata(of: ipaURL)?.platform
+    }
+
+    private func localMetadata(of ipaURL: URL) async -> IPAMetadata? {
         try? await Task.detached(priority: .userInitiated) {
-            try IPAInspector.inspect(ipaURL).platform
+            try IPAInspector.inspect(ipaURL)
         }.value
     }
 
@@ -851,15 +904,26 @@ final class AppModel {
     func installLibraryApp(_ app: LibraryApp, request: InstallRequest) -> InstallJob {
         let job = InstallJob(appName: app.name, deviceName: request.targetName)
         job.isAutomatic = request.isAutomaticRefresh
+        job.setTarget(request, bundleIdentifier: app.bundleIdentifier)
         enqueue(job) { [weak self] in
             await self?.runLocal(job, appID: app.id, request: request)
         }
         return job
     }
 
-    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request: InstallRequest) async {
+    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request original: InstallRequest) async {
+        var request = original
+        // Jobs before this one may have changed which file the install renews
+        // from, so look it up now rather than when the job was queued.
+        if let record = installRecords.first(where: { $0.id == job.recordID }) {
+            request.keptIPAURL = keptIPA(for: record)
+            if request.keptIPAURL == nil {
+                request.options = InstallHistory.options(
+                    from: record, installing: library.first { $0.id == appID }?.version)
+            }
+        }
         guard let libApp = library.first(where: { $0.id == appID }),
-              let input = libApp.localIPAURL,
+              let input = request.keptIPAURL ?? libApp.localIPAURL,
               FileManager.default.fileExists(atPath: input.path) else {
             job.fail(String(localized: "Yerel IPA dosyası bulunamadı."))
             return
@@ -893,10 +957,19 @@ final class AppModel {
     /// Signs the local .ipa as requested (or keeps its signature), then
     /// installs it on the device or saves it to the chosen file.
     private func process(_ job: InstallJob, ipaURL: URL, bundleIdentifier: String,
-                         libraryID: LibraryApp.ID, request: InstallRequest) async {
+                         libraryID: LibraryApp.ID, request original: InstallRequest) async {
         if Task.isCancelled { return }
+        var request = original
+        // The app may be imported again meanwhile: remember what this job
+        // installs, and keep its file until the job ends.
+        let version = library.first { $0.id == libraryID }?.version
+        ipaInUse = ipaURL
+        defer {
+            ipaInUse = nil
+            deleteUnusedIPAs([ipaURL])
+        }
         if request.destination == .device, let device = request.device,
-           let problem = await platformProblem(ipaURL, device: device) {
+           let problem = await compatibilityProblem(ipaURL, device: device, request: request) {
             job.fail(String(localized: "Kurulum başarısız: \(problem)")); return
         }
 
@@ -904,6 +977,16 @@ final class AppModel {
         // a free account's App IDs for an app that cannot open.
         if request.mode != .keepSignature, await isEncrypted(ipaURL) {
             job.fail(IPAError.encrypted.localizedDescription); return
+        }
+
+        // Renewals need the tweaks and other chosen files again, so keep copies.
+        if request.destination == .device, !request.options.files.isEmpty {
+            do {
+                let options = request.options
+                request.options = try await Task.detached(priority: .userInitiated) {
+                    try SigningFileStore.standard.keeping(options)
+                }.value
+            } catch { job.fail(String(localized: "İmzalama başarısız: \(describe(error))")); return }
         }
 
         // Sign, or use the file as it is.
@@ -968,7 +1051,9 @@ final class AppModel {
             do {
                 try await installToDevice(job, device: device, ipaURL: readyURL,
                                           bundleID: options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier,
-                                          removeExisting: request.removeExisting)
+                                          removeExisting: request.removeExisting, keepsData: request.keepsData)
+            } catch let error as DataTransferError {
+                job.fail(error.localizedDescription); return
             } catch { job.fail(Self.installFailureMessage(error.localizedDescription)); return }
             job.stage = .done
             job.message = String(localized: "Tamamlandı")
@@ -980,7 +1065,8 @@ final class AppModel {
             }
             let installedID = options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier
             recordInstall(libraryID: libraryID, device: device, request: request,
-                          bundleIdentifier: installedID, expiresAt: appleExpiry)
+                          bundleIdentifier: installedID, expiresAt: appleExpiry,
+                          version: version, ipaURL: ipaURL)
             if request.openWithJIT {
                 // Not part of the job: the debugger may wait minutes for the
                 // app, and the next install should not wait for it.
@@ -1068,25 +1154,61 @@ final class AppModel {
         return output
     }
 
-    /// Rejects a platform mismatch (e.g. an iOS app onto an Apple TV) up front,
-    /// before signing — the most common cause of "application verification failed".
-    private func platformProblem(_ ipaURL: URL, device: Device) async -> String? {
-        guard let meta = try? await Task.detached(priority: .utility, operation: {
-            try IPAInspector.inspect(ipaURL)
-        }).value else { return nil }
-        return Self.platformMismatch(families: meta.deviceFamilies, kind: device.kind)
+    /// Rejects an app the device cannot run (an iOS app on an Apple TV, or one
+    /// that needs a newer system) before signing.
+    private func compatibilityProblem(_ ipaURL: URL, device: Device, request: InstallRequest) async -> String? {
+        guard let meta = await localMetadata(of: ipaURL) else { return nil }
+        if let mismatch = Self.platformMismatch(families: meta.deviceFamilies, kind: device.kind) { return mismatch }
+        let lowersMinimum = request.mode != .keepSignature && request.options.supportOlderOS
+        guard !lowersMinimum, let minimum = meta.minOSVersion, !device.canRun(minimumOSVersion: minimum) else { return nil }
+        return Self.systemProblem(minimum: minimum, device: device)
+    }
+
+    static func systemProblem(minimum: String, device: Device) -> String {
+        String(localized: "Bu sürüm \(device.kind.osName) \(minimum) veya üstünü gerektiriyor; \(device.name) \(device.osVersion) kullanıyor.")
     }
 
     /// Uploads and installs the signed IPA onto the device via the idevice backend.
     private func installToDevice(_ job: InstallJob, device: Device, ipaURL: URL,
-                                bundleID: String, removeExisting: Bool) async throws {
+                                bundleID: String, removeExisting: Bool, keepsData: Bool) async throws {
         let udid = device.udid
+        var savedData: AppDataBackup?
 
         // Optionally remove any existing install first. This resolves upgrade
         // conflicts (e.g. MismatchedApplicationIdentifierEntitlement) when the
         // installed copy was signed with a different identity. Best-effort: an
         // absent app is fine.
         if removeExisting {
+            if keepsData {
+                // Nothing is removed unless all of the data is on the Mac.
+                do {
+                    let apps = try await Task.detached(priority: .userInitiated) {
+                        try DeviceService.installedApps(udid: udid)
+                    }.value
+                    if let old = apps.first(where: { $0.bundleIdentifier == bundleID }) {
+                        savedData = try await exportData(bundleIdentifier: bundleID, appName: old.name,
+                                                         appVersion: old.version, device: device, job: job,
+                                                         from: 0.7, to: 0.75)
+                        // Documents alone are not the data the user asked to keep.
+                        if savedData?.documentsOnly == true { throw DataTransferError.onlyDocuments }
+                        if var pending = savedData {
+                            try Task.checkCancellation()
+                            AppDataStore.standard.settlePending(of: bundleID, on: udid)
+                            pending.awaitsRestoreOn = udid
+                            try AppDataStore.standard.save(pending)
+                            savedData = pending
+                        }
+                    } else {
+                        // An earlier try removed the app and then failed.
+                        savedData = AppDataStore.standard.pendingBackup(of: bundleID, on: udid)
+                    }
+                } catch let error as DataTransferError {
+                    throw error
+                } catch {
+                    throw DataTransferError.backupFailed(describe(error))
+                }
+                try Task.checkCancellation()
+            }
             job.stage = .installing
             job.message = String(localized: "Mevcut sürüm kaldırılıyor")
             _ = try? await Task.detached(priority: .userInitiated) {
@@ -1098,9 +1220,30 @@ final class AppModel {
         job.message = InstallJob.Stage.installing.label
         job.progress = max(job.progress, 0.75)
         let path = ipaURL.path
-        try await Task.detached(priority: .userInitiated) {
-            try DeviceService.install(udid: udid, ipaPath: path)
-        }.value
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try DeviceService.install(udid: udid, ipaPath: path)
+            }.value
+        } catch {
+            guard savedData != nil else { throw error }
+            throw DataTransferError.installFailedAfterRemoval(Self.installFailureMessage(error.localizedDescription))
+        }
+        if let savedData {
+            do {
+                // In a task of its own: stopping the job now must not leave
+                // the new copy without its data.
+                try await Task {
+                    try await self.importData(savedData, bundleIdentifier: bundleID, device: device, job: job,
+                                              from: 0.9, to: 1)
+                }.value
+            } catch {
+                // The app is installed and the backup stays; say how to retry.
+                job.notes.append(String(localized: "Uygulama verileri geri yüklenemedi: \(describe(error)) Yedek duruyor; Cihazlar sayfasında uygulamanın Verileri… düğmesinden yeniden deneyin."))
+            }
+        }
+        // The app is on the device again; what is in it now is newer than any
+        // backup that was still waiting.
+        AppDataStore.standard.settlePending(of: bundleID, on: udid)
         job.progress = 1.0
     }
 

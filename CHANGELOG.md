@@ -17,6 +17,7 @@ version is 0, minor versions may include breaking changes.
   you about them and updates one app or all of them. A Shortcuts action renews every app.
 - A reminder has a button that renews every app, and so does the menu of Preen's icon on the
   Home Screen.
+- My Apps can be searched and sorted by time left or name, from four apps on.
 - Swipe an app to renew or remove it and a certificate to delete it, and drag your sources
   into the order you like.
 - Change an app's name, icon and version number when you install it, allow older iOS versions

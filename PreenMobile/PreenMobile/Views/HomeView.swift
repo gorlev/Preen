@@ -14,17 +14,28 @@ struct HomeView: View {
     @State private var asksLink = false
     @State private var link = ""
     @State private var removing: ManagedApp?
+    @State private var search = ""
+    @AppStorage("appSort") private var sort = AppSort.timeLeft
 
     private var plan: HomePlan {
-        HomePlan(apps: model.apps, installing: model.installation?.app, now: model.now())
+        HomePlan(apps: model.apps, installing: model.installation?.app, sort: sort, now: model.now())
     }
 
+    private var isSearching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
+
     var body: some View {
-        NavigationStack {
+        let plan = plan
+        let offersFinding = plan.entries.count >= AppSearch.minimumCount
+        return NavigationStack {
             content(plan)
+                .findsApps(isOn: offersFinding || isSearching, inToolbar: isWide, search: $search)
                 .navigationTitle("Uygulamalarım")
                 .toolbarTitleDisplayMode(.inlineLarge)
-                .toolbar { addMenu }
+                .toolbar {
+                    if offersFinding { ToolbarItem(placement: .topBarTrailing) { sortMenu } }
+                    if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+                    ToolbarItem(placement: .topBarTrailing) { addMenu }
+                }
         }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: [.ipa]) { result in
             guard case .success(let file) = result else { return }
@@ -47,6 +58,15 @@ struct HomeView: View {
         .confirmsRemoval(of: $removing)
     }
 
+    private var sortMenu: some View {
+        Menu("Sırala", systemImage: "arrow.up.arrow.down") {
+            Picker("Sırala", selection: $sort) {
+                Text("Kalan Süre").tag(AppSort.timeLeft)
+                Text("Ad").tag(AppSort.name)
+            }
+        }
+    }
+
     private var addMenu: some View {
         Menu("Uygulama Ekle", systemImage: "plus") {
             Button("Dosyalar'dan Seç", systemImage: "doc") { picksFile = true }
@@ -60,8 +80,9 @@ struct HomeView: View {
 
     private func content(_ plan: HomePlan) -> some View {
         let updatable = model.updatableApps.map(\.id)
-        let updates = plan.entries.filter { updatable.contains($0.id) }
-        let others = plan.entries.filter { !updatable.contains($0.id) }
+        let found = plan.entries.filter { AppSearch.matches($0.name, search) }
+        let updates = found.filter { updatable.contains($0.id) }
+        let others = found.filter { !updatable.contains($0.id) }
         let isSplit = isWide && height == .regular && !plan.entries.isEmpty
         return HStack(spacing: 0) {
             if isSplit {
@@ -74,17 +95,19 @@ struct HomeView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             list(plan) {
-                if !isSplit { Section { StatusCard(plan: plan) } }
+                if !isSplit, !isSearching { Section { StatusCard(plan: plan) } }
                 if !updates.isEmpty {
-                    Section { rows(updates) } header: { UpdatesHeader(count: updates.count) }
+                    // The button updates every app, not only those found.
+                    Section { rows(updates) } header: { UpdatesHeader(count: isSearching ? 0 : updates.count) }
                 }
                 if !others.isEmpty {
                     Section { rows(others) } header: {
                         if !updates.isEmpty { Text("Diğerleri").foregroundStyle(Color.muted) }
                     }
                 }
-                if !isSplit, ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
+                if !isSplit, !isSearching, ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
             }
+            .overlay { if isSearching, found.isEmpty { ContentUnavailableView.search(text: search) } }
         }
         .frame(maxWidth: isSplit ? 1_120 : nil)
         .frame(maxWidth: .infinity)
@@ -126,6 +149,20 @@ struct HomeView: View {
                             .tint(.accentColor)
                     }
                 }
+        }
+    }
+}
+
+private extension View {
+    /// A search field that scrolls away with the list, or in the toolbar where
+    /// there is room.
+    @ViewBuilder func findsApps(isOn: Bool, inToolbar: Bool, search: Binding<String>) -> some View {
+        if isOn {
+            searchable(text: search, placement: inToolbar ? .toolbar : .navigationBarDrawer(displayMode: .automatic),
+                       prompt: Text("Uygulama ara"))
+                .autocorrectionDisabled()
+        } else {
+            self
         }
     }
 }

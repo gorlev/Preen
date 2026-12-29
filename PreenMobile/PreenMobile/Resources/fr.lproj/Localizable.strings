@@ -276,6 +276,7 @@
 "%@ %@, kur" = "Installer %1$@ %2$@";
 "%@ sürümü daha yeni bir iOS istiyor. %@ kurulur." = "La version %1$@ exige un iOS plus récent. La %2$@ sera installée.";
 "Tüm Uygulamalar" = "Toutes les apps";
+"Kalan Süre" = "Temps restant";
 "Ad" = "Nom";
 "Son Güncelleme" = "Dernière mise à jour";
 "Sırala" = "Trier par";

@@ -18,6 +18,20 @@ struct HomePlanTests {
         #expect(plan([]).headline == .noApps)
     }
 
+    @Test func theOrderDoesNotChangeTheHeadline() {
+        let (a, b) = (Sample.app("a", days: 200), Sample.app("b", days: -2))
+        let plan = HomePlan(apps: [b, a], sort: .name, now: Sample.now)
+        #expect(plan.entries.map(\.id) == [a.id, b.id])
+        #expect(plan.headline == .expired([b]))
+    }
+
+    @Test(arguments: [("Instagram", "instagram"), ("Işık", "isik"), ("İzle", "izle"), ("Çeviri", " cevir "), ("YouTube", "tube")])
+    func searchIgnoresCaseAndAccents(name: String, query: String) {
+        #expect(AppSearch.matches(name, query))
+        #expect(!AppSearch.matches(name, "xq"))
+        #expect(AppSearch.matches(name, " "))
+    }
+
     @Test func aNewAppComesLastAndAnUpdateInPlace() {
         let app = Sample.app("a", days: 5)
         #expect(plan([app], installing: film).entries == [.app(app), .new(film)])

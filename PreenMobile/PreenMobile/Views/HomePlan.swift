@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// The main screen: the apps, the one that stops opening first on top.
+/// The main screen: the apps in the chosen order and the most urgent fact.
 struct HomePlan: Equatable {
     enum Entry: Identifiable, Equatable {
         case app(ManagedApp)
         /// Being installed for the first time.
         case new(IncomingApp)
+
+        var name: String {
+            switch self {
+            case .app(let app): app.name
+            case .new(let app): app.title
+            }
+        }
 
         var id: UUID {
             switch self {
@@ -33,12 +40,13 @@ struct HomePlan: Equatable {
     /// Whether an app that can be renewed here has run out or soon will.
     var isUrgent: Bool
 
-    init(apps: [ManagedApp], installing: IncomingApp? = nil, now: Date, calendar: Calendar = .current) {
+    init(apps: [ManagedApp], installing: IncomingApp? = nil, sort: AppSort = .timeLeft, now: Date,
+         calendar: Calendar = .current) {
         let sorted = RenewalRules.byUrgency(apps)
         let today = calendar.startOfDay(for: now)
         func left(_ app: ManagedApp) -> Int? { app.daysLeft(at: now, calendar: calendar) }
 
-        entries = sorted.map(Entry.app)
+        entries = sort.sorted(apps).map(Entry.app)
         // An update shows on the app it replaces.
         if let installing, installing.replaces == nil { entries.append(.new(installing)) }
 

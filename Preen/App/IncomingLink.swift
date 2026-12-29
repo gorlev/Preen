@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// A link Preen handles: `preen://library` (from the widget) and links that
-/// add a source, in the forms web pages use: `preen://source?url=…`,
+/// A link Preen handles: `preen://library` (from the widget), `preen://renew`
+/// (renews every app on the iPhone, for a shortcut) and links that add a source, in the forms web pages use: `preen://source?url=…`,
 /// `preen://altstoresource?url=…` and `preen://source/https://…`. The Mac app
 /// takes them with the `altstore` and `sidestore` schemes too.
 enum IncomingLink: Equatable {
     case library
+    case renew
     /// The source address as given; adding it validates it.
     case addSource(String)
 
@@ -16,8 +17,8 @@ enum IncomingLink: Equatable {
     init?(_ url: URL) {
         guard !url.isFileURL else { return nil }
         let host = url.host?.lowercased() ?? ""
-        if url.scheme?.lowercased() == "preen", host == "library" {
-            self = .library
+        if url.scheme?.lowercased() == "preen", let own = ["library": Self.library, "renew": .renew][host] {
+            self = own
             return
         }
         guard Self.sourceHosts.contains(host), let address = Self.address(in: url) else { return nil }

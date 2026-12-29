@@ -44,6 +44,12 @@ struct IncomingLinkTests {
         #expect(link("altstore://library") == nil)
     }
 
+    @Test("The shortcut's link that renews every app")
+    func renewLink() {
+        #expect(link("preen://renew") == .renew)
+        #expect(link("altstore://renew") == nil)
+    }
+
     @Test("Links Preen does not handle", arguments: [
         "preen://source",
         "preen://source?url=",

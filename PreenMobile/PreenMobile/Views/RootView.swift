@@ -69,6 +69,7 @@ struct RootView: View {
             switch IncomingLink(url) {
             case .addSource(let address): (local, linkedSource) = (nil, address)
             case .library: (local, tab) = (nil, .apps)
+            case .renew: Task { await model.renewOnRequest() }
             case nil:
                 guard url.isFileURL else { return }
                 (local, tab) = (nil, .apps)

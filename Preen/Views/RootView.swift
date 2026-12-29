@@ -191,7 +191,8 @@ struct RootView: View {
             NSApp.activate(ignoringOtherApps: true)
         case .addSource(let sourceURL):
             addIncomingSource(sourceURL)
-        case nil:
+        // Only on the phone.
+        case .renew, nil:
             break
         }
     }

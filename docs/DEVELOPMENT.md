@@ -154,6 +154,14 @@ the same and the device page does not offer the feature; CI builds it this way.
 - `Services/PhoneClientService.swift`: the calls into the Rust crate and the temporary folder
   for a transfer. The folder holds the Apple session, so it is owner-only and always deleted.
 - `Models/PhoneTransfer.swift`: the files both apps exchange. Both apps compile it.
+- `Services/PhoneAppFeed.swift`: the published builds in `site/source.json` and the check of their
+  signature. Both apps compile it.
+
+Preen on the phone replaces itself (`PreenMobile/Model/PreenUpdate.swift`). iOS puts a new version
+of a running app in place only once that app has quit, so `preen_local_replace_self` returns when
+iOS waits for that, and Preen quits. What was installed is noted before (`PreenInstall` in
+`phone.json`); the next start compares it with the version that runs, then tells the Mac or says
+that the update did not work.
 
 The Mac syncs when a phone with Preen connects, before renewing installs that are due, and
 after the last job or a removal. It first reads `phone-state.json` and moves the expiry dates

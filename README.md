@@ -111,6 +111,7 @@
 - A `preen://source?url=…` link on a web page adds a source there and on the Mac.
 - It signs with a free or paid Apple ID or your own certificate. On the same network, both
   apps keep each other up to date; you can also send your certificates from the Mac.
+- It updates itself without the Mac, and accepts a new version only with Preen's signature.
 - Renew every app from a reminder, from the menu of Preen's icon or with a **Shortcuts** action.
 - Renewing and installing need Wi-Fi and do not work over mobile data. With a free account,
   Preen for iPhone takes one of the three app places and has to be renewed every 7 days too.

@@ -28,7 +28,11 @@ struct UpdateChoiceRows: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if model.offersUpdateChoices(for: app) {
+        if app.isPreen, let new = model.preenUpdate?.app {
+            row("Yeni sürüm", version: new.release.version) { updateButton }
+                .multilineTextAlignment(.leading)
+                .padding(.top, 14)
+        } else if model.offersUpdateChoices(for: app) {
             let showsUpdates = model.origin(of: app)?.ignoresUpdates != true
             VStack(spacing: 0) {
                 Toggle("Güncellemeleri göster", isOn: Binding(
@@ -38,13 +42,7 @@ struct UpdateChoiceRows: View {
                     .frame(minHeight: 46)
                 if let update = model.sources.updates[app.id], app.isSignedHere {
                     Divider()
-                    row("Yeni sürüm", version: update.version.version) {
-                        Button("Güncelle") {
-                            close()
-                            model.offerUpdate(for: app.id)
-                        }
-                        .disabled(model.isBusy)
-                    }
+                    row("Yeni sürüm", version: update.version.version) { updateButton }
                 } else if showsUpdates, let skipped = model.skippedVersion(of: app) {
                     Divider()
                     row("Atlanan sürüm", version: skipped) {
@@ -71,6 +69,14 @@ struct UpdateChoiceRows: View {
             .multilineTextAlignment(.leading)
             .padding(.top, 14)
         }
+    }
+
+    private var updateButton: some View {
+        Button("Güncelle") {
+            close()
+            model.offerUpdate(for: app.id)
+        }
+        .disabled(model.isBusy)
     }
 
     private func row(_ title: LocalizedStringKey, version: String,

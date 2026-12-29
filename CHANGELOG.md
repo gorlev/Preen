@@ -47,6 +47,9 @@ version is 0, minor versions may include breaking changes.
   the phone, so that you need not add them there again.
 - The Mac shows when Preen on an iPhone can be updated: in the sidebar, on the device, in the
   menu bar panel and with a notification.
+- Preen on the iPhone can update itself, without the Mac: it downloads the new version, accepts
+  it only with Preen's signature, and closes while iOS puts it in place. The Mac never replaces
+  it with an older copy.
 
 ### Fixed
 - With a free Apple ID, apps you had installed with another account no longer take up its three

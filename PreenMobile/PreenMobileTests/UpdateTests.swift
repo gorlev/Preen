@@ -233,7 +233,7 @@ struct UpdateTests {
                                   records: [Sample.record(Sample.ownID, days: 5)]))
         let model = PhoneModel(store: store, backend: LivePhoneBackend(), reminders: reminders,
                                ownBundleIdentifier: Sample.ownID, now: { Sample.now },
-                               running: .init(version: "0.5.1", build: "1"), newestPreen: { "0.6" })
+                               running: .init(version: "0.5.1", build: "1"), newestPreen: { PublishedPreen(version: "0.6") })
         await model.checkForUpdates()
         await model.checkForUpdates()
         #expect(reminders.announced.map(\.items.first?.version) == ["0.6"])

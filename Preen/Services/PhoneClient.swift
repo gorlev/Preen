@@ -25,14 +25,17 @@ enum PhoneClient {
 
     enum Offer: Equatable, Sendable {
         case update, reinstall
+        /// The phone has updated itself past this Mac's copy, so the
+        /// published one is installed again, never the older one.
+        case reinstallPublished
     }
 
     /// `isSameFile` says whether the bundled app is the one installed last,
-    /// nil when that is not known. An older app is never called an update.
+    /// nil when that is not known. An older app is never offered.
     static func offer(bundled: String, installed: String?, isSameFile: Bool?) -> Offer {
         guard let installed else { return isSameFile == false ? .update : .reinstall }
         if AppModel.isNewer(bundled, than: installed) { return .update }
-        if AppModel.isNewer(installed, than: bundled) { return .reinstall }
+        if AppModel.isNewer(installed, than: bundled) { return .reinstallPublished }
         return isSameFile == false ? .update : .reinstall
     }
 

@@ -38,7 +38,9 @@ extension PhoneModel {
         activity = .installing
         isStopping = false
         installProblem = nil
-        let queue = updatableApps.map(\.id)
+        // Preen closes for its own update, so it comes last and asks first.
+        let preen = updatableApps.first(where: \.isPreen)?.id
+        let queue = updatableApps.filter { !$0.isPreen }.map(\.id)
         var failed: (app: IncomingApp, problem: PhoneProblem)?
         for (index, id) in queue.enumerated() {
             guard !isStopping, let new = newVersion(of: id) else { continue }
@@ -49,9 +51,14 @@ extension PhoneModel {
             if failed == nil { failed = (app, problem) }
             if problem.endsRun { break }
         }
+        let wasStopped = isStopping
         (isUpdatingMore, isStopping) = (false, false)
         activity = .idle
-        if let failed { (incoming, installProblem) = (failed.app, failed.problem) }
+        if let failed {
+            (incoming, installProblem) = (failed.app, failed.problem)
+        } else if let preen, !wasStopped {
+            offerUpdate(for: preen)
+        }
     }
 
     private func run(_ app: IncomingApp) async -> PhoneProblem? {
@@ -59,6 +66,10 @@ extension PhoneModel {
         installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
         var problem: PhoneProblem?
         do { try await install(app) } catch { problem = await explained(error) }
+        if app.preen != nil, problem == nil {
+            installation?.stage = .closing
+            await quit()
+        }
 
         installation = nil
         return problem
@@ -107,7 +118,9 @@ extension PhoneModel {
         let chosen = InstallRules.options(for: app.version, replacing: previous)
             .applyingPhoneChanges(from: app.startOptions, to: app.options)
         // Without spaces around what was typed.
-        let options = chosen.takingPhoneOptions(from: chosen)
+        var options = chosen.takingPhoneOptions(from: chosen)
+        // The next start knows the new Preen by its version.
+        if app.preen != nil { options.bundleVersion = "" }
         let name = InstallRules.name(of: app, options: options, replacing: previous)
         let signed = folder.appending(path: "signed.ipa")
         let provision = try await sign(ipa, to: signed, for: target, with: signer, name: name, options: options, in: folder)
@@ -117,6 +130,10 @@ extension PhoneModel {
         try await requireWiFi()
         try checkStop()
         installation?.stage = .installing
+        if let preen = app.preen {
+            guard let (record, _) = made(app, name, provision, target, options: options, previous: previous) else { return }
+            return try await replacePreen(with: signed, preen.release, record)
+        }
         // What the phone is going to list.
         let version = options.bundleVersion.isEmpty ? contents.metadata.version : options.bundleVersion
         let outcome = try await install(signed, provision, with: certificate(for: signer), version: version, replacing: target.replaces)
@@ -156,8 +173,19 @@ extension PhoneModel {
             }
         }
         try checkStop()
-        let contents = try await Task.detached(priority: .userInitiated) { try IPAFile(reading: ipa) }.value
-        if let refusal = refusal(of: contents, options: app.options) { throw refusal }
+        let (preen, isPreenGenuine) = (app.preen, isPreenGenuine)
+        let contents = try await Task.detached(priority: .userInitiated) {
+            if let preen, !isPreenGenuine(ipa, preen.signature) { throw PhoneProblem(.notFromPreen, details: "signature") }
+            return try IPAFile(reading: ipa)
+        }.value
+        if let preen {
+            // An older file has a valid signature too.
+            let found = PhoneAppRelease(version: contents.metadata.version, build: contents.metadata.buildVersion ?? "")
+            guard found == preen.release, found.isNewer(than: running) else {
+                throw PhoneProblem(.notFromPreen, details: "\(found.version) (\(found.build)) ≠ \(preen.release.version) (\(preen.release.build))")
+            }
+        }
+        if let refusal = refusal(of: contents, options: app.options, isPreenRelease: preen != nil) { throw refusal }
         let found = contents.metadata.bundleIdentifier
         guard app.bundleIdentifier.isEmpty || app.bundleIdentifier.caseInsensitiveCompare(found) == .orderedSame else {
             throw PhoneProblem(.otherFile, details: "\(found) ≠ \(app.bundleIdentifier)")
@@ -230,7 +258,17 @@ extension PhoneModel {
 
     private func record(_ app: IncomingApp, _ name: String, _ provision: AppProvision, _ target: InstallRules.Target,
                         options: SigningOptions, previous: InstallRecord?) async throws {
-        guard var state else { return }
+        guard let (record, origin) = made(app, name, provision, target, options: options, previous: previous) else { return }
+        try save(record, origin, version: app.version)
+        tidyIcons()
+        // The app is installed whether or not the list can be read now.
+        do { try await readPhone() } catch { await updateReminders() }
+    }
+
+    /// What there is to note about an install.
+    private func made(_ app: IncomingApp, _ name: String, _ provision: AppProvision, _ target: InstallRules.Target,
+                      options: SigningOptions, previous: InstallRecord?) -> (InstallRecord, AppOrigin)? {
+        guard let state else { return nil }
         let certificate = certificate(for: app.signer)
         let mode = certificate == nil ? SigningMode.appleID : .certificate
         var record = previous ?? InstallRecord(
@@ -251,12 +289,19 @@ extension PhoneModel {
                                skippedVersion: known?.skippedVersion, ignoresUpdates: known?.ignoresUpdates,
                                choiceChangedAt: known?.choiceChangedAt)
         if case .download(_, let source?) = app.origin { (origin.sourceURL, origin.name) = (source, app.name) }
+        return (record, origin)
+    }
 
+    /// Notes an install here and for the Mac.
+    func save(_ record: InstallRecord, _ origin: AppOrigin? = nil, version: String) throws {
+        guard var state else { return }
+        let id = record.bundleIdentifier
         state.records = state.records.filter { $0.bundleIdentifier != id } + [record]
-        state.origins = (state.origins ?? []).filter { $0.installedBundleIdentifier != id } + [origin]
+        if let origin { state.origins = (state.origins ?? []).filter { $0.installedBundleIdentifier != id } + [origin] }
         self.state = state
         apps = apps.filter { $0.record.bundleIdentifier != id } + [
-            ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: app.version, isPreen: false)
+            ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: version,
+                       isPreen: id == ownBundleIdentifier)
                 .signed(by: certificates).compared(with: state.account),
         ]
         try store.save(state)
@@ -265,9 +310,6 @@ extension PhoneModel {
             changes.removed?.removeAll { $0 == id }
             changes.renewals.removeAll { $0.bundleIdentifier == id }
         }
-        tidyIcons()
-        // The app is installed whether or not the list can be read now.
-        do { try await readPhone() } catch { await updateReminders() }
     }
 
     /// Removes an app and its data from this phone. Never Preen itself.

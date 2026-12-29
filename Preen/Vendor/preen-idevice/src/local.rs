@@ -23,7 +23,7 @@ use std::num::NonZeroU32;
 use std::os::raw::c_char;
 use std::path::Path;
 use std::pin::Pin;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use idevice::{
@@ -58,6 +58,10 @@ const PROFILE_TIMEOUT: Duration = Duration::from_secs(30);
 /// For one part of an upload, not the whole.
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(60);
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
+/// Without a report for this long, iOS waits for the calling app to quit.
+const HANDOVER_QUIET: Duration = Duration::from_secs(3);
+const HANDOVER_START_TIMEOUT: Duration = Duration::from_secs(30);
+const HANDOVER_POLL: Duration = Duration::from_millis(250);
 const UNINSTALL_TIMEOUT: Duration = Duration::from_secs(120);
 const UPLOAD_PART: usize = 1024 * 1024;
 
@@ -1046,7 +1050,16 @@ async fn install_profile(path: String) -> Result<Value, String> {
     Ok(json!({ "ok": true, "route": agent.route.json() }))
 }
 
-async fn install_ipa(path: String) -> Result<Value, String> {
+/// How an install ends for the caller.
+#[derive(Clone, Copy)]
+enum Finish {
+    Installed,
+    /// iOS replaces a running app only once it has quit: it takes the package
+    /// and then waits for that.
+    WaitsForQuit,
+}
+
+async fn install_ipa(path: String, finish: Finish) -> Result<Value, String> {
     let mut file = tokio::fs::File::open(&path).await.map_err(estr)?;
     let name = Path::new(&path)
         .file_name()
@@ -1057,12 +1070,18 @@ async fn install_ipa(path: String) -> Result<Value, String> {
     let mut afc = open::<AfcClient>().await?;
     let uploaded = upload(&mut afc.client, &mut file, &staged).await;
     let installed = match uploaded {
-        Ok(()) => install_staged(&staged).await,
+        Ok(()) => match finish {
+            Finish::Installed => install_staged(&staged).await,
+            Finish::WaitsForQuit => hand_over_staged(&staged).await,
+        },
         Err(error) => Err(error),
     };
     // Whatever happened, the uploaded copy must not stay behind and use up the
-    // phone's space. Fails when the installer has already taken it away.
-    let _ = tokio::time::timeout(STAGE_TIMEOUT, afc.client.remove(&staged)).await;
+    // phone's space. Fails when the installer has already taken it away. One
+    // that waits may still need it; the next install replaces and removes it.
+    if installed.is_err() || matches!(finish, Finish::Installed) {
+        let _ = tokio::time::timeout(STAGE_TIMEOUT, afc.client.remove(&staged)).await;
+    }
     Ok(json!({
         "ok": true,
         "route": installed?.json(),
@@ -1110,6 +1129,38 @@ async fn install_staged(staged: &str) -> Result<Route, String> {
     )
     .await?;
     note("this phone: app installed");
+    Ok(proxy.route)
+}
+
+/// Starts the install of the calling app itself. Returns once iOS has gone
+/// quiet after its first reports, which is when it waits for the app to quit.
+/// The install goes on without this connection.
+async fn hand_over_staged(staged: &str) -> Result<Route, String> {
+    let mut proxy = open::<InstallationProxyClient>().await?;
+    let last: Arc<Mutex<Option<Instant>>> = Arc::default();
+    let report = |(_, last): (u64, Arc<Mutex<Option<Instant>>>)| async move {
+        *last.lock().unwrap_or_else(|error| error.into_inner()) = Some(Instant::now());
+    };
+    let started = Instant::now();
+    let install = proxy
+        .client
+        .install_with_callback(staged, None, report, last.clone());
+    let mut install = std::pin::pin!(install);
+    loop {
+        if let Ok(result) = tokio::time::timeout(HANDOVER_POLL, install.as_mut()).await {
+            result.map_err(|error| describe(&error))?;
+            break;
+        }
+        let heard = *last.lock().unwrap_or_else(|error| error.into_inner());
+        match heard {
+            Some(at) if at.elapsed() >= HANDOVER_QUIET => break,
+            None if started.elapsed() >= HANDOVER_START_TIMEOUT => {
+                return Err("installing the app timed out".into());
+            }
+            _ => {}
+        }
+    }
+    note("this phone: handed over the calling app");
     Ok(proxy.route)
 }
 
@@ -1325,7 +1376,15 @@ pub extern "C" fn preen_local_install_profile(path: *const c_char) -> *mut c_cha
 #[no_mangle]
 pub extern "C" fn preen_local_install_ipa(path: *const c_char) -> *mut c_char {
     let path = from_c(path);
-    ffi_guard(|| respond(block_on(|| install_ipa(path))))
+    ffi_guard(|| respond(block_on(|| install_ipa(path, Finish::Installed))))
+}
+
+/// Starts to install the signed .ipa at `path` over the calling app, which has
+/// to quit once this returns.
+#[no_mangle]
+pub extern "C" fn preen_local_replace_self(path: *const c_char) -> *mut c_char {
+    let path = from_c(path);
+    ffi_guard(|| respond(block_on(|| install_ipa(path, Finish::WaitsForQuit))))
 }
 
 /// Removes the app `bundle_id` and its data from this phone.

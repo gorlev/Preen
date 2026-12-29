@@ -14,6 +14,9 @@ protocol PhoneBackend: Sendable {
     func installProfile(at url: URL) async throws
     /// Uploads and installs a signed .ipa.
     func installApp(at url: URL) async throws
+    /// Uploads a new Preen. iOS puts it in place once this app has quit,
+    /// which is due when this returns.
+    func replacePreen(with url: URL) async throws
     /// Removes an app and its data.
     func uninstallApp(_ bundleIdentifier: String) async throws
     func checkConnection() async throws -> ConnectionCheck

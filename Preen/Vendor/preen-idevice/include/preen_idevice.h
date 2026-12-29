@@ -225,6 +225,11 @@ char *preen_local_install_profile(const char *path);
 // the calling app itself makes the system quit it, so no result arrives then.
 char *preen_local_install_ipa(const char *path);
 
+// The same for the calling app itself. iOS replaces it only once it has quit,
+// so this returns as soon as iOS waits for that; quit then. Whether it worked
+// shows at the next start.
+char *preen_local_replace_self(const char *path);
+
 // Removes the app bundle_id and its data. Returns {"ok":true,"route":{...}}.
 char *preen_local_uninstall(const char *bundle_id);
 

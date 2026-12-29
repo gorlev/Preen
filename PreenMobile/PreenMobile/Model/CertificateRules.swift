@@ -45,13 +45,12 @@ enum CertificateRules {
     /// user was shown as the one being updated.
     static func target(for bundleIdentifier: String, with certificate: PhoneCertificate, replacing replaced: ManagedApp?,
                        deviceApps: [DeviceApp], copies: [InstallRules.Copy], origins: [AppOrigin],
-                       ownBundleIdentifier preen: String) throws -> InstallRules.Target {
+                       ownBundleIdentifier preen: String, isPreenRelease: Bool = false) throws -> InstallRules.Target {
         let wanted = replaced?.record.bundleIdentifier ?? bundleIdentifier
         guard let own = self.bundleIdentifier(for: wanted, with: certificate) else {
             throw PhoneProblem(certificate: .notForApp(String(certificate.appID.dropLast())))
         }
-        // iOS would close Preen in the middle of its own update.
-        guard own != preen else { throw PhoneProblem(.isPreen) }
+        guard (own == preen) == isPreenRelease else { throw PhoneProblem(.isPreen) }
         // Another App ID would be another app next to the one to update.
         if let replaced, own != replaced.record.bundleIdentifier { throw PhoneProblem(.signedDifferently) }
         var target = InstallRules.Target(teamID: certificate.teamID, bundleIdentifier: own)

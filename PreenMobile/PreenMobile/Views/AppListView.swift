@@ -56,6 +56,8 @@ struct AppRow: View {
             } else if case .app(let app) = entry {
                 if case .failed = model.statuses[app.id] {
                     Text("Yenilenemedi").foregroundStyle(Color.warn)
+                } else if app.isPreen, let version = model.updatedPreen {
+                    Text("\(version) sürümüne güncellendi").foregroundStyle(Color.accentColor)
                 } else if app.isPreen, let update = model.preenUpdate {
                     Text(verbatim: update.summary).foregroundStyle(Color.accentColor)
                 } else if let update = model.sources.updates[app.id] {
@@ -143,6 +145,7 @@ struct AppRow: View {
         if let update = model.sources.updates[app.id] {
             parts.append(String(localized: "\(update.version.version) sürümü çıktı"))
         }
+        if app.isPreen, let version = model.updatedPreen { parts.append(String(localized: "\(version) sürümüne güncellendi")) }
         if app.isPreen, let update = model.preenUpdate { parts.append(update.summary) }
         switch model.statuses[app.id] {
         case .waiting: parts.append(String(localized: "Sırada"))
@@ -160,6 +163,7 @@ private extension PreenUpdate {
     var summary: String {
         switch self {
         case .onMac: String(localized: "Yeni sürüm Mac'inizde hazır")
+        case .here(let new): String(localized: "\(new.release.version) sürümü çıktı")
         case .published(let version): String(localized: "\(version) sürümü çıktı")
         }
     }
@@ -192,6 +196,7 @@ extension Installation.Stage {
         case .downloading(nil): String(localized: "İndiriliyor")
         case .signing: String(localized: "İmzalanıyor")
         case .installing: String(localized: "Kuruluyor")
+        case .closing: String(localized: "Preen kapanıyor")
         }
     }
 }

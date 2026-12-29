@@ -396,3 +396,11 @@
 "Otomatik yenileme hazır. Saati ve günleri kestirmede değiştirebilirsiniz." = "Automatic renewal is ready. You can change the time and days in the shortcut.";
 "Kestirmeyi Çalıştır" = "Run Shortcut";
 "Tamamlandı" = "Completed";
+"Preen bu dosyayla güncellenemez ve kendini kaldıramaz. Yeni sürümü çıkınca Uygulamalarım'da Preen'in yanında “Güncelle” görünür." = "Preen can’t be updated with this file and can’t remove itself. When a new version is out, “Update” appears next to Preen in My Apps.";
+"İndirilen dosya Preen'in yayımladığı sürüm değil. Kurulmadı." = "The downloaded file isn’t the version Preen published. It wasn’t installed.";
+"Preen güncellenemedi, önceki sürüm çalışmaya devam ediyor. Yeniden deneyin." = "Preen couldn’t be updated, and the previous version is still running. Try again.";
+"Preen güncelleniyor" = "Updating Preen";
+"Tamamlamak için dokunup Preen'i yeniden açın." = "Tap to open Preen again and finish.";
+"%@ sürümüne güncellendi" = "Updated to version %@";
+"Preen kapanıyor" = "Preen is closing";
+"Kurulurken Preen kapanır. Birkaç saniye sonra yeniden açın. Ayarlarınız ve uygulama listeniz yerinde kalır." = "Preen closes while it installs. Open it again after a few seconds. Your settings and app list stay in place.";

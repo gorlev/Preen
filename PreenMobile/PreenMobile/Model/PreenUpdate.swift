@@ -1,21 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// A newer Preen than the one that is running. It is installed by the Mac.
+/// A newer Preen than the one that is running.
 enum PreenUpdate: Equatable, Sendable {
+    /// Published and signed; Preen installs it by itself.
+    case here(SignedPhoneApp)
     /// In Preen on the user's Mac, which only has to install it.
     case onMac
     /// Published; the Mac gets it first.
     case published(String)
 
-    init?(running: PhoneAppRelease, onMac: PhoneAppRelease?, published: String?) {
-        if let onMac, onMac.isNewer(than: running) {
+    /// `app` is the published one, if this phone can install it.
+    init?(running: PhoneAppRelease, onMac: PhoneAppRelease?, published: String?, app: SignedPhoneApp? = nil) {
+        if let app, app.release.isNewer(than: running), onMac?.isNewer(than: app.release) != true {
+            self = .here(app)
+        } else if let onMac, onMac.isNewer(than: running) {
             self = .onMac
         } else if let published, UpdateRules.isNewer(published, than: running.version) {
             self = .published(published)
         } else {
             return nil
         }
+    }
+
+    var app: SignedPhoneApp? { if case .here(let app) = self { app } else { nil } }
+}
+
+/// What the website says about new versions of Preen.
+struct PublishedPreen: Equatable, Sendable {
+    /// Of the Mac app, which has the phone app with it.
+    var version: String?
+    var app: SignedPhoneApp?
+
+    /// Nil when one of the two answers is missing, to ask again soon.
+    @Sendable static func fetch() async -> PublishedPreen? {
+        async let version = ReleaseFeed.newestVersion()
+        async let answer = PhoneAppFeed.fetch()
+        guard let version = await version, case .newest(let app) = await answer else { return nil }
+        return PublishedPreen(version: version, app: app)
     }
 }
 
@@ -25,8 +47,7 @@ extension PhoneAppRelease {
         build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
 }
 
-/// The list of releases that Preen on the Mac updates itself from. Both apps
-/// have the same version numbers.
+/// The list of releases that Preen on the Mac updates itself from.
 enum ReleaseFeed {
     static let address = URL(string: "https://gorlev.github.io/Preen/appcast.xml")!
 
@@ -48,21 +69,70 @@ enum ReleaseFeed {
 extension PhoneModel {
     private static let publishedCheckAge: TimeInterval = 6 * 3_600
 
-    var preenUpdate: PreenUpdate? { preenUpdate(in: state) }
+    var preenUpdate: PreenUpdate? {
+        apps.first(where: \.isPreen).flatMap { preenUpdate(of: $0, in: state) }
+    }
 
-    func preenUpdate(in state: LocalState?) -> PreenUpdate? {
-        PreenUpdate(running: running, onMac: state?.macRelease, published: state?.publishedVersion)
+    func preenUpdate(of preen: ManagedApp, in state: LocalState?) -> PreenUpdate? {
+        let app = state?.publishedApp.flatMap { app in
+            preen.isSignedHere && !SystemVersion.isLower(systemVersion, than: app.minOSVersion ?? "") ? app : nil
+        }
+        return PreenUpdate(running: running, onMac: state?.macRelease, published: state?.publishedVersion, app: app)
     }
 
     /// Looks for a published version when the last look is hours old.
     func checkForPreen() async {
         guard let known = state ?? store.load() else { return }
         if let last = known.publishedCheckedAt, last <= now(), now().timeIntervalSince(last) < Self.publishedCheckAge { return }
-        guard let version = await newestPreen() else { return }
+        guard let published = await newestPreen() else { return }
         // Both may have changed meanwhile.
         guard var latest = state ?? store.load() else { return }
-        (latest.publishedVersion, latest.publishedCheckedAt) = (version, now())
+        (latest.publishedVersion, latest.publishedApp) = (published.version, published.app)
+        latest.publishedCheckedAt = now()
         if state != nil { state = latest }
         try? store.save(latest)
+    }
+
+    // MARK: Replacing itself
+
+    /// iOS may take this long to put the new Preen in place.
+    private static let preenInstallTime: TimeInterval = 90
+
+    /// Hands the signed new Preen to iOS and notes what the next start has to
+    /// finish: this process does not live to see the result.
+    func replacePreen(with signed: URL, _ release: PhoneAppRelease, _ record: InstallRecord) async throws {
+        state?.preenInstall = PreenInstall(release: release, startedAt: now(), record: record)
+        do {
+            if let state { try store.save(state) }
+            try await backend.replacePreen(with: signed)
+        } catch {
+            state?.preenInstall = nil
+            if let state { try? store.save(state) }
+            throw error
+        }
+        await reminders.remindToReopen()
+    }
+
+    /// After a start: whether the new Preen is the one that runs now.
+    func finishPreenInstall() async {
+        guard let install = state?.preenInstall else { return }
+        await reminders.forgetReopening()
+        let age = now().timeIntervalSince(install.startedAt)
+        if install.release.isNewer(than: running) {
+            // The old one was opened again before iOS got to it.
+            if (0..<Self.preenInstallTime).contains(age) { return }
+            installProblem = PhoneProblem(.preenNotUpdated)
+        }
+        state?.preenInstall = nil
+        do {
+            if install.release == running {
+                try save(install.record, version: running.version)
+                updatedPreen = running.version
+            } else if let state {
+                try store.save(state)
+            }
+        } catch {
+            problem = .from(error)
+        }
     }
 }

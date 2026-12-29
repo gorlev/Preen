@@ -75,9 +75,10 @@ enum InstallRules {
     }
 
     /// How to sign an app with this bundle id. `replaced` is the app the user
-    /// was shown as the one being updated.
+    /// was shown as the one being updated. Only a release of Preen may take
+    /// Preen's own place.
     static func target(for bundleIdentifier: String, replacing replaced: ManagedApp?, copies: [Copy],
-                       account: PhoneTransfer.Account, ownBundleIdentifier preen: String) throws -> Target {
+                       account: PhoneTransfer.Account, ownBundleIdentifier preen: String, isPreenRelease: Bool = false) throws -> Target {
         let own = ownBundleIdentifier(for: bundleIdentifier, team: account.teamID)
         let copy = if let replaced {
             copies.first { $0.bundleIdentifier == replaced.record.bundleIdentifier }
@@ -90,8 +91,7 @@ enum InstallRules {
             if places(for: account, copies: copies)?.isFull == true { throw PhoneProblem(.noPlace) }
             return Target(teamID: account.teamID, bundleIdentifier: own)
         }
-        // iOS would close Preen in the middle of its own update.
-        guard copy.bundleIdentifier != preen else { throw PhoneProblem(.isPreen) }
+        guard (copy.bundleIdentifier == preen) == isPreenRelease else { throw PhoneProblem(.isPreen) }
         guard let team = copy.teamID, let appID = copy.appID, !appID.isEmpty else { throw PhoneProblem(.unknownApplication) }
         guard account.teams.contains(where: { $0.id == team }) else { throw PhoneProblem(.otherTeam) }
         guard !appID.hasSuffix("*") else { throw PhoneProblem(.signedDifferently) }
@@ -105,14 +105,16 @@ enum InstallRules {
 
     /// Why this phone cannot run an app, as far as it is known.
     static func refusal(bundleIdentifier: String, minOSVersion: String?, families: [Int] = [], isEncrypted: Bool = false,
-                        options: SigningOptions = .none, systemVersion: String, kind: Device.Kind) -> PhoneProblem? {
-        refusal(bundleIdentifier: bundleIdentifier, families: families, isEncrypted: isEncrypted)
+                        options: SigningOptions = .none, isPreenRelease: Bool = false,
+                        systemVersion: String, kind: Device.Kind) -> PhoneProblem? {
+        refusal(bundleIdentifier: bundleIdentifier, families: families, isEncrypted: isEncrypted, isPreenRelease: isPreenRelease)
             ?? limit(minOSVersion: minOSVersion, families: families, options: options, systemVersion: systemVersion, kind: kind)
     }
 
     /// What no option changes.
-    static func refusal(bundleIdentifier: String, families: [Int] = [], isEncrypted: Bool = false) -> PhoneProblem? {
-        if bundleIdentifier == PhoneTransfer.phoneBundleIdentifier { return PhoneProblem(.isPreen) }
+    static func refusal(bundleIdentifier: String, families: [Int] = [], isEncrypted: Bool = false,
+                        isPreenRelease: Bool = false) -> PhoneProblem? {
+        if !isPreenRelease, bundleIdentifier == PhoneTransfer.phoneBundleIdentifier { return PhoneProblem(.isPreen) }
         if isEncrypted { return PhoneProblem(.encryptedApp) }
         if !families.isEmpty, !families.contains(1), !families.contains(2) {
             return PhoneProblem(.otherPlatform, details: "UIDeviceFamily \(families)")

@@ -35,15 +35,25 @@ extension AppModel {
         }
     }
 
-    /// Installs the bundled phone app like any other app, so its record and
+    /// The phone app to install: the bundled one, or the published one when the
+    /// phone already has a later version.
+    private func phoneClientApp(replacing installed: InstallRecord?) async throws -> LibraryApp {
+        guard let ipa = PhoneClientService.bundledIPA else { throw PhoneClientError.notBundled }
+        if let version = installed?.installedVersion, let bundled = await readBundledPhoneApp(),
+           AppModel.isNewer(version, than: bundled.version) {
+            return try await PhoneClientService.withPublishedIPA(from: version) { try await importIPA(from: $0) }
+        }
+        if let known = await libraryCopy(of: ipa) { return known }
+        return try await importIPA(from: ipa)
+    }
+
+    /// Installs the phone app like any other app, so its record and
     /// its renewals work the same. The transfer follows once the job is done,
     /// with these certificates.
     func installPhoneClient(on device: Device, sending certificates: [SigningCertificate] = []) async throws {
-        guard let ipa = PhoneClientService.bundledIPA else { throw PhoneClientError.notBundled }
+        let app = try await phoneClientApp(replacing: phoneClient(on: device))
         // A new install knows nothing of what an earlier one was sent.
         if phoneClient(on: device) == nil { phoneSync[device.udid] = nil }
-        let app: LibraryApp
-        if let known = await libraryCopy(of: ipa) { app = known } else { app = try await importIPA(from: ipa) }
         requestCertificates(certificates, on: device)
         installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
                                                        findsInstalledCopy: true))

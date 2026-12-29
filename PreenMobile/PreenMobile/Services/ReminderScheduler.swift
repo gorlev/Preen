@@ -10,13 +10,21 @@ protocol ReminderScheduling: Sendable {
     func schedule(_ reminders: [ExpiryReminder]) async
     /// Shows a notification about new versions now. False when iOS refused.
     func announce(_ announcement: UpdateAnnouncement) async -> Bool
+    /// Preen has to close for its own update; this brings the user back.
+    func remindToReopen() async
+    func forgetReopening() async
 }
 
 extension ReminderScheduling {
     func announce(_ announcement: UpdateAnnouncement) async -> Bool { false }
+    func remindToReopen() async {}
+    func forgetReopening() async {}
 }
 
 struct ReminderScheduler: ReminderScheduling {
+    private static let reopenID = "reopen"
+    /// Long enough for iOS to put the new Preen in place.
+    private static let reopenDelay: TimeInterval = 12
     static let renewAction = "renew"
     private static let renewCategory = "renewable"
 
@@ -69,6 +77,22 @@ struct ReminderScheduler: ReminderScheduling {
         } catch {
             return false
         }
+    }
+
+    func remindToReopen() async {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Preen güncelleniyor")
+        content.body = String(localized: "Tamamlamak için dokunup Preen'i yeniden açın.")
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: Self.reopenID, content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.reopenDelay, repeats: false)))
+    }
+
+    func forgetReopening() async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.reopenID])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.reopenID])
     }
 }
 

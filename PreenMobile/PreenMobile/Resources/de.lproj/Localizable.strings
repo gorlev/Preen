@@ -396,3 +396,11 @@
 "Otomatik yenileme hazır. Saati ve günleri kestirmede değiştirebilirsiniz." = "Das automatische Erneuern ist bereit. Uhrzeit und Tage können Sie im Kurzbefehl ändern.";
 "Kestirmeyi Çalıştır" = "Kurzbefehl ausführen";
 "Tamamlandı" = "Abgeschlossen";
+"Preen bu dosyayla güncellenemez ve kendini kaldıramaz. Yeni sürümü çıkınca Uygulamalarım'da Preen'in yanında “Güncelle” görünür." = "Preen lässt sich mit dieser Datei nicht aktualisieren und kann sich nicht selbst entfernen. Sobald es eine neue Version gibt, erscheint unter „Meine Apps“ neben Preen „Aktualisieren“.";
+"İndirilen dosya Preen'in yayımladığı sürüm değil. Kurulmadı." = "Die geladene Datei ist nicht die von Preen veröffentlichte Version. Sie wurde nicht installiert.";
+"Preen güncellenemedi, önceki sürüm çalışmaya devam ediyor. Yeniden deneyin." = "Preen konnte nicht aktualisiert werden, die bisherige Version läuft weiter. Versuchen Sie es erneut.";
+"Preen güncelleniyor" = "Preen wird aktualisiert";
+"Tamamlamak için dokunup Preen'i yeniden açın." = "Tippen Sie, um Preen wieder zu öffnen und abzuschließen.";
+"%@ sürümüne güncellendi" = "Auf Version %@ aktualisiert";
+"Preen kapanıyor" = "Preen wird geschlossen";
+"Kurulurken Preen kapanır. Birkaç saniye sonra yeniden açın. Ayarlarınız ve uygulama listeniz yerinde kalır." = "Preen wird während der Installation geschlossen. Öffnen Sie es nach einigen Sekunden wieder. Ihre Einstellungen und die App-Liste bleiben erhalten.";

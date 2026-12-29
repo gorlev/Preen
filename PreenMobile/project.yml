@@ -119,6 +119,8 @@ targets:
         group: Shared
       - path: ../Preen/Models/PhoneTransfer.swift
         group: Shared
+      - path: ../Preen/Services/PhoneAppFeed.swift
+        group: Shared
       - path: ../Preen/Models/PhoneOptions.swift
         group: Shared
       - path: ../Preen/Models/InstallRecord.swift

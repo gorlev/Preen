@@ -20,7 +20,7 @@ struct DeviceTextTests {
             return try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         }
         let texts = try table("stringsdict").compactMapValues { ($0 as? [String: Any])?["NSStringDeviceSpecificRuleType"] as? [String: String] }
-        #expect(texts.count == 29)
+        #expect(texts.count == 28)
         for text in texts.values {
             let phone = try #require(text["other"])
             #expect(text["ipad"] == Device.Kind.ipad.naming(phone))

@@ -46,6 +46,14 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
         }
     }
 
+    func replacePreen(with url: URL) async throws {
+        try await run(on: work) {
+            do { try Self.device(preen_local_replace_self(url.path), as: Empty.self) } catch let problem as PhoneProblem {
+                throw problem.asInstallProblem
+            }
+        }
+    }
+
     func uninstallApp(_ bundleIdentifier: String) async throws {
         try await run(on: work) { try Self.device(preen_local_uninstall(bundleIdentifier), as: Empty.self) }
     }

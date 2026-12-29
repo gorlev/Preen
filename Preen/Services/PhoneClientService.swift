@@ -6,6 +6,9 @@ enum PhoneClientError: LocalizedError, Equatable {
     case noPairingRecord
     case transferFailed(String)
     case notBundled
+    /// The phone has a later Preen than this Mac, and that one could not be
+    /// downloaded.
+    case publishedUnavailable
 
     init(backend message: String) {
         self = message.hasPrefix("no pairing record") ? .noPairingRecord : .transferFailed(message)
@@ -19,6 +22,8 @@ enum PhoneClientError: LocalizedError, Equatable {
             return String(localized: "Bilgiler iPhone'a aktarılamadı. iPhone'un kilidini açıp yeniden eşitleyin. Ayrıntı: \(detail)")
         case .notBundled:
             return String(localized: "Preen'in bu kopyası iPhone uygulamasını içermiyor.")
+        case .publishedUnavailable:
+            return String(localized: "iPhone'daki Preen bu Mac'tekinden daha yeni ve o sürüm indirilemedi. İnternet bağlantınızı denetleyip yeniden deneyin ya da Mac'teki Preen'i güncelleyin.")
         }
     }
 }
@@ -30,6 +35,30 @@ enum PhoneClientService {
     /// The unsigned app for the phone, when this build contains it
     /// (scripts/build-mobile.sh).
     static let bundledIPA: URL? = Bundle.main.url(forResource: "PreenMobile", withExtension: "ipa")
+
+    /// Downloads the newest published phone app, unless that is older than
+    /// `installed`, and hands it to `body`. The file is deleted afterwards.
+    static func withPublishedIPA<T>(from installed: String, body: (URL) async throws -> T) async throws -> T {
+        guard case .newest(let app?) = await PhoneAppFeed.fetch(), !AppModel.isNewer(installed, than: app.release.version),
+              let (download, response) = try? await URLSession.shared.download(from: app.downloadURL) else {
+            throw PhoneClientError.publishedUnavailable
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Preen-\(UUID().uuidString).ipa")
+        defer {
+            try? FileManager.default.removeItem(at: download)
+            try? FileManager.default.removeItem(at: file)
+        }
+        let isGenuine = await Task.detached(priority: .userInitiated) {
+            guard (response as? HTTPURLResponse)?.statusCode == 200, PhoneAppFeed.isSigned(download, by: app.signature),
+                  (try? FileManager.default.moveItem(at: download, to: file)) != nil,
+                  let found = try? IPAInspector.inspect(file) else { return false }
+            // An older file has a valid signature too.
+            return found.bundleIdentifier == PhoneTransfer.phoneBundleIdentifier
+                && PhoneAppRelease(version: found.version, build: found.buildVersion ?? "") == app.release
+        }.value
+        guard isGenuine else { throw PhoneClientError.publishedUnavailable }
+        return try await body(file)
+    }
 
     private static let folderPrefix = "Preen-Phone-"
 

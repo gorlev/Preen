@@ -95,7 +95,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             HomeView(local: $local) { (tab, sourcesPath) = (.sources, []) }
                 .tabItem { Label("Uygulamalarım", systemImage: "square.stack.3d.up") }
-                .badge(model.sources.updates.count)
+                .badge(model.sources.updates.count + (model.preenUpdate?.app == nil ? 0 : 1))
                 .tag(AppTab.apps)
             SourcesView(path: $sourcesPath)
                 .tabItem { Label("Kaynaklar", systemImage: "square.grid.2x2") }

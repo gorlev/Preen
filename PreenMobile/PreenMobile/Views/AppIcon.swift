@@ -59,7 +59,7 @@ extension AppIcon {
 
     init(incoming app: IncomingApp, model: PhoneModel, size: CGFloat = 40) {
         let picture = model.iconFile(of: app.options).map(Picture.remote) ?? app.iconData.map(Picture.data)
-        self.init(name: app.title, picture: picture ?? .remote(app.iconURL), size: size)
+        self.init(name: app.title, picture: app.preen != nil ? .preen : picture ?? .remote(app.iconURL), size: size)
     }
 }
 

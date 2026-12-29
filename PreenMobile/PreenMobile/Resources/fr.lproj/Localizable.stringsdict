@@ -270,16 +270,6 @@
 			<string>Cette app n’est pas conçue pour l’iPhone.</string>
 		</dict>
 	</dict>
-	<key>Preen kendini bu iPhone'dan güncelleyemez veya kaldıramaz. Mac'teki Preen'i kullanın.</key>
-	<dict>
-		<key>NSStringDeviceSpecificRuleType</key>
-		<dict>
-			<key>ipad</key>
-			<string>Preen ne peut ni se mettre à jour ni se supprimer depuis cet iPad. Utilisez Preen sur le Mac.</string>
-			<key>other</key>
-			<string>Preen ne peut ni se mettre à jour ni se supprimer depuis cet iPhone. Utilisez Preen sur le Mac.</string>
-		</dict>
-	</dict>
 	<key>Ücretsiz hesapla bir iPhone'da en fazla 3 uygulama bulunabilir. Önce birini kaldırın.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

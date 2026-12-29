@@ -24,6 +24,8 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var sizeBytes: Int64?
     /// The source's text about this version.
     var changes: String?
+    /// Set for a new Preen, which this one puts in its own place.
+    var preen: SignedPhoneApp?
     /// The installed app the user chose to update.
     var requested: ManagedApp.ID?
     /// The installed app this one takes the place of; its data stays.
@@ -53,6 +55,8 @@ struct Installation: Equatable, Sendable {
         case downloading(Double?)
         case signing
         case installing
+        /// Only for Preen itself.
+        case closing
     }
 
     var app: IncomingApp

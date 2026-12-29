@@ -54,8 +54,9 @@ struct AppSheet: View {
     }
 
     private func note(_ app: ManagedApp) -> Text? {
-        if app.isPreen, let update = model.preenUpdate {
+        if app.isPreen, let update = model.preenUpdate, update.app == nil {
             switch update {
+            case .here: nil
             case .onMac:
                 Text("Yeni sürüm Mac'inizde hazır. Mac'teki Preen'de Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın. Ayarlarınız yerinde kalır.")
             case .published(let version):

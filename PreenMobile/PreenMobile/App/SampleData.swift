@@ -7,7 +7,7 @@ import SwiftUI
 enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
-    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, skipped, welcome
+    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
     case options, toonew
 
     static let requested: SampleScreen? = {
@@ -99,6 +99,15 @@ enum SampleData {
         case .preenupdate, .preenupdatesheet:
             model.state?.macRelease = PhoneAppRelease(version: "99", build: "1")
             return screen == .preenupdatesheet ? model.apps.first(where: \.isPreen).map { .app($0.id) } : nil
+        case .preennew, .preennewsheet, .preeninstall:
+            model.state?.publishedApp = SignedPhoneApp(
+                release: PhoneAppRelease(version: "99", build: "1"), downloadURL: download, minOSVersion: "17.4",
+                changes: changes, signature: "sample")
+            guard let preen = model.apps.first(where: \.isPreen) else { return nil }
+            if screen == .preeninstall { model.offerUpdate(for: preen.id) }
+            return screen == .preennewsheet ? .app(preen.id) : nil
+        case .preenupdated:
+            model.updatedPreen = "99"
         case .update:
             model.incoming = IncomingApp(origin: .download(download, source: address), name: "Not Defteri",
                                          bundleIdentifier: "org.example.notes", version: "3.1",

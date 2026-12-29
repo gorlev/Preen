@@ -47,6 +47,7 @@ final class FakePhoneBackend: PhoneBackend, @unchecked Sendable {
     private(set) var installedFiles: [URL] = []
     private(set) var provisionRequests: [ProfileRequest] = []
     private(set) var installedIDs: [String] = []
+    private(set) var replacements = 0
     private(set) var removedApps: [String] = []
     private(set) var createdFor: [String] = []
     private var latest: AppProvision?
@@ -91,6 +92,14 @@ final class FakePhoneBackend: PhoneBackend, @unchecked Sendable {
                                                     certificateSerials: app.certificateSerials))
             }
             if let installError { throw installError }
+        }
+    }
+
+    func replacePreen(with url: URL) async throws {
+        await pause()
+        try locked {
+            if let installError { throw installError }
+            replacements += 1
         }
     }
 

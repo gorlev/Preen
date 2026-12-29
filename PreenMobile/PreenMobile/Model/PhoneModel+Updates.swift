@@ -79,9 +79,15 @@ extension PhoneModel {
 
     private func announcementItems(for apps: [ManagedApp]) -> [UpdateAnnouncement.Item] {
         apps.compactMap { app in
-            // One on the Mac is known only once Preen is open, and shown there.
-            if app.isPreen, case .published(let version)? = preenUpdate(in: state ?? store.load()) {
-                return .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: version, isFromMac: true)
+            if app.isPreen {
+                switch preenUpdate(of: app, in: state ?? store.load()) {
+                case .here(let new):
+                    return .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: new.release.version)
+                case .published(let version):
+                    return .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: version, isFromMac: true)
+                // Known only once Preen is open, and shown there.
+                case .onMac, nil: return nil
+                }
             }
             return sources.updates[app.id].map {
                 .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: $0.version.version,

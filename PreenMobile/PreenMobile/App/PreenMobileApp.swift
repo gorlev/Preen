@@ -19,6 +19,13 @@ struct PreenMobileApp: App {
     /// Tests run inside the app and make their own models.
     private static let isTesting = NSClassFromString("XCTestCase") != nil
 
+    /// Goes to the Home Screen first: an app that just ends looks like a crash.
+    private static func quit() async {
+        UIApplication.shared.perform(Selector(("suspend")))
+        try? await Task.sleep(for: .seconds(1))
+        exit(0)
+    }
+
     private static func makeModel() -> PhoneModel {
         #if DEBUG
         if let sample = SampleScreen.requested {
@@ -29,7 +36,7 @@ struct PreenMobileApp: App {
         #endif
         let model = PhoneModel(backend: LivePhoneBackend(), reminders: ReminderScheduler(),
                                isLocalNetworkDenied: { await LocalNetworkPermission.isDenied() },
-                               newestPreen: ReleaseFeed.newestVersion)
+                               newestPreen: PublishedPreen.fetch, quit: quit)
         QuickActions.model = model
         AppEvents.start(with: model)
         return model

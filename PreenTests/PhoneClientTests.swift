@@ -508,7 +508,12 @@ struct PhoneClientTests {
         #expect(PhoneClient.offer(bundled: "0.5.1", installed: "0.5.1", isSameFile: false) == .update)
         #expect(PhoneClient.offer(bundled: "0.5.1", installed: "0.5.1", isSameFile: true) == .reinstall)
         #expect(PhoneClient.offer(bundled: "0.5.1", installed: "0.5.1", isSameFile: nil) == .reinstall)
-        #expect(PhoneClient.offer(bundled: "0.5", installed: "0.5.1", isSameFile: false) == .reinstall)
+        #expect(PhoneClient.offer(bundled: "0.5", installed: "0.5.1", isSameFile: false) == .reinstallPublished)
+    }
+
+    @Test("The key for the phone app is the one for the Mac app's updates")
+    func sameSigningKey() {
+        #expect(Bundle(for: DownloadManager.self).object(forInfoDictionaryKey: "SUPublicEDKey") as? String == PhoneAppFeed.publicKey)
     }
 
     @Test("A phone hears of a new phone app in the Mac's Preen")

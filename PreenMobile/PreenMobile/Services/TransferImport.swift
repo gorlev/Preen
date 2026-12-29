@@ -111,6 +111,8 @@ enum TransferMerge {
         state.macRelease = transfer.phoneApp ?? known?.macRelease
         state.publishedVersion = known?.publishedVersion
         state.publishedCheckedAt = known?.publishedCheckedAt
+        state.publishedApp = known?.publishedApp
+        state.preenInstall = known?.preenInstall
         return state
     }
 

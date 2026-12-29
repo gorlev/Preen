@@ -961,3 +961,5 @@
 "iPhone ve iPad'de de yanınızda" = "Auch auf iPhone und iPad dabei";
 "Cihazlar sayfasından Preen'i iPhone veya iPad'inize kurun; Mac'ten uzaktayken de yenileyin." = "Installieren Sie Preen über die Seite „Geräte“ auf Ihrem iPhone oder iPad und erneuern Sie Apps auch ohne Mac in der Nähe.";
 "Daha Sonra" = "Später";
+"iPhone'daki Preen bu Mac'tekinden daha yeni. Yayımlanan son sürüm indirilip yeniden kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır." = "Preen auf Ihrem iPhone ist neuer als die Version auf diesem Mac. Die neueste veröffentlichte Version wird geladen und erneut installiert. Ihre Einstellungen und die App-Liste bleiben erhalten.";
+"iPhone'daki Preen bu Mac'tekinden daha yeni ve o sürüm indirilemedi. İnternet bağlantınızı denetleyip yeniden deneyin ya da Mac'teki Preen'i güncelleyin." = "Preen auf Ihrem iPhone ist neuer als die Version auf diesem Mac und konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut, oder aktualisieren Sie Preen auf dem Mac.";

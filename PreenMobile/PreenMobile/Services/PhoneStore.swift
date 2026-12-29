@@ -26,6 +26,18 @@ struct LocalState: Codable, Equatable, Sendable {
     /// The newest published version of Preen and when it was last looked up.
     var publishedVersion: String?
     var publishedCheckedAt: Date?
+    /// The newest one this phone can install by itself.
+    var publishedApp: SignedPhoneApp?
+    /// Set while Preen replaces itself, for the start after it.
+    var preenInstall: PreenInstall?
+}
+
+/// A new Preen that was handed to iOS.
+struct PreenInstall: Codable, Equatable, Sendable {
+    var release: PhoneAppRelease
+    var startedAt: Date
+    /// What to note about it once it runs.
+    var record: InstallRecord
 }
 
 /// Preen's folder in Application Support. It holds private keys, so

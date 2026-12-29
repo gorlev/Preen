@@ -76,6 +76,9 @@ struct InstallSheet: View {
     private var goesBack: Bool { installed?.goesBack(to: app.version) == true }
 
     private var dataText: Text {
+        if app.preen != nil {
+            return Text("Kurulurken Preen kapanır. Birkaç saniye sonra yeniden açın. Ayarlarınız ve uygulama listeniz yerinde kalır.")
+        }
         guard let version = installed?.version else { return Text("Verileriniz yerinde kalır.") }
         return goesBack ? Text("Sizdeki sürüm \(version). Verileriniz silinmez ama eski sürüm onları okuyamayabilir.")
             : Text("Sizdeki sürüm \(version). Verileriniz yerinde kalır.")
@@ -94,9 +97,9 @@ struct InstallSheet: View {
         VStack(spacing: 0) {
             if SignerRow.isShown(for: app, in: model) {
                 SignerRow(app: app)
-                Divider()
+                if app.preen == nil { Divider() }
             }
-            OptionsRow(app: app)
+            if app.preen == nil { OptionsRow(app: app) }
         }
         .padding(.top, 14)
     }

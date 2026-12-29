@@ -98,7 +98,7 @@ struct PhoneClientSection: View {
             }
         }
         // An older Preen there would not understand them; its update offers it.
-        if !certificates.isEmpty, offer == .reinstall || SnapshotMode.isActive {
+        if !certificates.isEmpty, (offer != nil && offer != .update) || SnapshotMode.isActive {
             LabeledContent("Sertifikalarınız") {
                 HStack {
                     if status.certificates != nil {
@@ -156,7 +156,9 @@ struct PhoneClientSheet: View {
             Form {
                 if installed != nil {
                     Section {
-                        fact("arrow.triangle.2.circlepath", "iPhone'daki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır.")
+                        fact("arrow.triangle.2.circlepath", offer == .reinstallPublished
+                            ? "iPhone'daki Preen bu Mac'tekinden daha yeni. Yayımlanan son sürüm indirilip yeniden kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır."
+                            : "iPhone'daki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır.")
                         fact("calendar", "Preen'in süresi de baştan başlar.")
                     } header: {
                         Text(offer == .update ? device.kind.naming("iPhone'daki Preen'i Güncelle") : String(localized: "Preen'i Yeniden Kur"))

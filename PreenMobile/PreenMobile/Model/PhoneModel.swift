@@ -62,6 +62,8 @@ final class PhoneModel {
     var installation: Installation?
     /// Why the last install or removal failed, or a file could not be opened.
     var installProblem: PhoneProblem?
+    /// The version Preen has updated itself to just before this start.
+    var updatedPreen: String?
     /// The user's own, each with a profile.
     var certificates: [PhoneCertificate] = []
     /// What a notification asked for; the views set it back to nil.
@@ -79,7 +81,11 @@ final class PhoneModel {
     let certificateStore: CertificateStore
     let systemVersion: String
     let running: PhoneAppRelease
-    let newestPreen: @Sendable () async -> String?
+    let newestPreen: @Sendable () async -> PublishedPreen?
+    /// Checks the signature of a new Preen. Blocking.
+    let isPreenGenuine: @Sendable (_ file: URL, _ signature: String) -> Bool
+    /// Leaves the app, so that iOS can replace it.
+    let quit: @MainActor () async -> Void
     /// What this phone listed last; empty before the first time.
     var deviceApps: [DeviceApp] = []
     /// The part of an install that can be cut short.
@@ -99,7 +105,9 @@ final class PhoneModel {
          now: @escaping @Sendable () -> Date = { Date() },
          isLocalNetworkDenied: @escaping @Sendable () async -> Bool = { false },
          tools: InstallTools = .live, systemVersion: String? = nil, passwords: PasswordStore = PasswordStore(),
-         running: PhoneAppRelease = .running, newestPreen: @escaping @Sendable () async -> String? = { nil }) {
+         running: PhoneAppRelease = .running, newestPreen: @escaping @Sendable () async -> PublishedPreen? = { nil },
+         isPreenGenuine: @escaping @Sendable (URL, String) -> Bool = { PhoneAppFeed.isSigned($0, by: $1) },
+         quit: @escaping @MainActor () async -> Void = {}) {
         self.store = store
         self.backend = backend
         self.reminders = reminders
@@ -110,6 +118,8 @@ final class PhoneModel {
         self.tools = tools
         self.running = running
         self.newestPreen = newestPreen
+        self.isPreenGenuine = isPreenGenuine
+        self.quit = quit
         certificateStore = CertificateStore(store: store, passwords: passwords)
         self.systemVersion = systemVersion ?? UIDevice.current.systemVersion
     }
@@ -172,6 +182,7 @@ final class PhoneModel {
             apps = managedApps(from: state.records)
             await updateReminders()
         }
+        await finishPreenInstall()
         // A file that started Preen may have been read before all this.
         if phase != .ready, var app = incoming {
             app.signer = nil

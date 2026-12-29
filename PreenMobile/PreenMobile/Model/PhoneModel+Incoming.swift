@@ -67,13 +67,23 @@ extension PhoneModel {
     }
 
     /// Installed apps with a new version that can be signed here.
-    var updatableApps: [ManagedApp] { apps.filter { $0.isSignedHere && sources.updates[$0.id] != nil } }
+    var updatableApps: [ManagedApp] {
+        apps.filter { $0.isPreen ? preenUpdate?.app != nil : $0.isSignedHere && sources.updates[$0.id] != nil }
+    }
 
     func newVersion(of id: ManagedApp.ID) -> IncomingApp? {
+        if apps.first(where: { $0.id == id })?.isPreen == true { return preenUpdate?.app.map { incoming($0, replacing: id) } }
         guard let update = sources.updates[id], apps.first(where: { $0.id == id })?.isSignedHere == true else { return nil }
         var app = incoming(update.app, update.version, update.source)
         app.requested = id
         return app
+    }
+
+    private func incoming(_ preen: SignedPhoneApp, replacing id: ManagedApp.ID) -> IncomingApp {
+        IncomingApp(origin: .download(preen.downloadURL, source: nil), name: "Preen",
+                    bundleIdentifier: PhoneTransfer.phoneBundleIdentifier, version: preen.release.version,
+                    minOSVersion: preen.minOSVersion, sizeBytes: preen.size,
+                    changes: preen.changes?.isEmpty == false ? preen.changes : nil, preen: preen, requested: id)
     }
 
     private func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {
@@ -142,11 +152,11 @@ extension PhoneModel {
             guard !certificate.isExpired(at: now()) else { throw PhoneProblem(certificate: .expired) }
             return try CertificateRules.target(for: app.bundleIdentifier, with: certificate, replacing: replaced,
                                                deviceApps: deviceApps, copies: copies, origins: state?.origins ?? [],
-                                               ownBundleIdentifier: ownBundleIdentifier)
+                                               ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil)
         }
         guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
         return try InstallRules.target(for: app.bundleIdentifier, replacing: replaced, copies: copies, account: account,
-                                       ownBundleIdentifier: ownBundleIdentifier)
+                                       ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil)
     }
 
     /// After the list of installed apps was read again.
@@ -175,9 +185,9 @@ extension PhoneModel {
         InstallRules.installedApp(for: bundleIdentifier, in: apps, origins: state?.origins ?? [], account: state?.account)
     }
 
-    func refusal(of file: IPAFile, options: SigningOptions) -> PhoneProblem? {
+    func refusal(of file: IPAFile, options: SigningOptions, isPreenRelease: Bool) -> PhoneProblem? {
         InstallRules.refusal(bundleIdentifier: file.metadata.bundleIdentifier, minOSVersion: file.metadata.minOSVersion,
                              families: file.metadata.deviceFamilies, isEncrypted: file.isEncrypted,
-                             options: options, systemVersion: systemVersion, kind: deviceKind)
+                             options: options, isPreenRelease: isPreenRelease, systemVersion: systemVersion, kind: deviceKind)
     }
 }

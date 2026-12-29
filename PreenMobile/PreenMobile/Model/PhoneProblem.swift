@@ -45,6 +45,10 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case systemTooOld(String)
         /// Preen cannot replace or remove itself.
         case isPreen
+        /// What was downloaded is not the new Preen that was announced.
+        case notFromPreen
+        /// The old one still runs after its update.
+        case preenNotUpdated
         /// The installed copy belongs to a team this Apple ID does not have.
         case otherTeam
         /// The app has tweaks or other files that are on the Mac.
@@ -174,7 +178,11 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case .systemTooOld(let minimum):
             String(localized: "Bu uygulama iOS \(minimum) veya üstünü gerektiriyor.")
         case .isPreen:
-            String(localized: "Preen kendini bu iPhone'dan güncelleyemez veya kaldıramaz. Mac'teki Preen'i kullanın.")
+            String(localized: "Preen bu dosyayla güncellenemez ve kendini kaldıramaz. Yeni sürümü çıkınca Uygulamalarım'da Preen'in yanında “Güncelle” görünür.")
+        case .notFromPreen:
+            String(localized: "İndirilen dosya Preen'in yayımladığı sürüm değil. Kurulmadı.")
+        case .preenNotUpdated:
+            String(localized: "Preen güncellenemedi, önceki sürüm çalışmaya devam ediyor. Yeniden deneyin.")
         case .otherTeam:
             String(localized: "Kurulu uygulama başka bir hesapla imzalanmış. Mac'ten güncelleyin.")
         case .macFilesNeeded:

@@ -270,16 +270,6 @@
 			<string>This app isn’t made for iPhone.</string>
 		</dict>
 	</dict>
-	<key>Preen kendini bu iPhone'dan güncelleyemez veya kaldıramaz. Mac'teki Preen'i kullanın.</key>
-	<dict>
-		<key>NSStringDeviceSpecificRuleType</key>
-		<dict>
-			<key>ipad</key>
-			<string>Preen can’t update or remove itself on this iPad. Use Preen on your Mac.</string>
-			<key>other</key>
-			<string>Preen can’t update or remove itself on this iPhone. Use Preen on your Mac.</string>
-		</dict>
-	</dict>
 	<key>Ücretsiz hesapla bir iPhone'da en fazla 3 uygulama bulunabilir. Önce birini kaldırın.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

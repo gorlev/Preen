@@ -7,8 +7,7 @@ struct HomeView: View {
     @Binding var local: LocalSheet?
     let browse: () -> Void
     @Environment(PhoneModel.self) private var model
-    @Environment(\.verticalSizeClass) private var height
-    /// Room for two columns, as on an iPad on its side.
+    /// Room for the search field in the toolbar, as on an iPad.
     @State private var isWide = false
     @State private var picksFile = false
     @State private var asksLink = false
@@ -83,35 +82,21 @@ struct HomeView: View {
         let found = plan.entries.filter { AppSearch.matches($0.name, search) }
         let updates = found.filter { updatable.contains($0.id) }
         let others = found.filter { !updatable.contains($0.id) }
-        let isSplit = isWide && height == .regular && !plan.entries.isEmpty
-        return HStack(spacing: 0) {
-            if isSplit {
-                // What matters most stays in view next to the apps.
-                list(plan) {
-                    Section { StatusCard(plan: plan) }
-                    if ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
-                }
-                .frame(width: 400)
-                .scrollBounceBehavior(.basedOnSize)
+        return list(plan) {
+            if !isSearching { Section { StatusCard(plan: plan) } }
+            if !updates.isEmpty {
+                // The button updates every app, not only those found.
+                Section { rows(updates) } header: { UpdatesHeader(count: isSearching ? 0 : updates.count) }
             }
-            list(plan) {
-                if !isSplit, !isSearching { Section { StatusCard(plan: plan) } }
-                if !updates.isEmpty {
-                    // The button updates every app, not only those found.
-                    Section { rows(updates) } header: { UpdatesHeader(count: isSearching ? 0 : updates.count) }
+            if !others.isEmpty {
+                Section { rows(others) } header: {
+                    if !updates.isEmpty { Text("Diğerleri").foregroundStyle(Color.muted) }
                 }
-                if !others.isEmpty {
-                    Section { rows(others) } header: {
-                        if !updates.isEmpty { Text("Diğerleri").foregroundStyle(Color.muted) }
-                    }
-                }
-                if !isSplit, !isSearching, ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
             }
-            .overlay { if isSearching, found.isEmpty { ContentUnavailableView.search(text: search) } }
+            if !isSearching, ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
         }
-        .frame(maxWidth: isSplit ? 1_120 : nil)
-        .frame(maxWidth: .infinity)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { isWide = $0 }
+        .overlay { if isSearching, found.isEmpty { ContentUnavailableView.search(text: search) } }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isWide = $0 }
         .overlay {
             if plan.entries.isEmpty {
                 VStack(spacing: 24) {

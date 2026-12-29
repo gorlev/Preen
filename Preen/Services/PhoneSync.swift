@@ -47,6 +47,14 @@ extension AppModel {
         return try await importIPA(from: ipa)
     }
 
+    /// Preen on the phone is of no use without the pairing record of this Mac,
+    /// so this is asked before the install.
+    func needsCableForPhoneClient(on device: Device) async -> Bool {
+        if SnapshotMode.isActive { return ProcessInfo.processInfo.environment["PREEN_SNAPSHOT"] == "phoneClientCable" }
+        let udid = device.udid
+        return await Task.detached(priority: .userInitiated) { PhoneClientService.needsCable(udid: udid) }.value
+    }
+
     /// Installs the phone app like any other app, so its record and
     /// its renewals work the same. The transfer follows once the job is done,
     /// with these certificates.

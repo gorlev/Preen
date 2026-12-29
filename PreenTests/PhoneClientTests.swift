@@ -167,6 +167,14 @@ struct PhoneClientTests {
         #expect(PhoneClientError(backend: "timed out") == .transferFailed("timed out"))
     }
 
+    @Test("Only a missing pairing record asks for the cable before the install")
+    func needsCable() {
+        #expect(PhoneClientService.needsCable(response: #"{"error":"no pairing record: missing PairRecordData"}"#))
+        #expect(!PhoneClientService.needsCable(response: #"{"error":"reading the pairing record timed out"}"#))
+        #expect(!PhoneClientService.needsCable(response: #"{"ok":true}"#))
+        #expect(!PhoneClientService.needsCable(response: nil))
+    }
+
     // MARK: Renewals made on the phone
 
     @Test("A newer renewal moves the record forward")

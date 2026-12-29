@@ -60,6 +60,17 @@ enum PhoneClientService {
         return try await body(file)
     }
 
+    /// Whether the phone has to be connected by cable once, because this Mac
+    /// has no pairing record to send. Any other failure is left to the
+    /// transfer, which may still succeed. Blocking.
+    static func needsCable(udid: String) -> Bool {
+        needsCable(response: DeviceService.callUnlocked { preen_phone_check_pairing(udid) })
+    }
+
+    static func needsCable(response: String?) -> Bool {
+        response.flatMap(DeviceService.errorMessage(from:)).map(PhoneClientError.init(backend:)) == .noPairingRecord
+    }
+
     private static let folderPrefix = "Preen-Phone-"
 
     /// Sends `transfer` to the phone app `bundleID`. The Apple ID session goes

@@ -315,6 +315,17 @@ pub extern "C" fn preen_phone_push(
     })
 }
 
+/// Tells whether this computer has the pairing record that `preen_phone_push`
+/// needs. Returns `{"ok":true}` or `{"error":"..."}`.
+#[no_mangle]
+pub extern "C" fn preen_phone_check_pairing(udid: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    ffi_guard(|| match block_on(|| pairing_record(&udid)) {
+        Ok(_) => "{\"ok\":true}".to_string(),
+        Err(error) => err_json(&error),
+    })
+}
+
 /// Reads the file `container_path` of the app's container into `output_path`.
 /// Returns `{"ok":true,"found":true|false}` or `{"error":"..."}`.
 #[no_mangle]

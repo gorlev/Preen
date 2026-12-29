@@ -904,6 +904,8 @@
 "Alınamadı" = "Not available";
 "Apple ID girişi tamamlanmadı." = "Signing in with the Apple ID wasn't completed.";
 "Bu Mac'in iPhone ile eşleştirme kaydı yok. iPhone'u bir kez kabloyla bağlayın, “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve yeniden eşitleyin." = "This Mac has no pairing record for the iPhone. Connect the iPhone once with a cable, tap Trust when it asks “Trust This Computer?”, then sync again.";
+"iPhone'u bir kez kabloyla bağlayın" = "Connect the iPhone by cable once";
+"iPhone bu Mac'e henüz güvenmiyor. Kilidini açıp kabloyu takın ve “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun. Sonrasında kabloya gerek kalmaz." = "The iPhone doesn’t trust this Mac yet. Unlock it, plug in the cable and tap Trust when it asks “Trust This Computer?” You won’t need the cable after that.";
 "Bilgiler iPhone'a aktarılamadı. iPhone'un kilidini açıp yeniden eşitleyin. Ayrıntı: %@" = "The information could not be sent to the iPhone. Unlock the iPhone and sync again. Details: %@";
 "Preen'in bu kopyası iPhone uygulamasını içermiyor." = "This copy of Preen does not include the iPhone app.";
 "Preen kuruluyor" = "Installing Preen";

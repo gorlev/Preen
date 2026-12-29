@@ -96,7 +96,7 @@ enum DeviceService {
     }
 
     /// Runs an FFI call that is safe to run concurrently with others.
-    private static func callUnlocked(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
+    static func callUnlocked(_ ffi: () -> UnsafeMutablePointer<CChar>?) -> String? {
         guard let raw = ffi() else { return nil }
         defer { preen_string_free(raw) }
         return String(cString: raw)

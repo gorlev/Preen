@@ -904,6 +904,8 @@
 "Alınamadı" = "Non disponible";
 "Apple ID girişi tamamlanmadı." = "La connexion avec l’Apple ID n’a pas été terminée.";
 "Bu Mac'in iPhone ile eşleştirme kaydı yok. iPhone'u bir kez kabloyla bağlayın, “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun ve yeniden eşitleyin." = "Ce Mac n’a pas d’enregistrement de jumelage pour l’iPhone. Connectez l’iPhone une fois avec un câble, touchez Se fier lorsqu’il demande « Faire confiance à cet ordinateur ? », puis synchronisez à nouveau.";
+"iPhone'u bir kez kabloyla bağlayın" = "Connectez l’iPhone une fois par câble";
+"iPhone bu Mac'e henüz güvenmiyor. Kilidini açıp kabloyu takın ve “Bu bilgisayara güvenilsin mi?” sorulunca Güven'e dokunun. Sonrasında kabloya gerek kalmaz." = "L’iPhone ne fait pas encore confiance à ce Mac. Déverrouillez-le, branchez le câble et touchez Se fier lorsqu’il demande « Faire confiance à cet ordinateur ? ». Ensuite, le câble n’est plus nécessaire.";
 "Bilgiler iPhone'a aktarılamadı. iPhone'un kilidini açıp yeniden eşitleyin. Ayrıntı: %@" = "Les informations n’ont pas pu être envoyées à l’iPhone. Déverrouillez-le et synchronisez à nouveau. Détails : %@";
 "Preen'in bu kopyası iPhone uygulamasını içermiyor." = "Cette copie de Preen ne contient pas l’app iPhone.";
 "Preen kuruluyor" = "Installation de Preen";

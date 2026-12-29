@@ -347,6 +347,11 @@ char *preen_phone_push(const char *udid, const char *bundle_id,
                        const char *directory, const char *container_path,
                        const char *last_file);
 
+/// Tells whether this computer has the pairing record preen_phone_push needs.
+/// Asks this computer only, not the phone. Returns {"ok":true} or {"error"},
+/// which starts with "no pairing record" when a cable is needed once.
+char *preen_phone_check_pairing(const char *udid);
+
 /// Reads the file `container_path` of the app's container into `output_path`.
 /// Returns {"ok":true,"found":true|false} or {"error"}.
 char *preen_phone_pull(const char *udid, const char *bundle_id,

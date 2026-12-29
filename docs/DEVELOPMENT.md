@@ -206,12 +206,12 @@ it in `SigningFileStore`, the phone in its private folder until no record uses i
 A source may list several builds of an app under one bundle id. They are told apart by name,
 in lists, updates (`UpdateRules.candidates`) and downloads.
 
-The phone app has its own tests:
+The phone app has its own tests, which also run in CI. They need an iPhone simulator:
 
 ```sh
-cd PreenMobile && xcodegen generate
-xcodebuild -project PreenMobile.xcodeproj -scheme PreenMobile \
-  -destination 'platform=iOS Simulator,name=<an iPhone>' test
+rustup target add aarch64-apple-ios-sim
+scripts/build-openssl-ios.sh   # once
+scripts/test-mobile.sh         # or with the id of a simulator
 ```
 
 The simulator shows any screen with made-up data: launch the app with `--sample <name>`, see

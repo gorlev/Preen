@@ -78,3 +78,47 @@ jobs:
           scripts/third_party_licenses.py --check \
             --sparkle build/SourcePackages/checkouts/Sparkle \
             --openssl "$(brew --prefix openssl@3)"
+
+  iphone:
+    name: Test the iPhone app
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Install tools
+        run: brew install xcodegen
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-ios-sim
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            Preen/Vendor/preen-idevice/target-ios
+          key: cargo-ios-${{ runner.os }}-${{ hashFiles('Preen/Vendor/preen-idevice/Cargo.lock') }}
+
+      - name: Cache OpenSSL
+        uses: actions/cache@v6
+        with:
+          path: build/openssl-ios
+          key: openssl-ios-${{ runner.os }}-${{ hashFiles('scripts/build-openssl-ios.sh') }}
+
+      - name: Build OpenSSL for iOS
+        run: scripts/build-openssl-ios.sh
+
+      - name: Run the unit tests
+        run: scripts/test-mobile.sh

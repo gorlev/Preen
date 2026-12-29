@@ -49,11 +49,10 @@ With a Mac:
 2. Connect the iPhone by cable, or wirelessly on the same Wi-Fi network. If it was never paired with this Mac, Preen may ask for the cable once.
 3. In Preen, open **Devices** and choose **Install Preen on iPhone…** Preen sets up the rest.
 
-Without a Mac (For those who already use AltStore or SideStore. You need a Windows or Linux computer once.)
+Without a Mac. For those who already use AltStore or SideStore.
 
-1. Add Preen’s source to AltStore or SideStore, or open the IPA file with your own tool, and install Preen from there. The source is https://gorlev.github.io/Preen/source.json
-2. On the computer, connect the iPhone and create a pairing file of the lockdown kind with [idevice_pair](https://github.com/jkcoxson/idevice_pair). Send it to your iPhone.
-3. Open Preen and choose that file when it asks for it. With a free account, the other tool takes up an app slot as well.
+1. Add Preen’s source or open the IPA file, and install Preen. The source is https://gorlev.github.io/Preen/source.json
+2. When you first open Preen, choose the pairing file it asks for. It is a lockdown pairing file, made once on any computer, for example with https://github.com/jkcoxson/idevice_pair
 
 ## First install
 

@@ -49,11 +49,10 @@ Good to know:
 2. {{install.mac.2}}
 3. {{install.mac.3}}
 
-{{install.other.title}} ({{install.other.for}})
+{{install.other.title}}. {{install.other.for}}
 
 1. {{install.other.1}} The source is https://gorlev.github.io/Preen/source.json
-2. {{install.other.2}}
-3. {{install.other.3}}
+2. {{install.other.2}} It is a lockdown pairing file, made once on any computer, for example with https://github.com/jkcoxson/idevice_pair
 
 ## First install
 

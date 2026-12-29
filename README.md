@@ -114,6 +114,9 @@
 - Renewing and installing need Wi-Fi and do not work over mobile data. With a free account,
   Preen for iPhone takes one of the three app places and has to be renewed every 7 days too.
   Requires iOS 17.4 or later.
+- Without a Mac, install it with AltStore, SideStore or a similar tool. It then asks once for a
+  pairing file of the phone (the lockdown kind), which you can make on any computer, for example
+  with [idevice_pair](https://github.com/jkcoxson/idevice_pair).
 
 **A real Mac app**
 - Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,

@@ -382,10 +382,13 @@
 "Kestirmeler'i Aç" = "Abrir Atajos";
 "Hazır kestirme, üç günde bir saat 20:00'de Preen'i açıp uygulamalarınızı yeniler." = "Este atajo ya preparado abre Preen cada tres días a las 20:00 y renueva tus apps.";
 "Kestirmeyi ekleyin" = "Añade el atajo";
-"Aşağıdaki düğmeye, sonra “Kestirme Ekle”ye dokunun." = "Toca el botón de abajo y luego «Añadir atajo».";
 "Otomasyonu açın" = "Activa la automatización";
-"Gerekirse “Düzenle”ye dokunun. Saatin yanındaki oka dokunup “Etkin”i açın; saati ve günleri de orada değiştirebilirsiniz." = "Toca «Editar» si aparece. Luego toca la flecha junto a la hora y activa «Activación». Ahí también puedes cambiar la hora y los días.";
 "Kestirmeyi Aç" = "Abrir el atajo";
 "Bir kez çalıştırın" = "Ejecútalo una vez";
-"Oynat düğmesine dokunup Preen'i açmasına izin verin. Bir daha sormaz." = "Toca el botón de reproducir y permítele abrir Preen. No volverá a preguntar.";
 "Kestirmeyi Ekle" = "Añadir atajo";
+"“Kestirme Ekle”ye dokunun, sonra Preen'e dönün." = "Toca «Añadir atajo» y vuelve a Preen.";
+"Gerekirse “Düzenle”ye dokunun. Saatin yanındaki oka dokunup “Etkin”i açın, sonra Preen'e dönün." = "Toca «Editar» si aparece. Toca la flecha junto a la hora, activa «Activación» y vuelve a Preen.";
+"Preen'i açmasına izin verin. Bir daha sormaz." = "Permítele abrir Preen. No volverá a preguntar.";
+"Otomatik yenileme hazır. Saati ve günleri kestirmede değiştirebilirsiniz." = "La renovación automática está lista. Puedes cambiar la hora y los días en el atajo.";
+"Kestirmeyi Çalıştır" = "Ejecutar el atajo";
+"Tamamlandı" = "Completado";

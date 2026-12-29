@@ -382,10 +382,13 @@
 "Kestirmeler'i Aç" = "Kurzbefehle öffnen";
 "Hazır kestirme, üç günde bir saat 20:00'de Preen'i açıp uygulamalarınızı yeniler." = "Dieser fertige Kurzbefehl öffnet Preen alle drei Tage um 20:00 Uhr und erneuert Ihre Apps.";
 "Kestirmeyi ekleyin" = "Fügen Sie den Kurzbefehl hinzu";
-"Aşağıdaki düğmeye, sonra “Kestirme Ekle”ye dokunun." = "Tippen Sie unten auf die Taste und dann auf „Kurzbefehl hinzufügen“.";
 "Otomasyonu açın" = "Schalten Sie die Automation ein";
-"Gerekirse “Düzenle”ye dokunun. Saatin yanındaki oka dokunup “Etkin”i açın; saati ve günleri de orada değiştirebilirsiniz." = "Tippen Sie auf „Bearbeiten“, falls es erscheint. Tippen Sie dann auf den Pfeil neben der Uhrzeit und schalten Sie „Aktiviert“ ein. Dort können Sie auch Uhrzeit und Tage ändern.";
 "Kestirmeyi Aç" = "Kurzbefehl öffnen";
 "Bir kez çalıştırın" = "Führen Sie ihn einmal aus";
-"Oynat düğmesine dokunup Preen'i açmasına izin verin. Bir daha sormaz." = "Tippen Sie auf die Wiedergabetaste und erlauben Sie ihm, Preen zu öffnen. Danach fragt er nicht mehr.";
 "Kestirmeyi Ekle" = "Kurzbefehl hinzufügen";
+"“Kestirme Ekle”ye dokunun, sonra Preen'e dönün." = "Tippen Sie auf „Kurzbefehl hinzufügen“ und kehren Sie zu Preen zurück.";
+"Gerekirse “Düzenle”ye dokunun. Saatin yanındaki oka dokunup “Etkin”i açın, sonra Preen'e dönün." = "Tippen Sie auf „Bearbeiten“, falls es erscheint. Tippen Sie auf den Pfeil neben der Uhrzeit, schalten Sie „Aktiviert“ ein und kehren Sie zu Preen zurück.";
+"Preen'i açmasına izin verin. Bir daha sormaz." = "Erlauben Sie ihm, Preen zu öffnen. Danach fragt er nicht mehr.";
+"Otomatik yenileme hazır. Saati ve günleri kestirmede değiştirebilirsiniz." = "Das automatische Erneuern ist bereit. Uhrzeit und Tage können Sie im Kurzbefehl ändern.";
+"Kestirmeyi Çalıştır" = "Kurzbefehl ausführen";
+"Tamamlandı" = "Abgeschlossen";

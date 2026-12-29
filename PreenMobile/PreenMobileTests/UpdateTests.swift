@@ -207,6 +207,8 @@ struct UpdateTests {
         let plan = ExpiryReminders.plan(for: [Sample.app(Sample.ownID, days: 5), Sample.app("com.a", days: 4),
                                               Sample.app("com.b", days: 6, mode: .certificate)], now: Sample.now)
         #expect(plan.count == 6)
+        // The one the Mac has to renew gets no button.
+        #expect(plan.filter { !$0.isRenewable }.map(\.id) == ["expiry.mac.3", "expiry.mac.1"])
         #expect(plan.allSatisfy { ExpiryReminders.allIDs.contains($0.id) && $0.id.hasPrefix(ExpiryReminders.idPrefix) })
     }
 }

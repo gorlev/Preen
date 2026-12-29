@@ -87,6 +87,8 @@ final class PhoneModel {
     @ObservationIgnored var cameBack = false
     @ObservationIgnored var isConfigured = false
     @ObservationIgnored var hasSession = false
+    /// Waits for Preen to be ready.
+    @ObservationIgnored var isRenewalRequested = false
     @ObservationIgnored var sheetWaiter: CheckedContinuation<Bool, Never>?
     @ObservationIgnored var loginWatcher: Task<Void, Never>?
 

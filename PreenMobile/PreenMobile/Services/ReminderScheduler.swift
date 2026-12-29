@@ -17,6 +17,19 @@ extension ReminderScheduling {
 }
 
 struct ReminderScheduler: ReminderScheduling {
+    static let renewAction = "renew"
+    private static let renewCategory = "renewable"
+
+    /// The button under a reminder. It opens Preen: iOS lets it reach this
+    /// phone's services only in front.
+    static func registerActions() {
+        let renew = UNNotificationAction(identifier: renewAction, title: String(localized: "Tümünü Yenile"), options: .foreground,
+                                         icon: UNNotificationActionIcon(systemImageName: "arrow.clockwise"))
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: renewCategory, actions: [renew], intentIdentifiers: []),
+        ])
+    }
+
     func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
@@ -35,6 +48,7 @@ struct ReminderScheduler: ReminderScheduling {
             content.body = reminder.body
             content.sound = .default
             content.threadIdentifier = "expiry"
+            if reminder.isRenewable { content.categoryIdentifier = Self.renewCategory }
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: reminder.date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
@@ -59,6 +73,15 @@ struct ReminderScheduler: ReminderScheduling {
 }
 
 extension ExpiryReminder {
+    /// Whether renewing on this phone helps.
+    var isRenewable: Bool {
+        switch subject {
+        case .preen: true
+        case .app(_, let renewable): renewable
+        case .ownCertificate: false
+        }
+    }
+
     var title: String {
         switch subject {
         case .preen: String(localized: "Preen'in süresi \(daysBefore) gün sonra doluyor")

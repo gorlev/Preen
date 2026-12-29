@@ -15,6 +15,8 @@ version is 0, minor versions may include breaking changes.
   has a button that opens it in Preen.
 - It looks for new versions in your sources, also in the background when iOS allows it, tells
   you about them and updates one app or all of them. A Shortcuts action renews every app.
+- A reminder has a button that renews every app, and so does the menu of Preen's icon on the
+  Home Screen.
 - Swipe an app to renew or remove it and a certificate to delete it, and drag your sources
   into the order you like.
 - Change an app's name, icon and version number when you install it, allow older iOS versions

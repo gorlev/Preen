@@ -38,6 +38,16 @@ extension PhoneModel {
         if let problem = summary?.problem { throw problem }
     }
 
+    /// For a reminder or the icon on the Home Screen, which bring Preen to the
+    /// front and may have just started it. The list shows how it went.
+    func renewOnRequest() async {
+        route = .apps
+        guard activity != .renewing, !isRenewalRequested else { return }
+        isRenewalRequested = true
+        defer { isRenewalRequested = false }
+        try? await renewWhenReady()
+    }
+
     /// Finishes the app in progress and leaves the others.
     func stopRenewing() { isStopping = true }
 

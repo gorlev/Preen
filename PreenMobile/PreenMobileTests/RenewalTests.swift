@@ -52,6 +52,18 @@ struct RenewalTests {
         #expect(!model.isBusy)
     }
 
+    /// A reminder or the icon may have just started Preen, and be tapped twice.
+    @Test func aRequestWaitsForTheStartAndRenewsOnce() async throws {
+        let model = try makeModel()
+        let requests = [Task { await model.renewOnRequest() }, Task { await model.renewOnRequest() }]
+        await wait { model.route == .apps }
+        #expect(model.phase == .starting && backend.requests.isEmpty)
+        await model.activate()
+        for request in requests { await request.value }
+        #expect(backend.requests.map(\.bundleIdentifier) == [Sample.ownID, "a", "b"])
+        #expect(model.summary == .init(renewed: 3, failed: 0) && !model.isRenewalRequested)
+    }
+
     @Test func installsNothingThatWouldNotRenew() async throws {
         let model = try makeModel()
         backend.renewed["a"] = Sample.profile("a", days: 7, identifier: "TEAM.other")

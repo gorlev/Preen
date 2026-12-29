@@ -60,6 +60,9 @@ struct RootView: View {
             if phase == .notSetUp { (tab, sourcesPath) = (.apps, []) }
             if phase == .notSetUp || local == .about { local = nil }
         }
+        .onChange(of: model.phase == .ready && !model.renewableApps.isEmpty) { _, canRenew in
+            QuickActions.update(canRenew: canRenew)
+        }
         .onChange(of: model.route, initial: true) { _, route in follow(route) }
         .onChange(of: model.phase == .ready) { _, _ in follow(model.route) }
         .onOpenURL { url in

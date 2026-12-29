@@ -34,6 +34,7 @@ final class AppEvents: NSObject {
 
     private func start() {
         UNUserNotificationCenter.current().delegate = self
+        ReminderScheduler.registerActions()
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.taskID, using: .main) { task in
             MainActor.assumeIsolated { Self.shared?.run(task) }
         }
@@ -147,11 +148,22 @@ extension AppEvents: UNUserNotificationCenterDelegate {
         notification.request.identifier.hasPrefix(UpdateAnnouncement.idPrefix) ? [.banner, .list, .sound] : [.list]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+    /// With a completion handler: UIKit wants it called on the main thread and
+    /// ends the app otherwise, which the async form does not see to.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler done: @escaping () -> Void) {
+        MainActor.assumeIsolated { received(response) }
+        done()
+    }
+
+    private func received(_ response: UNNotificationResponse) {
         let request = response.notification.request
-        let app = request.content.userInfo[UpdateAnnouncement.appKey] as? String
-        await tapped(request.identifier, app: app)
+        switch response.actionIdentifier {
+        case ReminderScheduler.renewAction:
+            Task { await model.renewOnRequest() }
+        case UNNotificationDefaultActionIdentifier:
+            tapped(request.identifier, app: request.content.userInfo[UpdateAnnouncement.appKey] as? String)
+        default: break
+        }
     }
 }

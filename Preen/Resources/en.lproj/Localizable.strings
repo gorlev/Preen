@@ -137,7 +137,7 @@
 /* Devices */
 "Cihaz yok" = "No Devices";
 "Cihazlar aranıyor…" = "Searching for Devices…";
-"Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin." = "Connect an iPhone or iPad over USB, or pair an Apple TV wirelessly.";
+"Bir iPhone veya iPad'i kabloyla ya da Wi-Fi üzerinden bağlayın veya bir Apple TV'yi kablosuz eşleştirin." = "Connect an iPhone or iPad by cable or over Wi-Fi, or pair an Apple TV wirelessly.";
 "Bağlı cihazları yeniden tara (⌘R)" = "Rescan connected devices (⌘R)";
 "Yeniden Tara" = "Rescan";
 "iPhone, iPad veya Apple TV bağla (⇧⌘N)" = "Connect an iPhone, iPad or Apple TV (⇧⌘N)";

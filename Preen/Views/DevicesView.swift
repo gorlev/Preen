@@ -14,7 +14,7 @@ struct DeviceList: View {
                     Label(model.isScanningDevices ? "Cihazlar aranıyor…" : "Cihaz yok",
                           systemImage: "iphone.gen3")
                 } description: {
-                    Text("Bir iPhone veya iPad'i USB ile bağlayın ya da bir Apple TV'yi kablosuz eşleştirin.")
+                    Text("Bir iPhone veya iPad'i kabloyla ya da Wi-Fi üzerinden bağlayın veya bir Apple TV'yi kablosuz eşleştirin.")
                 } actions: {
                     Button("Cihaz Ekle…") { router.present(.addDevice) }
                 }

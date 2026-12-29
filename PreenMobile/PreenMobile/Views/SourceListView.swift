@@ -66,6 +66,10 @@ struct AddSourceButton: View {
 /// The sources themselves, to add and remove them.
 struct SourceListView: View {
     @Environment(PhoneModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var isSpoken
+    @AppStorage(SwipeHint.key) private var hintsShown = 0
+    @State private var hint = SwipeHint()
 
     private struct Item: Identifiable {
         var id: URL
@@ -88,9 +92,11 @@ struct SourceListView: View {
     }
 
     var body: some View {
+        let items = items
         List {
             Section {
                 ForEach(items) { item in
+                    let hint = item.id == items.first?.id ? hint : SwipeHint()
                     HStack(spacing: 14) {
                         AppIcon(name: item.name, picture: .remote(item.icon), size: 44)
                         VStack(alignment: .leading, spacing: 2) {
@@ -106,12 +112,15 @@ struct SourceListView: View {
                         }
                     }
                     .frame(minHeight: 44)
+                    .moved(by: hint)
+                    .listRowBackground(SwipeHintBackground(hint: hint, leadingSymbol: model.sources.isMuted(item.id) ? "bell" : "bell.slash"))
                     .accessibilityElement(children: .combine)
                     .swipeActions(edge: .leading) {
                         if model.updateNotificationsEnabled {
                             let isMuted = model.sources.isMuted(item.id)
                             Button(isMuted ? "Bildirimleri Aç" : "Bildirimleri Kapat", systemImage: isMuted ? "bell" : "bell.slash") {
                                 model.sources.mute(item.id, !isMuted)
+                                hintsShown = SwipeHint.limit
                             }
                             .tint(.accentColor)
                         }
@@ -120,6 +129,7 @@ struct SourceListView: View {
                 .onDelete { offsets in
                     let urls = offsets.map { items[$0].id }
                     urls.forEach(model.sources.remove)
+                    hintsShown = SwipeHint.limit
                 }
                 .onMove { from, to in
                     var urls = items.map(\.id)
@@ -129,9 +139,13 @@ struct SourceListView: View {
             } footer: {
                 if items.count > 1 { Text("Sırayı değiştirmek için basılı tutup sürükleyin.").foregroundStyle(Color.muted) }
             }
-            .listRowBackground(Color.fill)
         }
         .quietGroups()
+        .task {
+            guard hintsShown < SwipeHint.limit, !reduceMotion, !isSpoken, !items.isEmpty else { return }
+            hintsShown += 1
+            await SwipeHint.play(showsLeading: model.updateNotificationsEnabled) { hint = $0 }
+        }
         .overlay {
             if items.isEmpty { ContentUnavailableView("Kaynak yok", systemImage: "square.grid.2x2") }
         }

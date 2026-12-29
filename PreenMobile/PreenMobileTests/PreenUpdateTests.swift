@@ -72,6 +72,24 @@ struct PreenUpdateTests {
         #expect(later.preenUpdate == .here(Self.app) && store.loadPhoneState().installs == nil)
     }
 
+    /// Else the Mac puts its older copy back.
+    @Test func tellsTheMacOfAnInstallNobodyNoted() async throws {
+        let first = try await model()
+        var state = try #require(first.state)
+        let index = try #require(state.records.firstIndex { $0.bundleIdentifier == Sample.ownID })
+        state.records[index].installedVersion = "0.6"
+        try store.save(state)
+        _ = try await model()
+        #expect(store.loadPhoneState().installs == nil)
+
+        let date = Sample.now.addingTimeInterval(60)
+        let next = try await model(running: Self.new, at: date)
+        #expect(next.updatedPreen == "0.7" && next.problem == nil)
+        let sent = try #require(store.loadPhoneState().installs?.first)
+        #expect(sent.bundleIdentifier == Sample.ownID && sent.installedVersion == "0.7" && sent.installedAt == date)
+        #expect(try await model(running: Self.new, at: date).updatedPreen == nil)
+    }
+
     @Test(arguments: [("0.7", "other"), ("0.6", "good"), ("0.5", "good")])
     func refusesAnotherFile(file: String, signature: String) async throws {
         let quits = Quits()

@@ -115,7 +115,7 @@ extension PhoneModel {
 
     /// After a start: whether the new Preen is the one that runs now.
     func finishPreenInstall() async {
-        guard let install = state?.preenInstall else { return }
+        guard let install = state?.preenInstall else { return correctVersion() }
         await reminders.forgetReopening()
         let age = now().timeIntervalSince(install.startedAt)
         if install.release.isNewer(than: running) {
@@ -130,7 +130,23 @@ extension PhoneModel {
                 updatedPreen = running.version
             } else if let state {
                 try store.save(state)
+                correctVersion()
             }
+        } catch {
+            problem = .from(error)
+        }
+    }
+
+    /// A later Preen runs than the one on record: its install was not noted, or
+    /// something else installed it. A Mac that is not told would put its older
+    /// copy back.
+    private func correctVersion() {
+        guard var record = state?.records.first(where: { $0.bundleIdentifier == ownBundleIdentifier }),
+              let known = record.installedVersion, UpdateRules.isNewer(running.version, than: known) else { return }
+        (record.installedVersion, record.installedAt, record.deviceOSVersion) = (running.version, now(), systemVersion)
+        do {
+            try save(record, version: running.version)
+            updatedPreen = running.version
         } catch {
             problem = .from(error)
         }

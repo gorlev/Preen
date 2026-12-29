@@ -60,7 +60,9 @@ const UPLOAD_TIMEOUT: Duration = Duration::from_secs(60);
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
 /// Without a report for this long, iOS waits for the calling app to quit.
 const HANDOVER_QUIET: Duration = Duration::from_secs(3);
-const HANDOVER_START_TIMEOUT: Duration = Duration::from_secs(30);
+/// It may also wait without having reported anything. A package it refuses is
+/// refused sooner than this.
+const HANDOVER_SILENCE: Duration = Duration::from_secs(10);
 const HANDOVER_POLL: Duration = Duration::from_millis(250);
 const UNINSTALL_TIMEOUT: Duration = Duration::from_secs(120);
 const UPLOAD_PART: usize = 1024 * 1024;
@@ -1132,9 +1134,19 @@ async fn install_staged(staged: &str) -> Result<Route, String> {
     Ok(proxy.route)
 }
 
+/// Whether iOS waits for the calling app to quit: `heard` is the time since its
+/// last report, if there was one, and `asked` the time since the request.
+fn waits_for_quit(heard: Option<Duration>, asked: Duration) -> bool {
+    match heard {
+        Some(quiet) => quiet >= HANDOVER_QUIET,
+        None => asked >= HANDOVER_SILENCE,
+    }
+}
+
 /// Starts the install of the calling app itself. Returns once iOS has gone
-/// quiet after its first reports, which is when it waits for the app to quit.
-/// The install goes on without this connection.
+/// quiet, which is when it waits for the app to quit. The install goes on
+/// without this connection, so only an answer of iOS is a failure: after
+/// anything else the app has to quit too, and its next start sees the result.
 async fn hand_over_staged(staged: &str) -> Result<Route, String> {
     let mut proxy = open::<InstallationProxyClient>().await?;
     let last: Arc<Mutex<Option<Instant>>> = Arc::default();
@@ -1148,16 +1160,16 @@ async fn hand_over_staged(staged: &str) -> Result<Route, String> {
     let mut install = std::pin::pin!(install);
     loop {
         if let Ok(result) = tokio::time::timeout(HANDOVER_POLL, install.as_mut()).await {
-            result.map_err(|error| describe(&error))?;
+            match result {
+                Err(error @ IdeviceError::InstallationProxy(_)) => return Err(describe(&error)),
+                Err(error) => note(format!("this phone: handing over ended: {}", describe(&error))),
+                Ok(()) => {}
+            }
             break;
         }
         let heard = *last.lock().unwrap_or_else(|error| error.into_inner());
-        match heard {
-            Some(at) if at.elapsed() >= HANDOVER_QUIET => break,
-            None if started.elapsed() >= HANDOVER_START_TIMEOUT => {
-                return Err("installing the app timed out".into());
-            }
-            _ => {}
+        if waits_for_quit(heard.map(|at| at.elapsed()), started.elapsed()) {
+            break;
         }
     }
     note("this phone: handed over the calling app");
@@ -1436,6 +1448,15 @@ mod tests {
         assert_eq!(identity_failure(true, "x")["kind"], "otherPhone");
         assert_eq!(identity_failure(false, "x")["kind"], "unreachable");
         assert_eq!(identity_failure(false, "x")["error"], "x");
+    }
+
+    #[test]
+    fn a_silent_ios_waits_for_the_app_to_quit() {
+        let seconds = Duration::from_secs;
+        assert!(!waits_for_quit(None, seconds(5)));
+        assert!(waits_for_quit(None, HANDOVER_SILENCE));
+        assert!(!waits_for_quit(Some(seconds(1)), seconds(60)));
+        assert!(waits_for_quit(Some(HANDOVER_QUIET), seconds(4)));
     }
 
     #[test]

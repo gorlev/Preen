@@ -46,7 +46,7 @@ struct RootView: View {
         .background(Color(.systemBackground))
         .overlay { LaunchView(isDone: model.phase != .starting) }
         .overlay {
-            if isWelcoming { WelcomeView(start: endWelcome).transition(.opacity) }
+            if isWelcoming { WelcomeView(close: endWelcome).transition(.opacity) }
         }
         .sheet(item: Binding(get: { shown }, set: { if $0 == nil { closeByHand() } })) { screen in
             content(of: screen).environment(model)

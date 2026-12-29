@@ -329,9 +329,11 @@
 "Geri Al" = "Widerrufen";
 "Yeni sürüm" = "Neue Version";
 "Preen'e Hoş Geldiniz" = "Willkommen bei Preen";
+"Uygulamalarınızı süreleri dolmadan Wi-Fi üzerinden yenileyin. Mac'inizin yanınızda olması gerekmez." = "Erneuern Sie Ihre Apps über WLAN, bevor sie ablaufen. Ihr Mac muss nicht in der Nähe sein.";
+"Devam" = "Weiter";
+"Atla" = "Überspringen";
+"Tanıtımı Göster" = "Einführung anzeigen";
 "Başla" = "Los geht’s";
-"Uygulamalarınız açık kalsın" = "Ihre Apps bleiben nutzbar";
-"Süreleri dolmadan Wi-Fi üzerinden yenileyin. Mac'inizin yanınızda olması gerekmez." = "Erneuern Sie sie über WLAN, bevor sie ablaufen. Ihr Mac muss nicht in der Nähe sein.";
 "Yenilerini kurun" = "Neue Apps installieren";
 "Kaynaklardan, bir bağlantıdan ya da Dosyalar'dan." = "Aus Quellen, über einen Link oder aus der App „Dateien“.";
 "Zamanında haber alın" = "Rechtzeitig Bescheid wissen";

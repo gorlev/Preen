@@ -273,6 +273,7 @@ private struct AccountView: View {
 
 struct AboutView: View {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
+    @State private var showsWelcome = false
 
     var body: some View {
         List {
@@ -285,9 +286,12 @@ struct AboutView: View {
                     .frame(minHeight: 28)
             }
             .listRowBackground(Color.fill)
+            Section { Button("Tanıtımı Göster") { showsWelcome = true }.frame(minHeight: 28) }
+                .listRowBackground(Color.fill)
         }
         .quietGroups()
         .navigationTitle("Hakkında")
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showsWelcome) { WelcomeView(isReplay: true) { showsWelcome = false } }
     }
 }

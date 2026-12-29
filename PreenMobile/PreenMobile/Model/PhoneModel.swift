@@ -50,6 +50,7 @@ final class PhoneModel {
     var interfaceReport = ""
     var check: Result<ConnectionCheck, PhoneProblem>?
     var remindersAllowed = false
+    @ObservationIgnored var defaults = UserDefaults.standard
     var isStopping = false
     /// More new versions follow the one being installed.
     var isUpdatingMore = false
@@ -310,7 +311,29 @@ final class PhoneModel {
         await updateReminders()
     }
 
+    var remindersOn: Bool { remindersAllowed && (state?.remindersEnabled == true || wantsReminders) }
+
+    /// The welcome comes before the setup, when there is nowhere to keep the
+    /// choice yet; the first list of apps takes it over.
+    func turnOnRemindersFromWelcome() async {
+        if state != nil { return await setReminders(true) }
+        remindersAllowed = await reminders.requestPermission()
+        wantsReminders = remindersAllowed
+    }
+
+    private var wantsReminders: Bool {
+        get { defaults.bool(forKey: "preen.wantsReminders") }
+        set { defaults.set(newValue, forKey: "preen.wantsReminders") }
+    }
+
     func updateReminders() async {
+        if state != nil, wantsReminders {
+            wantsReminders = false
+            if state?.remindersEnabled == nil {
+                state?.remindersEnabled = true
+                if let state { try? store.save(state) }
+            }
+        }
         let isOn = state?.remindersEnabled == true
         await reminders.schedule(isOn ? ExpiryReminders.plan(for: apps, now: now()) : [])
     }

@@ -31,7 +31,8 @@ version is 0, minor versions may include breaking changes.
 - Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
 - **On the iPad (experimental):** the same app with a layout for wide screens, both
   orientations and resized windows. It has not been tried on a real iPad yet.
-- Both apps welcome you on the first start and show what Preen does.
+- Both apps welcome you on the first start and show what Preen does. On the iPhone and iPad three
+  moving pages show renewing, installing and reminders; Settings, About plays them again.
 - `preen://` links that add a source work on the iPhone too, and in more forms:
   `preen://source?url=…`, `preen://altstoresource?url=…` and `preen://source/https://…`.
 - It signs with a free or paid Apple ID or with your own certificate, and can also be set up

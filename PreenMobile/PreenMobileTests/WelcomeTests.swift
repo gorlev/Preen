@@ -17,4 +17,23 @@ struct WelcomeTests {
         try store.save(LocalState(deviceUDID: "PHONE", deviceName: "iPhone", records: []))
         #expect(!Welcome.isNeeded(defaults: defaults, store: store))
     }
+
+    @Test func remindersChosenInTheWelcomeStartWithTheSetup() async throws {
+        let store = Sample.store()
+        let model = PhoneModel(store: store, backend: FakePhoneBackend(), reminders: RecordingReminders(),
+                               ownBundleIdentifier: Sample.ownID, now: { Sample.now })
+        model.defaults = try #require(UserDefaults(suiteName: "WelcomeTests-\(UUID().uuidString)"))
+        await model.turnOnRemindersFromWelcome()
+        #expect(model.remindersOn)
+
+        model.state = LocalState(deviceUDID: "PHONE", deviceName: "iPhone", records: [])
+        await model.updateReminders()
+        #expect(model.state?.remindersEnabled == true)
+        #expect(store.load()?.remindersEnabled == true)
+
+        // Turned off later, it stays off.
+        await model.setReminders(false)
+        await model.updateReminders()
+        #expect(model.state?.remindersEnabled == false)
+    }
 }

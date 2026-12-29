@@ -81,12 +81,16 @@ extension AppModel {
     }
 
     /// The copy of an app that signing with the Apple ID should update instead
-    /// of adding a second one.
+    /// of adding a second one. Signing for notifications updates only a copy
+    /// with the app's own bundle id.
     func installedCopy(of bundleIdentifier: String, customIdentifier: String, on device: Device,
-                       in apps: [DeviceApp]) -> InPlaceUpdate? {
+                       keepsIdentifier: Bool = false, in apps: [DeviceApp]) -> InPlaceUpdate? {
         let base = customIdentifier.isEmpty ? bundleIdentifier : customIdentifier
         let record = lastInstall(of: bundleIdentifier, on: device.udid)
         let team = appleSigningTeamID
+        if keepsIdentifier {
+            return apps.first { $0.bundleIdentifier == base }.flatMap { InPlaceUpdate(replacing: $0, team: team) }
+        }
         guard let copy = InPlaceUpdate.find(base, isCustom: !customIdentifier.isEmpty, record: record,
                                             in: apps, team: team),
               copy.isPreferred(for: base, record: record, in: apps, team: team) else { return nil }

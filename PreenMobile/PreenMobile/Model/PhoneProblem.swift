@@ -72,6 +72,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case vpnNeedsPaidAccount
         /// The App ID does not allow the app's VPN, and Preen may not change it.
         case networkExtensionsOff
+        /// The App ID does not allow push notifications.
+        case notificationsOff
         case signing
         case installRefused
         /// The install ended without an error, but the app is not there.
@@ -213,6 +215,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Bu uygulamada VPN (ağ uzantısı) var. Apple bunu ücretsiz hesaplarda imzalatmaz: uygulama kurulur, ama VPN'i çalışmaz. VPN için ücretli bir Apple Developer hesabı gerekir.")
         case .networkExtensionsOff:
             String(localized: "Bu uygulamanın App ID'sinde Network Extensions açık değil; VPN'i çalışmazdı. Hiçbir şey kurulmadı. developer.apple.com adresinde App ID için Network Extensions'ı açıp yeniden deneyin.")
+        case .notificationsOff:
+            String(localized: "Apple bu uygulamanın App ID'sinde Push Notifications'a izin vermedi; bildirimler gelmezdi. Hiçbir şey kurulmadı.")
         case .signing:
             String(localized: "Uygulama imzalanamadı.")
         case .installRefused:
@@ -244,6 +248,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Uygulama bu Apple ID ile imzalanmamış. Mac'ten yenileyin.")
         case .certificateLimit:
             String(localized: "Uygulamanın sertifikası kullanılamıyor. Mac'ten yenileyin.")
+        case .distributionCertificateLimit:
+            String(localized: "Apple bu hesap için yeni bir dağıtım sertifikası vermiyor. developer.apple.com adresinde kullanmadığınız bir dağıtım sertifikasını iptal edip yeniden deneyin.")
         case .network:
             String(localized: "Apple sunucularına ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.")
         case .other:

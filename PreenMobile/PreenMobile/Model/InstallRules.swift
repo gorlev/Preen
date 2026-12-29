@@ -57,9 +57,10 @@ enum InstallRules {
 
     // MARK: Which app is replaced
 
-    /// The installed app that a file with this bundle id is a version of.
+    /// The installed app that a file with this bundle id is a version of. One
+    /// signed for notifications has the same bundle id (`keepsIdentifier`).
     static func installedApp(for bundleIdentifier: String, in apps: [ManagedApp], origins: [AppOrigin],
-                             account: PhoneTransfer.Account?) -> ManagedApp? {
+                             account: PhoneTransfer.Account?, keepsIdentifier: Bool = false) -> ManagedApp? {
         guard !bundleIdentifier.isEmpty else { return nil }
         let own = account.map { ownBundleIdentifier(for: bundleIdentifier, team: $0.teamID) }
         let made = Set(origins.filter { $0.bundleIdentifier == bundleIdentifier }.map(\.installedBundleIdentifier))
@@ -69,6 +70,11 @@ enum InstallRules {
             if app.applicationIdentifier?.hasSuffix("*") == true { return false }
             return account?.teams.contains { $0.id == team } ?? true
         }
+        if keepsIdentifier {
+            // The Mac may have given it another id.
+            return replaceable.first { $0.record.bundleIdentifier == bundleIdentifier }
+                ?? replaceable.first { made.contains($0.record.bundleIdentifier) && $0.record.options.signsForNotifications }
+        }
         return replaceable.first { $0.record.bundleIdentifier == own }
             ?? replaceable.first { made.contains($0.record.bundleIdentifier) }
             ?? replaceable.first { $0.record.bundleIdentifier == bundleIdentifier }
@@ -76,12 +82,16 @@ enum InstallRules {
 
     /// How to sign an app with this bundle id. `replaced` is the app the user
     /// was shown as the one being updated. Only a release of Preen may take
-    /// Preen's own place.
+    /// Preen's own place. For notifications the app keeps its bundle id, so what
+    /// has that id now has to make room (`keepsIdentifier`).
     static func target(for bundleIdentifier: String, replacing replaced: ManagedApp?, copies: [Copy],
-                       account: PhoneTransfer.Account, ownBundleIdentifier preen: String, isPreenRelease: Bool = false) throws -> Target {
+                       account: PhoneTransfer.Account, ownBundleIdentifier preen: String, isPreenRelease: Bool = false,
+                       keepsIdentifier: Bool = false, deviceApps: [DeviceApp] = []) throws -> Target {
         let own = ownBundleIdentifier(for: bundleIdentifier, team: account.teamID)
         let copy = if let replaced {
             copies.first { $0.bundleIdentifier == replaced.record.bundleIdentifier }
+        } else if keepsIdentifier {
+            copies.first { $0.bundleIdentifier == bundleIdentifier }
         } else {
             copies.first { $0.bundleIdentifier == own }
                 ?? copies.first { $0.bundleIdentifier == bundleIdentifier && $0.teamID == account.teamID }
@@ -89,11 +99,17 @@ enum InstallRules {
         guard let copy else {
             guard own != preen else { throw PhoneProblem(.isPreen) }
             if places(for: account, copies: copies)?.isFull == true { throw PhoneProblem(.noPlace) }
-            return Target(teamID: account.teamID, bundleIdentifier: own)
+            guard keepsIdentifier else { return Target(teamID: account.teamID, bundleIdentifier: own) }
+            // From the App Store.
+            if deviceApps.contains(where: { $0.bundleIdentifier == bundleIdentifier }) { throw PhoneProblem(.signedDifferently) }
+            return Target(teamID: account.teamID, bundleIdentifier: bundleIdentifier)
         }
+        // Moving to another bundle id would add a second app, not update this one.
+        if keepsIdentifier, copy.bundleIdentifier != bundleIdentifier,
+           replaced?.record.options.signsForNotifications != true { throw PhoneProblem(.signedDifferently) }
         guard (copy.bundleIdentifier == preen) == isPreenRelease else { throw PhoneProblem(.isPreen) }
         guard let team = copy.teamID, let appID = copy.appID, !appID.isEmpty else { throw PhoneProblem(.unknownApplication) }
-        guard account.teams.contains(where: { $0.id == team }) else { throw PhoneProblem(.otherTeam) }
+        guard account.teams.contains(where: { $0.id == team }) else { throw PhoneProblem(keepsIdentifier && replaced == nil ? .signedDifferently : .otherTeam) }
         guard !appID.hasSuffix("*") else { throw PhoneProblem(.signedDifferently) }
         if let options = replaced?.record.options, options.needsMacFiles { throw PhoneProblem(.macFilesNeeded) }
         let hasOwnAppID = appID == copy.bundleIdentifier && appID.hasSuffix(".\(team)")
@@ -150,6 +166,9 @@ enum InstallRules {
         }
         if provision.missingEntitlements.contains(AppCapabilities.networkExtension) {
             return PhoneProblem(.networkExtensionsOff, details: provision.applicationIdentifier)
+        }
+        if provision.missingEntitlements.contains(AppCapabilities.push) {
+            return PhoneProblem(.notificationsOff, details: provision.applicationIdentifier)
         }
         return nil
     }

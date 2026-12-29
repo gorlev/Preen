@@ -13,6 +13,10 @@ version is 0, minor versions may include breaking changes.
   asks for Network Extensions or Access Wi-Fi Information, Preen turns these on for its App ID,
   and an app with a VPN gets an App ID and a profile for each of its extensions. Renewing on the
   iPhone renews all of these profiles. No other app changes.
+- **Sign for notifications**, an option for paid Apple IDs on the Mac and the iPhone. Preen gets a
+  distribution certificate and an Ad Hoc profile, turns on Push Notifications for the App ID and
+  keeps the app's own bundle ID, which some apps such as Regram need to receive push
+  notifications. Such an app cannot be next to its App Store version or be opened with JIT.
 - With a free account, Preen says before the install that an app's VPN will not work, because
   Apple allows it only with a paid account.
 

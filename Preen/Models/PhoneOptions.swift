@@ -9,7 +9,7 @@ import ImageIO
 extension SigningOptions {
     private static let phoneTexts: [WritableKeyPath<SigningOptions, String>] = [\.displayName, \.bundleVersion]
     private static let phoneSwitches: [WritableKeyPath<SigningOptions, Bool>] = [
-        \.supportOlderOS, \.removeDeviceLimits, \.enableFileSharing, \.removeExtensions,
+        \.supportOlderOS, \.removeDeviceLimits, \.enableFileSharing, \.removeExtensions, \.signsForNotifications,
     ]
 
     /// How many of them are set.

@@ -143,6 +143,26 @@ the app and each extension get an App ID and a profile of their own, all in one 
 
 An app that only asks for Access Wi-Fi Information keeps its single App ID.
 
+## Signing for notifications
+
+The servers of an app send push notifications to its bundle id in the production environment,
+which needs a distribution certificate. `SigningOptions.pushNotifications` turns this on; it
+works only with an Apple ID of a paid team and not on Apple TV.
+
+- `AppCapabilities.needed` then adds `aps-environment` to what the app itself needs. In the Rust
+  crate that entitlement alone decides about distribution signing (`needs_distribution`), and
+  as it is in `InstallRecord.capabilities`, renewals ask for the same kind of profile.
+- The App ID is `<bundle id>.<team>` as usual, because the original one belongs to the app's
+  developer, but the app keeps its original bundle id. A copy with the team id at the end stays
+  next to it; one from the App Store has to be removed first.
+- `appleid/distribution.rs` asks Apple's newer service (`services/v1`) for the certificate and
+  the Ad Hoc profile. The certificate is for the private key the development certificate has, so
+  the iPhone gets it like any other. A renewal only looks it up, and nothing is ever revoked.
+  The profile is named `Preen Ad Hoc: <App ID>`; one that no longer fits is deleted and made again.
+- Without `get-task-allow` there is no JIT, and data cannot be copied into the app.
+
+Apps that check more than this, WhatsApp for example, get no notifications either way.
+
 ## Tweaks and ElleKit
 
 Tweaks expect a hooking library on the device. When an injected file links to one that

@@ -1085,6 +1085,9 @@ final class AppModel {
                 guard let device = request.device else {
                     job.fail(String(localized: "Kurulum için bir cihaz seçin.")); return
                 }
+                if options.signsForNotifications, appleTeam?.isFree ?? true {
+                    job.fail(String(localized: "Bildirimler için imzalamak ücretli bir Apple Developer hesabı gerektirir.")); return
+                }
                 job.stage = .signing
                 job.message = String(localized: "Apple'dan sertifika ve profil alınıyor")
                 job.progress = max(job.progress, 0.42)
@@ -1093,7 +1096,8 @@ final class AppModel {
                         job.fail(String(localized: "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin.")); return
                     }
                     request.inPlace = installedCopy(of: bundleIdentifier, customIdentifier: options.bundleIdentifier,
-                                                    on: device, in: apps)
+                                                    on: device, keepsIdentifier: options.signsForNotifications,
+                                                    in: apps)
                 }
                 let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
                 let chosen = options
@@ -1118,6 +1122,9 @@ final class AppModel {
                         if provisioning.missingEntitlements.contains(AppCapabilities.networkExtension),
                            !request.isAutomaticRefresh {
                             job.fail(String(localized: "Bu uygulamanın App ID'sinde Network Extensions açık değil; VPN'i çalışmazdı. Hiçbir şey kurulmadı. developer.apple.com adresinde App ID için Network Extensions'ı açıp yeniden deneyin.")); return
+                        }
+                        if provisioning.missingEntitlements.contains(AppCapabilities.push), !request.isAutomaticRefresh {
+                            job.fail(String(localized: "Apple bu uygulamanın App ID'sinde Push Notifications'a izin vermedi; bildirimler gelmezdi. Hiçbir şey kurulmadı.")); return
                         }
                     }
                     options.bundleIdentifier = provisioning.bundleIdentifier

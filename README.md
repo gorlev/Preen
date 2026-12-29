@@ -30,6 +30,8 @@
   App ID and profile for you. Or with **your own certificate** (`.p12` and `.mobileprovision`).
 - Apps with a VPN need a paid Apple Developer account. With one, Preen turns on Network
   Extensions for them.
+- With a paid account, an app can also be **signed for notifications**: Preen makes the
+  distribution certificate and Ad Hoc profile that push notifications need.
 - Install straight to a device, to several at once, or save the signed `.ipa`. Ad hoc signing
   covers jailbroken and TrollStore devices.
 - Change an app's name, icon, bundle ID, version, entitlements and `Info.plist`, and add tweaks

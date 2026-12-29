@@ -240,4 +240,22 @@ struct InPlaceUpdateTests {
         model.installRecords = [Fixtures.installRecord(alpha, udid: device.udid)]
         #expect(found([installed, second]) == "com.example.alpha")
     }
+
+    @Test("Signing for notifications updates only a copy with the app's own bundle id")
+    func updatesForNotifications() {
+        let team = Fixtures.teamID
+        let model = AppModel()
+        model.appleEmail = "user@example.com"
+        model.appleTeamID = team
+        let own = "com.example.alpha.\(team)"
+        let notified = copy(signedAs: "\(team).\(own)")
+        var usual = notified
+        usual.bundleIdentifier = own
+        func found(_ apps: [DeviceApp]) -> InPlaceUpdate? {
+            model.installedCopy(of: "com.example.alpha", customIdentifier: "", on: device, keepsIdentifier: true, in: apps)
+        }
+        #expect(found([usual]) == nil)
+        #expect(found([usual, notified]) == InPlaceUpdate(bundleIdentifier: "com.example.alpha", appID: own))
+        #expect(found([copy(signedAs: "OTHERTEAM1.\(own)")]) == nil)
+    }
 }

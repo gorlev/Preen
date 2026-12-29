@@ -858,14 +858,16 @@ fn is_unknown_record(error: &IdeviceError) -> bool {
 #[derive(Debug, PartialEq)]
 pub(crate) struct Profile {
     pub(crate) uuid: Option<String>,
-    name: Option<String>,
+    pub(crate) name: Option<String>,
     pub(crate) application_identifier: Option<String>,
     team_id: Option<String>,
     created_at: Option<String>,
-    expires_at: Option<String>,
+    pub(crate) expires_at: Option<String>,
     /// Of the certificates an app signed for this profile may use, in
     /// uppercase hex without leading zeros.
     pub(crate) certificate_serials: Vec<String>,
+    /// The UDIDs of the devices it is for.
+    pub(crate) devices: Vec<String>,
     /// Everything an app signed for this profile may claim.
     pub(crate) entitlements: plist::Dictionary,
 }
@@ -928,6 +930,13 @@ pub(crate) fn parse_profile(bytes: &[u8]) -> Option<Profile> {
             .into_iter()
             .flatten()
             .filter_map(|value| certificate_serial(value.as_data()?))
+            .collect(),
+        devices: info
+            .get("ProvisionedDevices")
+            .and_then(|value| value.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|value| value.as_string().map(str::to_owned))
             .collect(),
         entitlements: entitlements.cloned().unwrap_or_default(),
     };
@@ -1623,6 +1632,7 @@ mod tests {
             created_at: Some("2026-12-20T08:30:00Z".to_string()),
             expires_at: Some("2026-12-27T08:30:00Z".to_string()),
             certificate_serials: Vec::new(),
+            devices: Vec::new(),
             entitlements: plist::Dictionary::from_iter([
                 (
                     "application-identifier".to_string(),

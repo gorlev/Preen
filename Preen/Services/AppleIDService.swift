@@ -26,7 +26,7 @@ enum AppleIDLoginState: Equatable, Sendable {
 
 struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
     enum Kind: String, Codable, Sendable {
-        case wrongPassword, wrongCode, anisette, locked, appIDLimit, appIDMissing, certificateLimit, network, other
+        case wrongPassword, wrongCode, anisette, locked, appIDLimit, appIDMissing, certificateLimit, distributionCertificateLimit, network, other
     }
 
     var kind: Kind
@@ -51,6 +51,8 @@ struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
             return String(localized: "Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi.")
         case .certificateLimit:
             return String(localized: "Bu hesabın geliştirme sertifikası sınırı doldu. Kullanmadığınız bir sertifikayı iptal edip yeniden deneyin.")
+        case .distributionCertificateLimit:
+            return String(localized: "Apple bu hesap için yeni bir dağıtım sertifikası vermiyor. developer.apple.com adresinde kullanmadığınız bir dağıtım sertifikasını iptal edip yeniden deneyin.")
         case .network:
             return String(localized: "Apple sunucularına ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.")
         case .other:

@@ -235,7 +235,8 @@ char *preen_local_uninstall(const char *bundle_id);
 
 // --- Apple ID (free account signing) ---------------------------------------
 // Errors from these calls are {"error":"...","kind":"wrongPassword|wrongCode|
-// anisette|locked|appIDLimit|appIDMissing|certificateLimit|network|other",
+// anisette|locked|appIDLimit|appIDMissing|certificateLimit|
+// distributionCertificateLimit|network|other",
 // "code":N|null}. The calls for Preen on the iPhone add "sessionExpired" and
 // "sessionMissing".
 
@@ -279,6 +280,10 @@ char *preen_appleid_logout(void);
 // extensions:[{bundleIdentifier,profilePath,applicationIdentifier,
 // certificateSerials,expiresAt}]. missingEntitlements lists what Apple did not
 // allow. expiresAt is the earliest of all profiles.
+// With "aps-environment" among the app's entitlements it is signed for push
+// notifications: bundle_id stays as given, the App ID is still
+// <bundle_id>.<TEAMID>, and the certificate and profile are for distribution
+// (Ad Hoc). Missing certificates are requested, none is revoked.
 char *preen_appleid_provision(const char *team_id, const char *device_udid,
                               const char *device_name, const char *device_kind,
                               const char *bundle_id, const char *existing_app_id,
@@ -328,7 +333,8 @@ char *preen_appleid_renew_profile(const char *team_id, const char *device_udid,
 
 /// Like preen_appleid_provision, for an app signed on the iPhone with the
 /// certificate it shares with the Mac. That certificate is only looked up:
-/// none is ever requested or revoked and no key is created. When the stored key
+/// none is ever revoked and no key is created, and only an app with push
+/// notifications may get a new one, a distribution certificate. When the stored key
 /// belongs to none of the team's certificates, the call fails with kind
 /// "certificateMissing" before anything was changed. The result has
 /// "applicationIdentifier" and "certificateSerials" of the profile in addition;

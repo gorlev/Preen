@@ -79,6 +79,10 @@ struct SigningOptions: Hashable, Sendable, Codable {
     /// Remove app extensions (PlugIns, Extensions) and the Watch app. Free
     /// accounts then need fewer App IDs, and extension signing errors go away.
     var removeExtensions: Bool = false
+    /// Sign for push notifications: with a distribution certificate, and under
+    /// the app's own bundle id. Only with a paid Apple ID. Nil means no, and is
+    /// all that earlier versions wrote.
+    var pushNotifications: Bool?
     /// Sign with these entitlements instead of the profile's.
     var entitlementsURL: URL?
     /// A square PNG or JPEG that replaces the app icon (iOS apps only).
@@ -93,6 +97,11 @@ struct SigningOptions: Hashable, Sendable, Codable {
 
     /// The value MinimumOSVersion is lowered to.
     static let olderOSVersion = "7.0"
+
+    var signsForNotifications: Bool {
+        get { pushNotifications == true }
+        set { pushNotifications = newValue ? true : nil }
+    }
 
     /// True when nothing has been customized.
     var isEmpty: Bool { self == .none }

@@ -64,6 +64,35 @@ struct AppCapabilitiesTests {
         #expect(AppCapabilities.extensionPoint(in: [:]) == nil)
     }
 
+    // MARK: Notifications
+
+    @Test func onlyTheAppItselfGetsNotifications() {
+        let push = AppCapabilities.push
+        #expect(AppCapabilities.addingPush(to: []) == [BundleCapabilities(suffix: "", entitlements: [push])])
+        let vpn = BundleCapabilities(suffix: ".tunnel", entitlements: [network])
+        #expect(AppCapabilities.addingPush(to: [BundleCapabilities(suffix: "", entitlements: [network]), vpn])
+            == [BundleCapabilities(suffix: "", entitlements: [network, push]), vpn])
+    }
+
+    /// What was asked for counts even when the file says nothing.
+    @Test func theOptionAsksForNotifications() {
+        let missing = URL(fileURLWithPath: "/nowhere.ipa")
+        var options = SigningOptions()
+        #expect(AppCapabilities.needed(by: missing, options: options).isEmpty)
+        options.signsForNotifications = true
+        #expect(AppCapabilities.needed(by: missing, options: options).map(\.entitlements) == [[AppCapabilities.push]])
+    }
+
+    @Test func optionsWithoutNotificationsReadAsBefore() throws {
+        var options = SigningOptions()
+        options.signsForNotifications = true
+        let copy = try JSONDecoder().decode(SigningOptions.self, from: JSONEncoder().encode(options))
+        #expect(copy.signsForNotifications && !copy.isEmpty)
+        options.signsForNotifications = false
+        #expect(options.isEmpty)
+        #expect(!String(decoding: try JSONEncoder().encode(options), as: UTF8.self).contains("pushNotifications"))
+    }
+
     // MARK: Signature
 
     @Test(arguments: [1, 7, 4096, 1 << 20]) func readsEntitlementsInPartsOfAnySize(size: Int) throws {

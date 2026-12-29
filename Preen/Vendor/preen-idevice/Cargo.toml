@@ -37,9 +37,8 @@ sha2 = "0.11"
 # Already in the tree through isideload; match a stored key to a certificate.
 rsa = "0.9.9"
 x509-cert = "0.2.5"
-
-[dev-dependencies]
-# Already in the tree through isideload; makes certificates for the tests.
+# Already in the tree through isideload; writes the request for a distribution
+# certificate.
 rcgen = { version = "0.14.10", default-features = false, features = ["pem", "ring"] }
 
 [profile.release]

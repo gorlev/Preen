@@ -15,6 +15,8 @@ struct BundleCapabilities: Codable, Hashable, Sendable {
 /// paid developer account can turn on. Both apps compile this file.
 enum AppCapabilities {
     static let networkExtension = "com.apple.developer.networking.networkextension"
+    /// Push notifications. Asking for it means signing for distribution.
+    static let push = "aps-environment"
     static let wifiInfo = "com.apple.developer.networking.wifi-info"
 
     /// An app or extension as its .ipa has it.
@@ -58,8 +60,20 @@ enum AppCapabilities {
     // MARK: Reading an .ipa
 
     /// Blocking. What the app in this file needs when it is signed with
-    /// `options`; empty when the file cannot be read.
+    /// `options`. A file that cannot be read needs only what they ask for.
     static func needed(by ipa: URL, options: SigningOptions = .none) -> [BundleCapabilities] {
+        let own = found(in: ipa, options: options)
+        return options.signsForNotifications ? addingPush(to: own) : own
+    }
+
+    /// The app itself gets the notifications, not its extensions.
+    static func addingPush(to capabilities: [BundleCapabilities]) -> [BundleCapabilities] {
+        let app = capabilities.first { $0.suffix.isEmpty }
+        return [BundleCapabilities(suffix: "", entitlements: (app?.entitlements ?? []) + [push])]
+            + capabilities.filter { !$0.suffix.isEmpty }
+    }
+
+    private static func found(in ipa: URL, options: SigningOptions) -> [BundleCapabilities] {
         guard let zip = try? ZipFile(url: ipa), let app = bundle(at: appFolder(in: zip.entries.map(\.name)), in: zip) else {
             return []
         }

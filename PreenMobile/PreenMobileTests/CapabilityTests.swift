@@ -118,6 +118,46 @@ struct CapabilityTests {
         #expect(model.installProblem?.kind == .networkExtensionsOff && backend.installedIDs.isEmpty)
     }
 
+    // MARK: Notifications
+
+    private func notified(missing: [String] = []) -> AppProvision {
+        AppProvision(p12URL: link, p12Password: "", profileURL: link, bundleIdentifier: "com.example.vpn",
+                     applicationIdentifier: "TEAM.com.example.vpn.TEAM", certificateSerial: "AB12", certificateSerials: ["AB12"],
+                     expiresAt: Sample.days(300), missingEntitlements: missing)
+    }
+
+    @Test func signsForNotificationsUnderTheOwnBundleID() async throws {
+        let model = try await makeModel(isFree: false)
+        backend.provisioned = notified()
+        await model.open(file: try Self.ipa())
+        #expect(try model.offersNotifications(for: #require(model.incoming)))
+        model.changeOptions { $0.signsForNotifications = true }
+        #expect(try model.signsForNotifications(#require(model.incoming)))
+        await model.installIncoming()
+        let request = try #require(backend.provisionRequests.first)
+        #expect(request.bundleIdentifier == "com.example.vpn" && request.existingAppID == nil)
+        #expect(request.capabilities.first?.entitlements == [Self.network, AppCapabilities.push])
+    }
+
+    @Test func aFreeAccountCannotHaveNotifications() async throws {
+        let model = try await makeModel(isFree: true)
+        await model.open(file: try Self.ipa())
+        model.changeOptions { $0.signsForNotifications = true }
+        #expect(try !model.offersNotifications(for: #require(model.incoming)))
+        await model.installIncoming()
+        #expect(backend.provisionRequests.first?.bundleIdentifier == "com.example.vpn.TEAM")
+        #expect(store.load()?.records.allSatisfy { !$0.options.signsForNotifications } == true)
+    }
+
+    @Test func nothingIsInstalledWithoutTheNotifications() async throws {
+        let model = try await makeModel(isFree: false)
+        backend.provisioned = notified(missing: [AppCapabilities.push])
+        await model.open(file: try Self.ipa())
+        model.changeOptions { $0.signsForNotifications = true }
+        await model.installIncoming()
+        #expect(model.installProblem?.kind == .notificationsOff && backend.installedIDs.isEmpty)
+    }
+
     // MARK: Renewing
 
     private func renewed(tunnel: String = "TEAM.vpn.tunnel", serials: [String] = ["AB12"]) -> RenewedProfile {

@@ -123,6 +123,19 @@ extension PhoneModel {
             && state?.account.map { InstallRules.isFree($0.teamID, in: $0) } == true
     }
 
+    /// Apple allows push notifications only a paid team. An installed copy with
+    /// another bundle id cannot be changed over to them.
+    func offersNotifications(for app: IncomingApp) -> Bool {
+        guard app.preen == nil, (app.signer ?? .appleID) == .appleID, let account = state?.account,
+              !InstallRules.isFree(account.teamID, in: account) else { return false }
+        guard let requested = apps.first(where: { $0.id == app.requested }) else { return true }
+        return requested.record.bundleIdentifier == app.bundleIdentifier || requested.record.options.signsForNotifications
+    }
+
+    func signsForNotifications(_ app: IncomingApp) -> Bool {
+        app.options.signsForNotifications && offersNotifications(for: app)
+    }
+
     /// Finds the app this one replaces, and whether this phone can do that.
     func completed(_ app: IncomingApp) -> IncomingApp {
         var app = app
@@ -143,7 +156,7 @@ extension PhoneModel {
         } catch let problem as PhoneProblem where signer != .appleID && problem.kind != .unknownApplication {
             app.conflict = problem
         } catch let problem as PhoneProblem
-            where replaced != nil && [.isPreen, .otherTeam, .macFilesNeeded, .signedDifferently].contains(problem.kind) {
+            where (replaced != nil || signsForNotifications(app)) && [.isPreen, .otherTeam, .macFilesNeeded, .signedDifferently].contains(problem.kind) {
             app.conflict = problem
         } catch {
             // Decided again when installing, with a fresh list.
@@ -154,7 +167,9 @@ extension PhoneModel {
     /// The installed app that `app` is a version of when signed this way.
     func installedApp(for app: IncomingApp, signedWith choice: SigningChoice) -> ManagedApp? {
         if let requested = apps.first(where: { $0.id == app.requested }) { return requested }
-        guard let certificate = certificate(for: choice) else { return installedApp(for: app.bundleIdentifier) }
+        guard let certificate = certificate(for: choice) else {
+            return installedApp(for: app.bundleIdentifier, keepsIdentifier: signsForNotifications(app))
+        }
         guard let own = CertificateRules.bundleIdentifier(for: app.bundleIdentifier, with: certificate),
               let found = apps.first(where: { $0.record.bundleIdentifier == own }) else { return nil }
         // Under the profile's App ID it may be another app altogether.
@@ -173,7 +188,8 @@ extension PhoneModel {
         }
         guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
         return try InstallRules.target(for: app.bundleIdentifier, replacing: replaced, copies: copies, account: account,
-                                       ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil)
+                                       ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil,
+                                       keepsIdentifier: signsForNotifications(app), deviceApps: deviceApps)
     }
 
     /// After the list of installed apps was read again.
@@ -198,8 +214,9 @@ extension PhoneModel {
         state?.records.first?.deviceKind ?? (UIDevice.current.model.hasPrefix("iPad") ? .ipad : .iphone)
     }
 
-    func installedApp(for bundleIdentifier: String) -> ManagedApp? {
-        InstallRules.installedApp(for: bundleIdentifier, in: apps, origins: state?.origins ?? [], account: state?.account)
+    func installedApp(for bundleIdentifier: String, keepsIdentifier: Bool = false) -> ManagedApp? {
+        InstallRules.installedApp(for: bundleIdentifier, in: apps, origins: state?.origins ?? [], account: state?.account,
+                                  keepsIdentifier: keepsIdentifier)
     }
 
     func refusal(of file: IPAFile, options: SigningOptions, isPreenRelease: Bool) -> PhoneProblem? {

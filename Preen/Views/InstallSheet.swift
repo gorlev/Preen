@@ -241,8 +241,17 @@ struct InstallSheet: View {
 
     /// The bundle id Apple ID signing gives the app: the team id is added.
     private var appleBundleIdentifier: String {
-        InPlaceUpdate.ownBundleIdentifier(for: baseBundleIdentifier, team: model.appleSigningTeamID)
+        signsForNotifications ? baseBundleIdentifier
+            : InPlaceUpdate.ownBundleIdentifier(for: baseBundleIdentifier, team: model.appleSigningTeamID)
     }
+
+    /// Apple allows push notifications only a paid team.
+    private var offersNotifications: Bool {
+        mode == .appleID && model.isSignedInWithAppleID && model.appleTeam?.isFree == false && profileKind != .appletv
+    }
+
+    /// The app gets a distribution certificate and keeps its own bundle id.
+    private var signsForNotifications: Bool { offersNotifications && options.signsForNotifications }
 
     /// The apps on the chosen device, once it has listed them.
     private var installedApps: [DeviceApp]? {
@@ -261,6 +270,15 @@ struct InstallSheet: View {
     private var possibleInPlace: InPlaceUpdate? {
         guard destination == .device, model.isSignedInWithAppleID, let device = selectedDevice else { return nil }
         let record = existingInstall(on: device)
+        if signsForNotifications {
+            guard let apps = installedApps else {
+                return record.flatMap(InPlaceUpdate.init(repeating:)).flatMap {
+                    $0.bundleIdentifier == baseBundleIdentifier ? $0 : nil
+                }
+            }
+            return apps.first { $0.bundleIdentifier == baseBundleIdentifier }
+                .flatMap { InPlaceUpdate(replacing: $0, team: model.appleSigningTeamID) }
+        }
         guard let apps = installedApps else { return record.flatMap(InPlaceUpdate.init(repeating:)) }
         return InPlaceUpdate.find(baseBundleIdentifier, isCustom: !options.bundleIdentifier.isEmpty,
                                   record: record, in: apps, team: model.appleSigningTeamID)
@@ -269,15 +287,15 @@ struct InstallSheet: View {
     /// The app is on the device twice: as it was, and as Apple ID signing
     /// installs it. Either one can be updated.
     private var hasTwoCopies: Bool {
-        possibleInPlace != nil && (installedApps ?? []).contains { $0.bundleIdentifier == appleBundleIdentifier }
+        !signsForNotifications && possibleInPlace != nil && (installedApps ?? []).contains { $0.bundleIdentifier == appleBundleIdentifier }
     }
 
     /// Updating the copy that is there is what an install does unless the user
     /// asks for a separate app.
     private var prefersInPlace: Bool {
-        updatesInPlace ?? possibleInPlace?.isPreferred(
+        signsForNotifications || (updatesInPlace ?? possibleInPlace?.isPreferred(
             for: baseBundleIdentifier, record: existingInstall(on: selectedDevice),
-            in: installedApps ?? [], team: model.appleSigningTeamID) ?? true
+            in: installedApps ?? [], team: model.appleSigningTeamID) ?? true)
     }
 
     private var inPlace: InPlaceUpdate? {
@@ -289,7 +307,10 @@ struct InstallSheet: View {
         guard options.entitlementsURL == nil else { return nil }
         switch mode {
         case .appleID:
-            return model.appleSigningTeamID.map { "\($0).\(inPlace?.appID ?? plannedBundleIdentifier)" }
+            // Its App ID has the team id also where the bundle id has not.
+            return model.appleSigningTeamID.map { team in
+                "\(team).\(inPlace?.appID ?? InPlaceUpdate.ownBundleIdentifier(for: plannedBundleIdentifier, team: team))"
+            }
         case .certificate: return selectedCert.flatMap(model.applicationIdentifier(of:))
         case .adhoc, .keepSignature: return nil
         }
@@ -301,11 +322,18 @@ struct InstallSheet: View {
     /// as different.
     private func signsDifferently(from record: InstallRecord?) -> Bool {
         guard mode != .keepSignature else { return false }
+        if meetsAppStoreCopy { return true }
         let installed = replacedApp?.applicationIdentifier ?? record.flatMap(model.applicationIdentifier(of:))
         if let installed, let plannedIdentifier { return installed != plannedIdentifier }
         guard let record else { return false }
         if record.mode != mode { return true }
         return mode == .certificate && record.certificateID != selectedCert?.id
+    }
+
+    /// Under its own bundle id the app would have to replace the one from the
+    /// App Store, which iOS does not allow.
+    private var meetsAppStoreCopy: Bool {
+        signsForNotifications && replacedApp?.isSideloaded == false
     }
 
     /// The copy on the device has the identity this install gets, so it is
@@ -338,6 +366,7 @@ struct InstallSheet: View {
     /// The device has a copy that iOS will not let this install replace, so
     /// there is no point in uploading it.
     private var isRefusedByDevice: Bool {
+        if meetsAppStoreCopy { return !removeExisting }
         guard !removeExisting, let installed = replacedApp?.applicationIdentifier,
               let plannedIdentifier else { return false }
         return installed != plannedIdentifier
@@ -365,7 +394,7 @@ struct InstallSheet: View {
     /// certificate only with a development profile.
     private var signatureAllowsJIT: Bool {
         switch mode {
-        case .appleID: return true
+        case .appleID: return !signsForNotifications
         case .certificate: return selectedCert?.platform == .development
         case .adhoc, .keepSignature: return false
         }
@@ -381,6 +410,9 @@ struct InstallSheet: View {
 
     /// Why the JIT switch is off limits, or what it is for.
     private var jitNote: String {
+        if signsForNotifications {
+            return String(localized: "Bildirimler için imzalanan uygulamalar JIT ile açılamaz.")
+        }
         if !signatureAllowsJIT {
             return mode == .adhoc
                 ? String(localized: "Ad-hoc imzalı uygulamalar JIT ile açılamaz.")
@@ -606,6 +638,7 @@ struct InstallSheet: View {
         case .adhoc: parts = [String(localized: "Ad-hoc imzalanır")]
         case .keepSignature: parts = [String(localized: "Mevcut imza korunur")]
         }
+        if signsForNotifications { parts.append(String(localized: "Bildirimler")) }
         if destination == .device {
             if openWithJIT && signatureAllowsJIT { parts.append("JIT") }
             parts += chosenExtraDevices.map { "+ \($0.name)" }
@@ -660,6 +693,12 @@ struct InstallSheet: View {
         }
         if mode == .appleID, let email = model.appleEmail {
             LabeledContent("Apple ID", value: email)
+        }
+        if offersNotifications {
+            Toggle(isOn: $options.signsForNotifications) {
+                Text("Bildirimler için imzala")
+                Text("Anlık bildirimler dağıtım sertifikası ister; hesabınızda yoksa Preen bir tane oluşturur. Uygulama kendi bundle ID'siyle kurulur, bu yüzden App Store sürümüyle yan yana duramaz. Bazı uygulamalar yine de bildirim alamaz.")
+            }
         }
         if mode == .certificate, !compatibleCertificates.isEmpty {
             Picker("Sertifika", selection: Binding(
@@ -723,7 +762,9 @@ struct InstallSheet: View {
             Toggle(isOn: Binding(
                 get: { keepsData && signatureAllowsJIT }, set: { keepsData = $0 })) {
                 Text("Uygulama verilerini koru")
-                Text(!signatureAllowsJIT
+                Text(signsForNotifications
+                     ? "Bildirimler için imzalanan uygulamaya veriler geri konamaz. Bu imzayla veriler silinir."
+                     : !signatureAllowsJIT
                      ? "Bunun için Apple ID veya geliştirme profili olan bir sertifika gerekir. Bu imzayla veriler silinir."
                      : "Dosyalar ve ayarlar önce Mac'e yedeklenir, kurulumdan sonra geri konur. Yedek alınamazsa hiçbir şey silinmez. Anahtar Zinciri'ndeki oturumlar taşınmaz.")
             }
@@ -735,7 +776,7 @@ struct InstallSheet: View {
             Text(jitNote)
         }
         .disabled(!signatureAllowsJIT)
-        if mode == .appleID, !removeExisting, !hasTwoCopies, let update = possibleInPlace {
+        if mode == .appleID, !signsForNotifications, !removeExisting, !hasTwoCopies, let update = possibleInPlace {
             Toggle(isOn: Binding(get: { !prefersInPlace }, set: { updatesInPlace = !$0 })) {
                 Text("Ayrı uygulama olarak kur")
                 Text("Cihazdaki \(update.bundleIdentifier) ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur.")
@@ -820,6 +861,10 @@ struct InstallSheet: View {
     /// a second app next to it.
     private var otherCopy: DeviceApp? {
         guard mode == .appleID, inPlace == nil, let apps = installedApps, replacedApp == nil else { return nil }
+        if signsForNotifications {
+            let own = InPlaceUpdate.ownBundleIdentifier(for: baseBundleIdentifier, team: model.appleSigningTeamID)
+            return apps.first { $0.bundleIdentifier == own }
+        }
         return apps.first { $0.bundleIdentifier == baseBundleIdentifier }
     }
 
@@ -849,7 +894,7 @@ struct InstallSheet: View {
                         "checkmark.circle", .secondary)
         }
         if let copy = otherCopy {
-            if possibleInPlace != nil {
+            if possibleInPlace != nil || signsForNotifications {
                 return Note(String(localized: "Cihazdaki kopyanın yanına ikinci bir uygulama olarak kurulur."),
                             "square.on.square", .secondary)
             }
@@ -1002,7 +1047,10 @@ struct InstallSheet: View {
             }
             if let record, record.mode != .keepSignature, canUseMethod(of: record) {
                 LabeledContent("Mevcut kopyayı güncellemek için") {
-                    Button("Önceki Yöntemi Kullan") { useMethod(of: record) }
+                    Button("Önceki Yöntemi Kullan") {
+                        useMethod(of: record)
+                        options.pushNotifications = record.options.pushNotifications
+                    }
                 }
             }
             if canRemove {
@@ -1036,6 +1084,7 @@ struct InstallSheet: View {
                                      certificate: selectedCert, device: selectedDevice,
                                      removeExisting: removeExisting, keepsData: removeExisting && keepsData && signatureAllowsJIT,
                                      options: mode == .keepSignature ? .none : options)
+        if !signsForNotifications { request.options.pushNotifications = nil }
         request.inPlace = inPlace
         request.findsInstalledCopy = mode == .appleID && inPlace == nil && installedApps == nil
         if destination == .device && signatureAllowsJIT {

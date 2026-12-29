@@ -53,6 +53,8 @@ use sha2::{Digest, Sha256};
 use tokio::sync::oneshot;
 use x509_cert::{der::Decode, Certificate};
 
+mod distribution;
+
 use crate::{
     ffi_guard, from_c, panic_message,
     trace::{note, short},
@@ -93,6 +95,8 @@ enum Kind {
     AppIdLimit,
     AppIdMissing,
     CertificateLimit,
+    /// Apple allows the team no other distribution certificate.
+    DistributionCertificateLimit,
     /// The stored key belongs to none of the team's certificates.
     CertificateMissing,
     /// Apple no longer accepts the session; only a new sign-in helps.
@@ -113,6 +117,7 @@ impl Kind {
             Kind::AppIdLimit => "appIDLimit",
             Kind::AppIdMissing => "appIDMissing",
             Kind::CertificateLimit => "certificateLimit",
+            Kind::DistributionCertificateLimit => "distributionCertificateLimit",
             Kind::CertificateMissing => "certificateMissing",
             Kind::SessionExpired => "sessionExpired",
             Kind::SessionMissing => "sessionMissing",
@@ -1551,6 +1556,7 @@ fn run_blocking_classified<T>(
     })
 }
 
+#[derive(Clone)]
 struct ProvisionRequest {
     team: DeveloperTeam,
     udid: String,
@@ -1564,6 +1570,8 @@ struct ProvisionRequest {
     /// What the app and its extensions need beyond what every profile allows.
     /// Empty for most apps, and always for a free team, which cannot have it.
     capabilities: Vec<BundleCapabilities>,
+    /// Set for an app that `needs_distribution`, once the certificate is known.
+    distribution: Option<distribution::DistributionCertificate>,
     output: PathBuf,
 }
 
@@ -1613,6 +1621,27 @@ impl ProvisionRequest {
             .unwrap_or_default()
     }
 
+    /// Push notifications come from the app's own servers, which know it by its
+    /// original bundle id and use the production environment. So the app keeps
+    /// the id, and gets an Ad Hoc profile for an App ID of the team.
+    fn needs_distribution(&self) -> bool {
+        !self.apple_tv
+            && self
+                .app_entitlements()
+                .iter()
+                .any(|name| name == distribution::PUSH)
+    }
+
+    /// Under its own App ID an app may get capabilities and an app group. For
+    /// notifications that is also the one an earlier install was signed under,
+    /// as the bundle id does not tell the two apart.
+    fn uses_own_app_id(&self) -> bool {
+        self.existing_app_id.as_ref().is_none_or(|existing| {
+            self.needs_distribution()
+                && *existing == rewritten_bundle_id(&self.bundle_id, &self.team.team_id)
+        })
+    }
+
     fn extensions(&self) -> impl Iterator<Item = &BundleCapabilities> {
         self.capabilities
             .iter()
@@ -1658,6 +1687,7 @@ impl ProvisionRequest {
             existing_app_id: existing_app_id.map(str::to_string),
             app_name: or(app_name, bundle_id),
             capabilities,
+            distribution: None,
             output: output.to_path_buf(),
         })
     }
@@ -1766,19 +1796,27 @@ async fn provision(
     ));
     register_device(&mut developer, request).await?;
 
-    let key_storage = certificate_storage(storage);
-    note("provisioning: certificate");
-    // A full certificate list is an error the UI resolves by letting the
-    // user revoke one; nothing is revoked automatically.
-    let identity = CertificateIdentity::retrieve(
-        MACHINE_NAME,
-        email,
-        &mut developer,
-        team,
-        &key_storage,
-        &MaxCertsBehavior::<MaxCertsCallbackBox>::Error,
-    )
-    .await?;
+    let mut request = request.clone();
+    let identity = if request.needs_distribution() {
+        let keys = distribution::signing_keys(storage, email)?;
+        let (identity, certificate) = distribution::identity(&mut developer, team, &keys).await?;
+        request.distribution = Some(certificate);
+        identity
+    } else {
+        note("provisioning: certificate");
+        // A full certificate list is an error the UI resolves by letting the
+        // user revoke one; nothing is revoked automatically.
+        CertificateIdentity::retrieve(
+            MACHINE_NAME,
+            email,
+            &mut developer,
+            team,
+            &certificate_storage(storage),
+            &MaxCertsBehavior::<MaxCertsCallbackBox>::Error,
+        )
+        .await?
+    };
+    let request = &request;
 
     let profiles = requested_profiles(&mut developer, request).await?;
 
@@ -1803,7 +1841,8 @@ async fn provision(
 /// the certificate it shares with the Mac: that one is only looked up. When its
 /// key is not stored or Apple no longer has the certificate, the call fails
 /// with "certificateMissing" before anything was changed. No certificate is
-/// ever requested or revoked, and no key is created.
+/// ever revoked and no key is created. Only an app with push notifications may
+/// get a new one, a distribution certificate for the stored key.
 ///
 /// The result has "applicationIdentifier" and "certificateSerials" of the
 /// profile in addition.
@@ -1867,20 +1906,28 @@ async fn provision_shared(
     keys: &[RsaPrivateKey],
 ) -> Result<Value, Report> {
     let team = &request.team;
-    note("provisioning: the shared certificate");
-    let certificates = developer
-        .list_ios_certs(team)
-        .await?
-        .into_iter()
-        .filter_map(|listed| Certificate::from_der(listed.cert_content?.as_ref()).ok());
-    let (certificate, key) =
-        matching_certificate(certificates, keys).ok_or_else(|| local(certificate_missing()))?;
-    let identity = CertificateIdentity {
-        machine_id: String::new(),
-        machine_name: MACHINE_NAME.to_string(),
-        private_key: key.clone(),
-        certificate,
+    let mut request = request.clone();
+    let identity = if request.needs_distribution() {
+        let (identity, certificate) = distribution::identity(&mut developer, team, keys).await?;
+        request.distribution = Some(certificate);
+        identity
+    } else {
+        note("provisioning: the shared certificate");
+        let certificates = developer
+            .list_ios_certs(team)
+            .await?
+            .into_iter()
+            .filter_map(|listed| Certificate::from_der(listed.cert_content?.as_ref()).ok());
+        let (certificate, key) =
+            matching_certificate(certificates, keys).ok_or_else(|| local(certificate_missing()))?;
+        CertificateIdentity {
+            machine_id: String::new(),
+            machine_name: MACHINE_NAME.to_string(),
+            private_key: key.clone(),
+            certificate,
+        }
     };
+    let request = &request;
 
     register_device(&mut developer, request).await?;
     let profiles = requested_profiles(&mut developer, request).await?;
@@ -2053,12 +2100,12 @@ async fn requested_app_id(
     request: &ProvisionRequest,
 ) -> Result<(AppId, String, String), Report> {
     match &request.existing_app_id {
-        Some(existing) => {
+        Some(existing) if !request.uses_own_app_id() => {
             note("provisioning: the App ID of the installed copy");
             let app_id = find_app_id(developer, &request.team, existing).await?;
             Ok((app_id, request.bundle_id.clone(), String::new()))
         }
-        None => own_app_id(developer, request).await,
+        _ => own_app_id(developer, request).await,
     }
 }
 
@@ -2120,7 +2167,7 @@ async fn requested_profiles(
     let team = &request.team;
     let (app_id, bundle_id, app_group) = requested_app_id(developer, request).await?;
     note("provisioning: profile");
-    let is_own = request.existing_app_id.is_none();
+    let is_own = request.uses_own_app_id();
     let (app, mut missing) = profile_allowing(
         developer,
         request,
@@ -2209,7 +2256,7 @@ async fn profile_allowing(
 ) -> Result<(Profile, Vec<String>), Report> {
     /// Apple may need a moment until a profile has a new capability.
     const ATTEMPTS: u32 = 3;
-    let mut profile = download_profile(developer, request, app_id).await?;
+    let mut profile = download_profile(developer, request, app_id, wanted).await?;
     if wanted.is_empty() {
         return Ok((profile, Vec::new()));
     }
@@ -2224,7 +2271,7 @@ async fn profile_allowing(
         Ok(false) => return Ok((profile, missing)),
         // An app can do without the name of the Wi-Fi network.
         Err(report)
-            if !missing.iter().any(|name| name == NETWORK_EXTENSION)
+            if missing.iter().all(|name| name == WIFI_INFO)
                 && !is_session_expired(&report) =>
         {
             note(format!(
@@ -2240,7 +2287,7 @@ async fn profile_allowing(
         join_app_group(developer, request, current, group).await?;
     }
     for attempt in 1..=ATTEMPTS {
-        profile = download_profile(developer, request, app_id).await?;
+        profile = download_profile(developer, request, app_id, wanted).await?;
         missing = missing_entitlements(&read_profile(&profile)?.entitlements, wanted);
         if missing.is_empty() {
             break;
@@ -2291,6 +2338,7 @@ fn capability_ids(offered: &[Capability], entitlements: &[String]) -> Vec<String
         let public = match name.as_str() {
             NETWORK_EXTENSION => "NETWORK_EXTENSIONS",
             WIFI_INFO => "ACCESS_WIFI_INFORMATION",
+            distribution::PUSH => "PUSH_NOTIFICATIONS",
             _ => "",
         };
         if matching.contains(&public) {
@@ -2393,7 +2441,9 @@ pub extern "C" fn preen_appleid_renew_profile(
             run_blocking_classified(
                 PROVISION_TIMEOUT,
                 classify_session,
-                with_developer(&account, |developer| renew(developer, &request)),
+                with_developer(&account, |developer| {
+                    renew(developer, &request, &account.storage)
+                }),
             )
         });
         match result {
@@ -2409,11 +2459,20 @@ pub extern "C" fn preen_appleid_renew_profile(
 async fn renew(
     mut developer: DeveloperSession,
     request: &ProvisionRequest,
+    storage: &Path,
 ) -> Result<Value, Report> {
     note(format!(
         "profile renewal: checking {}",
         short(&request.udid)
     ));
+    let mut request = request.clone();
+    if request.needs_distribution() {
+        let keys = stored_keys(storage).map_err(local)?;
+        let certificate =
+            distribution::existing_certificate(&mut developer, &request.team, &keys).await?;
+        request.distribution = Some(certificate);
+    }
+    let request = &request;
     register_device(&mut developer, request).await?;
     let profiles = requested_profiles(&mut developer, request).await?;
     let contents = read_profile(&profiles.app)?;
@@ -2444,7 +2503,12 @@ async fn own_app_id(
     let (app_id, _) = ensure_app_id(developer, team, &request.app_name, &identifier).await?;
     let app_group_id = format!("group.{identifier}");
     let app_id = join_app_group(developer, request, app_id, &app_group_id).await?;
-    Ok((app_id, identifier, app_group_id))
+    let bundle_id = if request.needs_distribution() {
+        request.bundle_id.clone()
+    } else {
+        identifier
+    };
+    Ok((app_id, bundle_id, app_group_id))
 }
 
 /// Gives an App ID the app group, which is created if needed.
@@ -2513,7 +2577,11 @@ async fn download_profile(
     developer: &mut DeveloperSession,
     request: &ProvisionRequest,
     app_id: &AppId,
+    wanted: &[String],
 ) -> Result<Profile, Report> {
+    if let Some(certificate) = &request.distribution {
+        return distribution::profile(developer, request, certificate, app_id, wanted).await;
+    }
     let mut body = platform_fields(request.apple_tv);
     body.insert("teamId".to_string(), request.team.team_id.clone().into());
     body.insert("appIdId".to_string(), app_id.app_id_id.clone().into());
@@ -2840,6 +2908,8 @@ mod tests {
                 {"profileKey": NETWORK_EXTENSION}]}},
             {"id": "NETWORK_EXTENSIONS", "attributes": {"entitlements": [
                 {"profileKey": NETWORK_EXTENSION}]}},
+            {"id": "PUSH_NOTIFICATIONS", "attributes": {"entitlements": [
+                {"profileKey": distribution::PUSH}]}},
             {"id": "ACCESS_WIFI_INFORMATION", "attributes": {"entitlements": [
                 {"profileKey": WIFI_INFO}]}},
             {"id": "OTHER", "attributes": {"entitlements": [{"profileKey": "other"}]}},
@@ -2857,6 +2927,7 @@ mod tests {
             ids(&[WIFI_INFO, NETWORK_EXTENSION]),
             ["ACCESS_WIFI_INFORMATION", "NETWORK_EXTENSIONS"]
         );
+        assert_eq!(ids(&[distribution::PUSH]), ["PUSH_NOTIFICATIONS"]);
         assert_eq!(ids(&["other"]), ["OTHER"]);
         assert!(ids(&["unknown"]).is_empty());
     }

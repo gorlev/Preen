@@ -89,6 +89,43 @@ struct InstallRulesTests {
         #expect(kind { try target("com.preen.mobile") } == .isPreen)
     }
 
+    // MARK: Notifications
+
+    private func notified(_ id: String, replacing app: ManagedApp? = nil, copies: [InstallRules.Copy] = [],
+                          deviceApps: [DeviceApp] = []) throws -> InstallRules.Target {
+        try InstallRules.target(for: id, replacing: app, copies: copies, account: paid, ownBundleIdentifier: Sample.ownID,
+                                keepsIdentifier: true, deviceApps: deviceApps)
+    }
+
+    @Test func forNotificationsAnAppKeepsItsBundleID() throws {
+        // The usual copy stays, next to the new one.
+        #expect(try notified("a", copies: [copy("a.PAID", "PAID.a.PAID")]) == .init(teamID: "PAID", bundleIdentifier: "a"))
+        let installed = copy("a", "PAID.a.PAID")
+        #expect(try notified("a", copies: [installed])
+            == .init(teamID: "PAID", bundleIdentifier: "a", existingAppID: "a.PAID", replaces: installed))
+    }
+
+    @Test func forNotificationsOtherCopiesHaveToGo() {
+        #expect(kind { try notified("a", copies: [copy("a", "OTHER.a")]) } == .signedDifferently)
+        var store = Sample.deviceApp("a")
+        store.isSideloaded = false
+        #expect(kind { try notified("a", deviceApps: [store]) } == .signedDifferently)
+        #expect(kind { try notified("a", replacing: Sample.app("a.PAID", days: 1), copies: [copy("a.PAID", "PAID.a.PAID")]) }
+            == .signedDifferently)
+    }
+
+    @Test func findsTheCopyWithNotifications() {
+        var renamed = Sample.app("renamed", days: 1)
+        renamed.record.options.signsForNotifications = true
+        let origins = [AppOrigin(installedBundleIdentifier: "renamed", bundleIdentifier: "b")]
+        func found(_ id: String) -> String? {
+            InstallRules.installedApp(for: id, in: [Sample.app("a.TEAM", days: 1), Sample.app("a", days: 1), renamed],
+                                      origins: origins, account: Sample.account, keepsIdentifier: true)?.record.bundleIdentifier
+        }
+        #expect(found("a") == "a")
+        #expect(found("b") == "renamed")
+    }
+
     // MARK: What is replaced
 
     @Test func findsTheInstalledApp() {

@@ -125,6 +125,7 @@ extension PhoneModel {
             .applyingPhoneChanges(from: app.startOptions, to: app.options)
         // Without spaces around what was typed.
         var options = chosen.takingPhoneOptions(from: chosen)
+        if !signsForNotifications(app) { options.pushNotifications = nil }
         // The next start knows the new Preen by its version.
         if app.preen != nil { options.bundleVersion = "" }
         let name = InstallRules.name(of: app, options: options, replacing: previous)

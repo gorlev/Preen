@@ -82,6 +82,15 @@ struct OptionsPage: View {
                     } header: {
                         Text("Uyumluluk").foregroundStyle(Color.muted)
                     }
+                    if model.offersNotifications(for: model.incoming ?? app) {
+                        Section {
+                            OptionSwitch(title: "Bildirimler için imzala",
+                                         help: "Anlık bildirimler dağıtım sertifikası ister; hesabınızda yoksa Preen bir tane oluşturur. Uygulama kendi bundle ID'siyle kurulur, bu yüzden App Store sürümüyle yan yana duramaz. Bazı uygulamalar yine de bildirim alamaz.",
+                                         isOn: isOn(\.signsForNotifications))
+                        } header: {
+                            Text("Bildirimler").foregroundStyle(Color.muted)
+                        }
+                    }
                     if app.options.phoneChangeCount > 0 {
                         Section {
                             Button("Tümünü Sıfırla") {

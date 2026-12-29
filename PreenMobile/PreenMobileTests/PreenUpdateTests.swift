@@ -17,7 +17,7 @@ struct PreenUpdateTests {
     private final class Quits { var count = 0 }
 
     private func model(running: PhoneAppRelease = old, file: String = "0.7", signature: String = "good",
-                       quits: Quits = Quits(), at date: Date = Sample.now) async throws -> PhoneModel {
+                       quits: Quits = Quits(), at date: @autoclosure @escaping @Sendable () -> Date = Sample.now) async throws -> PhoneModel {
         if store.load() == nil {
             let records = [Sample.ownID, "com.example.app.TEAM"].map { Sample.record($0, days: 2) }
             var state = LocalState(deviceUDID: "PHONE", deviceName: "iPhone", account: Sample.account, records: records)
@@ -31,7 +31,7 @@ struct PreenUpdateTests {
             download: { _, to, _ in try FileManager.default.copyItem(at: SampleArchive.ipa("com.preen.mobile", version: file), to: to) },
             sign: { _, output, _, _ in try Data("signed".utf8).write(to: output) }, metadata: { _ in nil }, freeSpace: { nil })
         let model = PhoneModel(store: store, backend: backend, reminders: RecordingReminders(), ownBundleIdentifier: Sample.ownID,
-                               now: { date }, tools: tools, systemVersion: "17.4", running: running,
+                               now: date, tools: tools, systemVersion: "17.4", running: running,
                                isPreenGenuine: { _, found in found == signature }, quit: { quits.count += 1 })
         await model.activate()
         return model
@@ -70,6 +70,33 @@ struct PreenUpdateTests {
         let later = try await model(at: Sample.now.addingTimeInterval(120))
         #expect(later.installProblem?.kind == .preenNotUpdated && store.load()?.preenInstall == nil)
         #expect(later.preenUpdate == .here(Self.app) && store.loadPhoneState().installs == nil)
+    }
+
+    @Test func noticesTheFailureWhilePreenStaysOpen() async throws {
+        let first = try await model()
+        first.offerUpdate(for: try preen(first).id)
+        await first.installIncoming()
+        let start = Date()
+        // Just before the time is up, and running on from there.
+        let next = try await model(at: Sample.now.addingTimeInterval(89.5 + Date().timeIntervalSince(start)))
+        #expect(next.installProblem == nil && store.load()?.preenInstall != nil)
+        for _ in 0..<100 where next.installProblem == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(next.installProblem?.kind == .preenNotUpdated && store.load()?.preenInstall == nil)
+    }
+
+    @Test func keepsTheRecordOfTheMacThatInstalledItSince() async throws {
+        let first = try await model()
+        first.offerUpdate(for: try preen(first).id)
+        await first.installIncoming()
+        var state = try #require(store.load())
+        let index = try #require(state.records.firstIndex { $0.bundleIdentifier == Sample.ownID })
+        let date = Sample.now.addingTimeInterval(600)
+        (state.records[index].installedVersion, state.records[index].installedAt) = ("0.7", date)
+        try store.save(state)
+
+        let next = try await model(running: Self.new, at: date)
+        #expect(next.installProblem == nil && store.load()?.preenInstall == nil)
+        #expect(try preen(next).record.installedAt == date && store.loadPhoneState().installs == nil)
     }
 
     /// Else the Mac puts its older copy back.

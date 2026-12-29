@@ -120,12 +120,16 @@ extension PhoneModel {
         let age = now().timeIntervalSince(install.startedAt)
         if install.release.isNewer(than: running) {
             // The old one was opened again before iOS got to it.
-            if (0..<Self.preenInstallTime).contains(age) { return }
+            if (0..<Self.preenInstallTime).contains(age) { return checkAgain(in: Self.preenInstallTime - age) }
             installProblem = PhoneProblem(.preenNotUpdated)
         }
         state?.preenInstall = nil
         do {
-            if install.release == running {
+            // One from the Mac may have come since, with a record of its own.
+            let isReplaced = state?.records.contains {
+                $0.bundleIdentifier == install.record.bundleIdentifier && $0.installedAt > install.startedAt
+            } == true
+            if install.release == running, !isReplaced {
                 try save(install.record, version: running.version)
                 updatedPreen = running.version
             } else if let state {
@@ -134,6 +138,15 @@ extension PhoneModel {
             }
         } catch {
             problem = .from(error)
+        }
+    }
+
+    /// Preen may stay open until then, and nothing else would look.
+    private func checkAgain(in seconds: TimeInterval) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds + 1))
+            guard let self, !isBusy else { return }
+            await finishPreenInstall()
         }
     }
 

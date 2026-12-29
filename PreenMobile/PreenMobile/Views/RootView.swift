@@ -55,7 +55,7 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await activate() } }
         }
-        .onChange(of: model.activity == .renewing) { _, isRenewing in background.keep(isRenewing) }
+        .onChange(of: [.renewing, .installing].contains(model.activity)) { _, isWorking in background.keep(isWorking) }
         .onChange(of: model.phase) { _, phase in
             if phase == .notSetUp { (tab, sourcesPath) = (.apps, []) }
             if phase == .notSetUp || local == .about { local = nil }
@@ -240,10 +240,10 @@ private struct ProblemContent: View {
 private final class BackgroundTime {
     private var task = UIBackgroundTaskIdentifier.invalid
 
-    func keep(_ isRenewing: Bool) {
-        UIApplication.shared.isIdleTimerDisabled = isRenewing
+    func keep(_ isWorking: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = isWorking
         end()
-        guard isRenewing else { return }
+        guard isWorking else { return }
         task = UIApplication.shared.beginBackgroundTask { [weak self] in
             MainActor.assumeIsolated { self?.end() }
         }

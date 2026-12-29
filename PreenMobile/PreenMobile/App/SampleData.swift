@@ -47,7 +47,7 @@ enum SampleData {
         model.apps = apps
         model.state = LocalState(deviceUDID: "SAMPLE", deviceName: "iPhone",
                                  account: .init(email: "ad@ornek.com", teamID: "TEAM",
-                                                teams: [AppleTeam(id: "TEAM", name: "Ad", isFree: true)], hasSession: true),
+                                                teams: [AppleTeam(id: "TEAM", name: SampleText.of("Ad"), isFree: true)], hasSession: true),
                                  records: apps.map(\.record), checkedAt: now,
                                  remindersEnabled: screen == .list ? nil : true,
                                  origins: origins(of: apps))
@@ -109,7 +109,7 @@ enum SampleData {
         case .preenupdated:
             model.updatedPreen = "99"
         case .update:
-            model.incoming = IncomingApp(origin: .download(download, source: address), name: "Not Defteri",
+            model.incoming = IncomingApp(origin: .download(download, source: address), name: SampleText.of("Not Defteri"),
                                          bundleIdentifier: "org.example.notes", version: "3.1",
                                          iconURL: SampleIcon.notes.url, changes: changes, replaces: ids[2])
             model.incoming?.requested = ids[2]
@@ -119,7 +119,7 @@ enum SampleData {
             if let icon = SampleArt.icon("moon.stars.fill", 0.68), let picture = try? Data(contentsOf: icon) {
                 try? await model.chooseIcon(from: picture)
             }
-            model.changeOptions { ($0.displayName, $0.removeExtensions) = ("Film Gecesi", true) }
+            model.changeOptions { ($0.displayName, $0.removeExtensions) = (SampleText.of("Film Gecesi"), true) }
         case .toonew:
             var app = film
             app.minOSVersion = "99.0"
@@ -139,8 +139,8 @@ enum SampleData {
     }
 
     private static func certificates(now: Date) -> [PhoneCertificate] {
-        [("Örnek Dağıtım", 240.0, "*"), ("Örnek Test", 12, "org.example.*")].map { name, days, appID in
-            PhoneCertificate(name: name, commonName: "Apple Distribution: Örnek", teamName: "Örnek", serial: "AB12",
+        [(SampleText.of("Örnek Dağıtım"), 240.0, "*"), (SampleText.of("Örnek Test"), 12, "org.example.*")].map { name, days, appID in
+            PhoneCertificate(name: name, commonName: "Apple Distribution: \(SampleText.of("Örnek"))", teamName: SampleText.of("Örnek"), serial: "AB12",
                              applicationIdentifier: "TEAM.\(appID)", profileExpiresAt: now.addingTimeInterval(days * 86_400),
                              certificateExpiresAt: now.addingTimeInterval(300 * 86_400))
         }
@@ -153,23 +153,23 @@ enum SampleData {
 
     static func apps(for screen: SampleScreen = .list, now: Date) -> [ManagedApp] {
         let preen = app("Preen", ownID, days: 2, now: now)
-        let podcast = app("Podcast Kutusu", "org.example.podcast.TEAM", days: 1, now: now)
-        let notes = app("Not Defteri", "org.example.notes.TEAM", days: 5, now: now)
+        let podcast = app(SampleText.of("Podcast Kutusu"), "org.example.podcast.TEAM", days: 1, now: now)
+        let notes = app(SampleText.of("Not Defteri"), "org.example.notes.TEAM", days: 5, now: now)
         switch screen {
         case .none: return []
         case .install, .installing, .options, .toonew: return [preen, podcast]
         case .later:
-            var other = app("Film Rafı", "org.example.films.OTHER", days: 340, now: now)
+            var other = app(SampleText.of("Film Rafı"), "org.example.films.OTHER", days: 340, now: now)
             other.isFromOtherAccount = true
-            return [preen, podcast, app("Not Defteri", "org.example.notes", days: 320, mode: .certificate, now: now), other]
+            return [preen, podcast, app(SampleText.of("Not Defteri"), "org.example.notes", days: 320, mode: .certificate, now: now), other]
         case .expired:
-            return [preen, app("Podcast Kutusu", "org.example.podcast.TEAM", days: -2, now: now), notes]
+            return [preen, app(SampleText.of("Podcast Kutusu"), "org.example.podcast.TEAM", days: -2, now: now), notes]
         case .many:
             let names = ["Hava Durumu", "Tarif Defteri", "Uzun Yol Arkadaşım: Haritalar ve Rotalar", "Film Rafı", "Takvim",
-                         "Sözlük", "Radyo", "Bütçe", "Koşu Günlüğü", "Çeviri", "Satranç"]
+                         "Sözlük", "Radyo", "Bütçe", "Koşu Günlüğü", "Çeviri", "Satranç"].map(SampleText.of)
             return [preen, podcast, notes] + names.enumerated().map { index, name in
                 app(name, "org.example.\(index).TEAM", days: Double([0.05, 1, 1, 3, 3, 3, 6, 6, 7, 90, 200][index]), now: now)
-            } + [app("Şirket Uygulaması", "org.example.company", days: 212, mode: .certificate, now: now)]
+            } + [app(SampleText.of("Şirket Uygulaması"), "org.example.company", days: 212, mode: .certificate, now: now)]
         default: return [preen, podcast, notes]
         }
     }
@@ -194,22 +194,22 @@ enum SampleData {
 
     // MARK: Sources
 
-    private static let address = URL(string: "https://ornek.example/kaynak.json")!
-    private static let download = URL(string: "https://ornek.example/uygulama.ipa")!
-    private static let changes = "Klasörler arasında arama eklendi. Büyük notlar daha hızlı açılıyor."
+    private static let address = URL(string: "https://apps.example/source.json")!
+    private static let download = URL(string: "https://apps.example/app.ipa")!
+    private static let changes = SampleText.of("Klasörler arasında arama eklendi. Büyük notlar daha hızlı açılıyor.")
     private static var film: IncomingApp {
-        IncomingApp(origin: .download(download, source: address), name: "Film Rafı", bundleIdentifier: "org.example.film",
+        IncomingApp(origin: .download(download, source: address), name: SampleText.of("Film Rafı"), bundleIdentifier: "org.example.film",
                     version: "2.4", iconURL: SampleIcon.film.url)
     }
 
     private static func showSources(on model: PhoneModel, withUpdate: Bool) {
         let sources = SampleStore.sources
         var updates: [ManagedApp.ID: SourcesModel.Update] = [:]
-        if withUpdate, let installed = model.apps.first(where: { $0.name == "Not Defteri" }),
+        if withUpdate, let installed = model.apps.first(where: { $0.name == SampleText.of("Not Defteri") }),
            let notes = sources[0].apps.first(where: { $0.name == installed.name }), let version = notes.latest {
             updates[installed.id] = .init(app: notes, version: version, source: sources[0])
             // Another one, for the button that updates all.
-            if let podcast = model.apps.first(where: { $0.name == "Podcast Kutusu" }) {
+            if let podcast = model.apps.first(where: { $0.name == SampleText.of("Podcast Kutusu") }) {
                 updates[podcast.id] = .init(app: notes, version: version, source: sources[0])
             }
         }

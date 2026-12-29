@@ -105,7 +105,7 @@ enum MockData {
 
     static let sources: [Source] = [
         Source(
-            name: "Example Source",
+            name: SampleText.of("Example Source"),
             identifier: "com.preen.samples",
             sourceURL: URL(string: "https://example.com/source.json")!,
             iconSymbol: "sparkles",
@@ -113,18 +113,18 @@ enum MockData {
             apps: [
                 StoreApp(name: "Pixel Arcade", bundleIdentifier: "com.example.pixelarcade",
                          developerName: "Example Studio",
-                         localizedDescription: "Retro games in one place, with controller support, save states and cloud sync.",
+                         localizedDescription: SampleText.of("Retro games in one place, with controller support, save states and cloud sync."),
                          iconSymbol: "gamecontroller.fill", tintHex: "8B5CF6",
                          versions: [
                             AppVersion(version: "1.6.2", buildVersion: "1", date: daysFromNow(-6),
                                        downloadURL: URL(string: "https://example.com/pixelarcade.ipa")!,
                                        sizeBytes: 61_800_000, minOSVersion: "14.0",
-                                       localizedDescription: "Bug fixes and performance improvements."),
+                                       localizedDescription: SampleText.of("Bug fixes and performance improvements.")),
                             AppVersion(version: "1.6.1", date: daysFromNow(-40),
                                        downloadURL: URL(string: "https://example.com/pixelarcade-161.ipa")!,
                                        sizeBytes: 61_500_000, minOSVersion: "14.0")
                          ],
-                         subtitle: "Retro games with save states",
+                         subtitle: SampleText.of("Retro games with save states"),
                          category: "games",
                          screenshots: sampleShots("arcade", [
                             ((0.55, 0.36, 0.96), (0.15, 0.10, 0.45)),
@@ -133,49 +133,49 @@ enum MockData {
                             ((0.98, 0.70, 0.25), (0.55, 0.20, 0.15))
                          ]),
                          permissions: [
-                            AppPermission(name: "LocalNetwork", detail: "Finds controllers and other players on your network."),
+                            AppPermission(name: "LocalNetwork", detail: SampleText.of("Finds controllers and other players on your network.")),
                             AppPermission(name: "background-audio", detail: "")
                          ]),
                 StoreApp(name: "Workbench", bundleIdentifier: "com.example.workbench",
                          developerName: "Northwind Labs",
-                         localizedDescription: "Run small virtual machines on iPhone and iPad.",
+                         localizedDescription: SampleText.of("Run small virtual machines on iPhone and iPad."),
                          iconSymbol: "desktopcomputer", tintHex: "EC4899",
                          versions: [
                             AppVersion(version: "4.5.4", date: daysFromNow(-12),
                                        downloadURL: URL(string: "https://example.com/workbench.ipa")!,
                                        sizeBytes: 98_400_000, minOSVersion: "14.0",
-                                       localizedDescription: "Now runs without JIT.")
+                                       localizedDescription: SampleText.of("Now runs without JIT."))
                          ]),
                 StoreApp(name: "Handheld", bundleIdentifier: "com.example.handheld",
                          developerName: "Example Studio",
-                         localizedDescription: "Play portable console games in high resolution.",
+                         localizedDescription: SampleText.of("Play portable console games in high resolution."),
                          iconSymbol: "gamecontroller", tintHex: "F59E0B",
                          versions: [
                             AppVersion(version: "1.17.1", date: daysFromNow(-20),
                                        downloadURL: URL(string: "https://example.com/handheld.ipa")!,
                                        sizeBytes: 44_200_000, minOSVersion: "13.0")
                          ],
-                         subtitle: "Portable console games",
+                         subtitle: SampleText.of("Portable console games"),
                          category: "entertainment",
                          screenshots: sampleShots("handheld", [
                             ((0.40, 0.85, 0.60), (0.05, 0.30, 0.25)),
                             ((0.95, 0.80, 0.30), (0.50, 0.30, 0.05))
                          ]))
             ],
-            subtitle: "Sample apps for trying out Preen",
-            sourceDescription: "A small collection of made-up apps. Nothing here is real; it only shows how a source page looks with a subtitle, featured apps and news.",
+            subtitle: SampleText.of("Sample apps for trying out Preen"),
+            sourceDescription: SampleText.of("A small collection of made-up apps. Nothing here is real; it only shows how a source page looks with a subtitle, featured apps and news."),
             website: URL(string: "https://example.com"),
             featuredBundleIdentifiers: ["com.example.pixelarcade", "com.example.workbench", "com.example.handheld"],
             news: [
-                NewsItem(title: "Pixel Arcade 1.6 is here", caption: "Controller support and cloud sync for every game.",
+                NewsItem(title: SampleText.of("Pixel Arcade 1.6 is here"), caption: SampleText.of("Controller support and cloud sync for every game."),
                          date: daysFromNow(-6), tintHex: "8B5CF6", url: URL(string: "https://example.com/news/arcade")),
-                NewsItem(title: "Workbench runs without JIT", caption: "Small virtual machines now start on any device.",
+                NewsItem(title: SampleText.of("Workbench runs without JIT"), caption: SampleText.of("Small virtual machines now start on any device."),
                          date: daysFromNow(-12), tintHex: "EC4899", url: URL(string: "https://example.com/news/workbench")),
-                NewsItem(title: "Welcome to the source", caption: "",
+                NewsItem(title: SampleText.of("Welcome to the source"), caption: "",
                          date: daysFromNow(-60), tintHex: "5A7ADA")
             ]),
         Source(
-            name: "Utilities",
+            name: SampleText.of("Utilities"),
             identifier: "com.preen.tools",
             sourceURL: URL(string: "https://example.com/utilities.json")!,
             iconSymbol: "wrench.and.screwdriver.fill",
@@ -183,7 +183,7 @@ enum MockData {
             apps: [
                 StoreApp(name: "FileDock", bundleIdentifier: "com.example.filedock",
                          developerName: "Harbor Apps",
-                         localizedDescription: "A capable file manager.",
+                         localizedDescription: SampleText.of("A capable file manager."),
                          iconSymbol: "folder.fill", tintHex: "3B82F6",
                          versions: [
                             AppVersion(version: "4.0.1", date: daysFromNow(-3),
@@ -192,7 +192,7 @@ enum MockData {
                          ]),
                 StoreApp(name: "Synth Lab", bundleIdentifier: "com.example.synthlab",
                          developerName: "Harbor Apps",
-                         localizedDescription: "A pocket synthesizer.",
+                         localizedDescription: SampleText.of("A pocket synthesizer."),
                          iconSymbol: "pianokeys", tintHex: "EF4444",
                          versions: [
                             AppVersion(version: "2.1.0", date: daysFromNow(-30),
@@ -206,15 +206,15 @@ enum MockData {
         LibraryApp(name: "Pixel Arcade", bundleIdentifier: "com.example.pixelarcade", version: "1.6.2",
                    developerName: "Example Studio", iconSymbol: "gamecontroller.fill",
                    tintHex: "8B5CF6", sizeBytes: 61_800_000, state: .installed,
-                   signedWithCertificate: "Apple Development", sourceName: "Example Source"),
+                   signedWithCertificate: "Apple Development", sourceName: SampleText.of("Example Source")),
         LibraryApp(name: "Workbench", bundleIdentifier: "com.example.workbench", version: "4.5.3",
                    developerName: "Northwind Labs", iconSymbol: "desktopcomputer",
                    tintHex: "EC4899", sizeBytes: 98_400_000, state: .signed,
-                   signedWithCertificate: "Apple Development", sourceName: "Example Source"),
+                   signedWithCertificate: "Apple Development", sourceName: SampleText.of("Example Source")),
         LibraryApp(name: "FileDock", bundleIdentifier: "com.example.filedock", version: "4.0.1",
                    developerName: "Harbor Apps", iconSymbol: "folder.fill",
                    tintHex: "3B82F6", sizeBytes: 22_100_000, state: .downloaded,
-                   sourceName: "Utilities")
+                   sourceName: SampleText.of("Utilities"))
     ]
 
     static let certificates: [SigningCertificate] = [
@@ -232,7 +232,7 @@ enum MockData {
     static let devices: [Device] = [
         Device(name: "iPhone", kind: .iphone, osVersion: "18.5",
                udid: "00008110-000A1B2C3D4E5F6", connection: .usb),
-        Device(name: "Living Room", kind: .appletv, osVersion: "18.4",
+        Device(name: SampleText.of("Living Room"), kind: .appletv, osVersion: "18.4",
                udid: "00008120-001122334455667", connection: .wireless),
         Device(name: "iPad Pro", kind: .ipad, osVersion: "18.5",
                udid: "00008103-00AABBCCDDEEFF0", connection: .usb, isConnected: false)
@@ -278,7 +278,7 @@ extension MockData {
             package("com.example.quality", "Quality Picker", "1.4.0", "Remembers the video quality you choose."),
             package("com.example.quietfeed", "Quiet Feed", "0.9", "Hides suggested posts.")
         ]
-        return TweakRepo(url: base, name: "Example Tweaks", summary: "Sample repository", iconURL: nil,
+        return TweakRepo(url: base, name: SampleText.of("Example Tweaks"), summary: SampleText.of("Sample repository"), iconURL: nil,
                          tweaks: tweaks, hiddenCount: 12, packages: tweaks)
     }
 

@@ -43,7 +43,7 @@ struct PhoneClientSection: View {
                 }
             }
             if activeJob == nil, let problem = installProblem ?? status.problem {
-                Label(device.kind.naming(problem), systemImage: "exclamationmark.triangle")
+                Label(device.kind.naming(plain: problem), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -196,7 +196,7 @@ struct PhoneClientSheet: View {
                 }
                 if let problem {
                     Section {
-                        Label(device.kind.naming(problem), systemImage: "exclamationmark.triangle.fill")
+                        Label(device.kind.naming(plain: problem), systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                             .fixedSize(horizontal: false, vertical: true)
                     }

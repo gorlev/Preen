@@ -92,7 +92,7 @@
   "install.other.title": "Without a Mac",
   "install.other.for": "For those who already use AltStore or SideStore.",
   "install.other.1": "Add Preen’s source or open the IPA file, and install Preen.",
-  "install.other.2": "When you first open Preen, choose the pairing file it asks for.",
+  "install.other.2": "When you first open it, Preen asks for a pairing file: your iPhone’s permission for Preen to install apps. You <a href=\"https://github.com/jkcoxson/idevice_pair\" rel=\"noopener\">create it once on a computer</a>.",
   "install.ipa": "IPA file",
   "install.soon": "The source and the IPA file will appear here with the first iPhone version.",
   "features.02": "Features",

@@ -52,7 +52,7 @@ Good to know:
 {{install.other.title}}. {{install.other.for}}
 
 1. {{install.other.1}} The source is https://gorlev.github.io/Preen/source.json
-2. {{install.other.2}} It is a lockdown pairing file, made once on any computer, for example with https://github.com/jkcoxson/idevice_pair
+2. {{install.other.2}} It has to be of the lockdown kind.
 
 ## First install
 

@@ -52,7 +52,7 @@ With a Mac:
 Without a Mac. For those who already use AltStore or SideStore.
 
 1. Add Preen’s source or open the IPA file, and install Preen. The source is https://gorlev.github.io/Preen/source.json
-2. When you first open Preen, choose the pairing file it asks for. It is a lockdown pairing file, made once on any computer, for example with https://github.com/jkcoxson/idevice_pair
+2. When you first open it, Preen asks for a pairing file: your iPhone’s permission for Preen to install apps. You [create it once on a computer](https://github.com/jkcoxson/idevice_pair). It has to be of the lockdown kind.
 
 ## First install
 

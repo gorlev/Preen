@@ -92,7 +92,7 @@
   "install.other.title": "Mac’im yok",
   "install.other.for": "AltStore veya SideStore’u zaten kullananlar için.",
   "install.other.1": "Preen’in kaynağını ekleyin ya da IPA dosyasını açın ve Preen’i kurun.",
-  "install.other.2": "Preen’i ilk açtığınızda istediği eşleştirme dosyasını seçin.",
+  "install.other.2": "Preen ilk açılışta bir eşleştirme dosyası ister. Bu, iPhone’unuzun Preen’e uygulama kurma iznidir; <a href=\"https://github.com/jkcoxson/idevice_pair\" rel=\"noopener\">bir kez bilgisayarda oluşturursunuz</a>.",
   "install.ipa": "IPA dosyası",
   "install.soon": "Kaynak bağlantısı ve IPA dosyası, ilk iPhone sürümüyle birlikte burada olacak.",
   "features.02": "Özellikler",

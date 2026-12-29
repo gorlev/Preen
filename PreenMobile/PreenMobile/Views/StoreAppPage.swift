@@ -26,39 +26,43 @@ struct StoreAppPage: View {
     }
 
     private func page(_ listing: SourcesModel.Listing) -> some View {
-        let app = listing.app
-        return VStack(alignment: .leading, spacing: 0) {
-            IconStage(icon: AppIcon(name: app.name, picture: .remote(app.iconURL), size: 116))
+        VStack(alignment: .leading, spacing: 0) {
+            IconStage(icon: AppIcon(name: listing.app.name, picture: .remote(listing.app.iconURL), size: 116))
                 .frame(height: 290)
                 .fadesOut()
-            VStack(spacing: 4) {
-                Text(verbatim: app.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
-                Text(verbatim: listing.caption).foregroundStyle(Color.muted)
-                StoreAction(listing: listing, isWide: true).padding(.top, 18)
-                if let note = systemNote(app) {
-                    Text(verbatim: note).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 8)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 20)
-            facts(app).padding(.horizontal, 20).padding(.top, 22)
-            if !app.screenshots.isEmpty { screenshots(app.screenshots).padding(.top, 28) }
-            VStack(alignment: .leading, spacing: 30) {
-                if !app.localizedDescription.isEmpty { MoreText(text: app.localizedDescription, lines: 5) }
-                if let latest = app.latest, !latest.localizedDescription.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionTitle(title: Text("Yenilikler"))
-                        MoreText(text: latest.localizedDescription, lines: 4)
-                    }
-                }
-                details(listing)
-                if app.versions.count > 1 { versions(listing) }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
+            VStack(alignment: .leading, spacing: 0) { about(listing) }.readableColumn()
         }
         .padding(.bottom, 32)
+    }
+
+    @ViewBuilder private func about(_ listing: SourcesModel.Listing) -> some View {
+        let app = listing.app
+        VStack(spacing: 4) {
+            Text(verbatim: app.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
+            Text(verbatim: listing.caption).foregroundStyle(Color.muted)
+            StoreAction(listing: listing, isWide: true).padding(.top, 18)
+            if let note = systemNote(app) {
+                Text(verbatim: note).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 8)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        facts(app).padding(.horizontal, 20).padding(.top, 22)
+        if !app.screenshots.isEmpty { screenshots(app.screenshots).padding(.top, 28) }
+        VStack(alignment: .leading, spacing: 30) {
+            if !app.localizedDescription.isEmpty { MoreText(text: app.localizedDescription, lines: 5) }
+            if let latest = app.latest, !latest.localizedDescription.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(title: Text("Yenilikler"))
+                    MoreText(text: latest.localizedDescription, lines: 4)
+                }
+            }
+            details(listing)
+            if app.versions.count > 1 { versions(listing) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 28)
     }
 
     // MARK: Facts

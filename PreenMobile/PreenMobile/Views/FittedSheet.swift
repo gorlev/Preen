@@ -48,7 +48,7 @@ struct FittedSheet<Content: View, Actions: View>: View {
         .overlay(alignment: .topTrailing) {
             CloseButton(action: close).padding([.top, .trailing], 18)
         }
-        .presentationDetents([.height(contentHeight + (scrollsActions ? 0 : actionsHeight))])
+        .modifier(FittedSize(height: contentHeight + (scrollsActions ? 0 : actionsHeight)))
         .presentationDragIndicator(.hidden)
         // The main button behind it would shine through glass.
         .presentationBackground(Color(.systemBackground))
@@ -59,6 +59,22 @@ struct FittedSheet<Content: View, Actions: View>: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 22)
             .padding(.bottom, 20)
+    }
+}
+
+/// From the bottom of an iPhone, and as a small window in the middle of an iPad,
+/// which knows no detents.
+private struct FittedSize: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let content = content.presentationDetents([.height(height)])
+        if #available(iOS 18, *) {
+            content.frame(idealWidth: 460, maxWidth: .infinity, idealHeight: height, maxHeight: .infinity)
+                .presentationSizing(.fitted)
+        } else {
+            content
+        }
     }
 }
 

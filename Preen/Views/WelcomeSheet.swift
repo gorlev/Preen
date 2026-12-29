@@ -41,8 +41,8 @@ struct WelcomeSheet: View {
                     "Ücretsiz bir Apple ID yeter. Kendi sertifikanızı da kullanabilirsiniz.")
                 row("arrow.clockwise", "Süreleri Preen izlesin",
                     "Süresi dolmak üzere olan uygulamaları, cihazınıza ulaşabildiğinde kendiliğinden yeniler.")
-                row("iphone.gen3", "iPhone'da da yanınızda",
-                    "Cihazlar sayfasından Preen'i iPhone'unuza kurun; Mac'ten uzaktayken de yenileyin.")
+                row("iphone.gen3", "iPhone ve iPad'de de yanınızda",
+                    "Cihazlar sayfasından Preen'i iPhone veya iPad'inize kurun; Mac'ten uzaktayken de yenileyin.")
             }
 
             HStack {

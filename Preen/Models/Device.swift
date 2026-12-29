@@ -38,6 +38,17 @@ struct Device: Identifiable, Hashable {
             case .appletv: return "tvOS"
             }
         }
+
+        /// A text about the iPhone in the user's language, made one about this
+        /// device. Turkish endings follow the vowel: "iPhone'da", "iPad'de".
+        func naming(_ text: String) -> String {
+            guard self == .ipad else { return text }
+            return text.replacing(/iPhone('\w+)?/) { match in
+                "iPad" + (match.1.map(String.init) ?? "").replacing("a", with: "e").replacing("ı", with: "i").replacing("u", with: "i")
+            }
+        }
+
+        func naming(_ text: String.LocalizationValue) -> String { naming(String(localized: text)) }
     }
 
     enum Connection: String {

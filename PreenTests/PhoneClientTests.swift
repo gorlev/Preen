@@ -74,7 +74,7 @@ struct PhoneClientTests {
         #expect(PhoneClient.supports(device(.iphone, "26.1")))
         #expect(!PhoneClient.supports(device(.iphone, "17.3.1")))
         #expect(!PhoneClient.supports(device(.iphone, "")))
-        #expect(!PhoneClient.supports(device(.ipad, "26.1")))
+        #expect(PhoneClient.supports(device(.ipad, "26.1")))
         #expect(!PhoneClient.supports(device(.appletv, "26.1")))
     }
 

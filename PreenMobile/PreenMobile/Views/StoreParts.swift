@@ -155,6 +155,8 @@ struct IconStage: View {
             AppIcon(name: "", picture: icon.picture, size: 240)
                 .scaleEffect(2.2)
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                // Reaches both sides of a wide screen too.
+                .visualEffect { content, place in content.scaleEffect(x: max(1, place.size.width / 480)) }
                 .blur(radius: 48, opaque: true)
                 .saturation(1.4)
                 .opacity(0.5)

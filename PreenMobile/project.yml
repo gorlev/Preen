@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# PreenMobile: Preen for iPhone, which renews the apps on the phone it runs on.
+# PreenMobile: Preen for iPhone and iPad, which renews the apps on the device it
+# runs on.
 # PreenProbe: test bench for the connection it uses.
 # Generate with `xcodegen generate` in this folder.
 name: PreenMobile
@@ -144,6 +145,7 @@ targets:
         CURRENT_PROJECT_VERSION: "6"
         PRODUCT_BUNDLE_IDENTIFIER: com.preen.mobile
         PRODUCT_NAME: Preen
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: PreenMobile/Resources/Info.plist
         SWIFT_OBJC_BRIDGING_HEADER: PreenMobile/App/PreenMobile-Bridging-Header.h
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -194,7 +196,13 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: "Preen, uygulamalarınızı yenilemek için bu iPhone'a Wi-Fi üzerinden bağlanır."
+        # All of them, or an iPad would not let the window be resized.
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: "Preen, uygulamalarınızı yenilemek için bu cihaza Wi-Fi üzerinden bağlanır."
         # Never advertised: browsing for it tells whether the Local Network
         # permission was denied.
         NSBonjourServices:

@@ -7,6 +7,9 @@ struct HomeView: View {
     @Binding var local: LocalSheet?
     let browse: () -> Void
     @Environment(PhoneModel.self) private var model
+    @Environment(\.verticalSizeClass) private var height
+    /// Room for two columns, as on an iPad on its side.
+    @State private var isWide = false
     @State private var picksFile = false
     @State private var asksLink = false
     @State private var link = ""
@@ -59,9 +62,19 @@ struct HomeView: View {
         let updatable = model.updatableApps.map(\.id)
         let updates = plan.entries.filter { updatable.contains($0.id) }
         let others = plan.entries.filter { !updatable.contains($0.id) }
-        return List {
-            Group {
-                Section { StatusCard(plan: plan) }
+        let isSplit = isWide && height == .regular && !plan.entries.isEmpty
+        return HStack(spacing: 0) {
+            if isSplit {
+                // What matters most stays in view next to the apps.
+                list(plan) {
+                    Section { StatusCard(plan: plan) }
+                    if ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
+                }
+                .frame(width: 400)
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            list(plan) {
+                if !isSplit { Section { StatusCard(plan: plan) } }
                 if !updates.isEmpty {
                     Section { rows(updates) } header: { UpdatesHeader(count: updates.count) }
                 }
@@ -70,16 +83,12 @@ struct HomeView: View {
                         if !updates.isEmpty { Text("Diğerleri").foregroundStyle(Color.muted) }
                     }
                 }
-                if ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
+                if !isSplit, ReminderOffer.isShown(in: model) { Section { ReminderOffer() } }
             }
-            .listRowBackground(Color.fill)
         }
-        .quietGroups()
-        .animation(.default, value: plan)
-        .refreshable {
-            await model.refresh()
-            await model.checkForUpdates()
-        }
+        .frame(maxWidth: isSplit ? 1_120 : nil)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { isWide = $0 }
         .overlay {
             if plan.entries.isEmpty {
                 VStack(spacing: 24) {
@@ -91,6 +100,16 @@ struct HomeView: View {
                 .padding(.horizontal, 28)
             }
         }
+    }
+
+    private func list(_ plan: HomePlan, @ViewBuilder content: () -> some View) -> some View {
+        List { Group(content: content).listRowBackground(Color.fill) }
+            .quietGroups()
+            .animation(.default, value: plan)
+            .refreshable {
+                await model.refresh()
+                await model.checkForUpdates()
+            }
     }
 
     private func rows(_ entries: [HomePlan.Entry]) -> some View {
@@ -239,6 +258,7 @@ struct SetupView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 36)
                 .padding(.vertical, 24)
+                .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity, minHeight: area.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)

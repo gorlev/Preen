@@ -152,7 +152,7 @@ struct MenuBarPanel: View {
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("iPhone'daki Preen güncellenebilir").fontWeight(.medium).lineLimit(1)
+                Text(device.kind.naming("iPhone'daki Preen güncellenebilir")).fontWeight(.medium).lineLimit(1)
                 Text(verbatim: device.name)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

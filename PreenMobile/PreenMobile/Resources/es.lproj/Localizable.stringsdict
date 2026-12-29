@@ -212,5 +212,295 @@
 			<string>%lld cambios</string>
 		</dict>
 	</dict>
+	<key>Bu iPhone'daki Verileri Sil</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Eliminar los datos de este iPad</string>
+			<key>other</key>
+			<string>Eliminar los datos de este iPhone</string>
+		</dict>
+	</dict>
+	<key>Preen bu iPhone'a bağlanamadı. Wi-Fi bağlantınızı kontrol edip yeniden deneyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Preen no pudo conectarse a este iPad. Comprueba la conexión Wi-Fi e inténtalo de nuevo.</string>
+			<key>other</key>
+			<string>Preen no pudo conectarse a este iPhone. Comprueba la conexión Wi-Fi e inténtalo de nuevo.</string>
+		</dict>
+	</dict>
+	<key>Mac'teki Preen daha yeni. Bu iPhone'daki Preen'i Mac'ten güncelleyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Preen en el Mac es más reciente. Actualiza Preen en este iPad desde el Mac.</string>
+			<key>other</key>
+			<string>Preen en el Mac es más reciente. Actualiza Preen en este iPhone desde el Mac.</string>
+		</dict>
+	</dict>
+	<key>Bilgiler bu iPhone'a kaydedilemedi. Boş alanı kontrol edip yeniden deneyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>No se pudo guardar la información en este iPad. Comprueba el espacio libre e inténtalo de nuevo.</string>
+			<key>other</key>
+			<string>No se pudo guardar la información en este iPhone. Comprueba el espacio libre e inténtalo de nuevo.</string>
+		</dict>
+	</dict>
+	<key>iPhone'u Mac'inize bağlayın ve Preen'de “Preen'i iPhone'a Kur”u seçin. Sonrasında Mac gerekmez.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Conecta el iPad al Mac y elige «Instalar Preen en el iPad» en Preen. Después ya no necesitas el Mac.</string>
+			<key>other</key>
+			<string>Conecta el iPhone al Mac y elige «Instalar Preen en el iPhone» en Preen. Después ya no necesitas el Mac.</string>
+		</dict>
+	</dict>
+	<key>Bu uygulama iPhone için yapılmamış.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Esta app no está hecha para el iPad.</string>
+			<key>other</key>
+			<string>Esta app no está hecha para el iPhone.</string>
+		</dict>
+	</dict>
+	<key>Preen kendini bu iPhone'dan güncelleyemez veya kaldıramaz. Mac'teki Preen'i kullanın.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Preen no puede actualizarse ni eliminarse desde este iPad. Usa Preen en el Mac.</string>
+			<key>other</key>
+			<string>Preen no puede actualizarse ni eliminarse desde este iPhone. Usa Preen en el Mac.</string>
+		</dict>
+	</dict>
+	<key>Ücretsiz hesapla bir iPhone'da en fazla 3 uygulama bulunabilir. Önce birini kaldırın.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Con una cuenta gratuita, un iPad admite como máximo 3 apps. Elimina una primero.</string>
+			<key>other</key>
+			<string>Con una cuenta gratuita, un iPhone admite como máximo 3 apps. Elimina una primero.</string>
+		</dict>
+	</dict>
+	<key>Bu iPhone'da yeterli boş alan yok.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>No hay suficiente espacio libre en este iPad.</string>
+			<key>other</key>
+			<string>No hay suficiente espacio libre en este iPhone.</string>
+		</dict>
+	</dict>
+	<key>Kurulum bitti, ama uygulama bu iPhone'da görünmüyor. Yeniden deneyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>La instalación ha terminado, pero la app no aparece en este iPad. Vuelve a intentarlo.</string>
+			<key>other</key>
+			<string>La instalación ha terminado, pero la app no aparece en este iPhone. Vuelve a intentarlo.</string>
+		</dict>
+	</dict>
+	<key>Uygulama ve içindeki veriler bu iPhone'dan silinir.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>La app y sus datos se borrarán de este iPad.</string>
+			<key>other</key>
+			<string>La app y sus datos se borrarán de este iPhone.</string>
+		</dict>
+	</dict>
+	<key>Preen bu iPhone'a yerel ağ üzerinden bağlanır. Ayarlar'da Preen için Yerel Ağ'ı açın.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Preen se conecta a este iPad por la red local. Activa «Red local» para Preen en Ajustes.</string>
+			<key>other</key>
+			<string>Preen se conecta a este iPhone por la red local. Activa «Red local» para Preen en Ajustes.</string>
+		</dict>
+	</dict>
+	<key>Bu iPhone'un kendi Kişisel Erişim Noktası Wi-Fi yerine geçmez.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>El Punto de acceso personal de este iPad no cuenta como Wi-Fi.</string>
+			<key>other</key>
+			<string>El Punto de acceso personal de este iPhone no cuenta como Wi-Fi.</string>
+		</dict>
+	</dict>
+	<key>İmza sertifikası bu iPhone'da kullanılamıyor. Biraz sonra yeniden deneyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>El certificado de firma no se puede usar en este iPad. Vuelve a intentarlo más tarde.</string>
+			<key>other</key>
+			<string>El certificado de firma no se puede usar en este iPhone. Vuelve a intentarlo más tarde.</string>
+		</dict>
+	</dict>
+	<key>İmzalandığı sertifika bu iPhone'dan silinmiş. Yenilemek için Ayarlar'da yeniden ekleyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>El certificado con el que se firmó se ha borrado de este iPad. Para renovarla, vuelve a añadirlo en Ajustes.</string>
+			<key>other</key>
+			<string>El certificado con el que se firmó se ha borrado de este iPhone. Para renovarla, vuelve a añadirlo en Ajustes.</string>
+		</dict>
+	</dict>
+	<key>Dosyalar ve parola yalnızca bu iPhone'da saklanır.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Los archivos y la contraseña solo se guardan en este iPad.</string>
+			<key>other</key>
+			<string>Los archivos y la contraseña solo se guardan en este iPhone.</string>
+		</dict>
+	</dict>
+	<key>Profil bu iPhone'u içermiyor. Ayrıntılar'daki UDID'yi geliştirici hesabınıza ekleyip profili yeniden oluşturun.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>El perfil no incluye este iPad. Añade el UDID que aparece en Detalles a tu cuenta de desarrollador y vuelve a crear el perfil.</string>
+			<key>other</key>
+			<string>El perfil no incluye este iPhone. Añade el UDID que aparece en Detalles a tu cuenta de desarrollador y vuelve a crear el perfil.</string>
+		</dict>
+	</dict>
+	<key>Bu bir App Store profili ve hiçbir iPhone'a doğrudan kurulamaz. Development veya Ad Hoc profili kullanın.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Es un perfil de App Store y no sirve para instalar apps directamente. Usa un perfil Development o Ad Hoc.</string>
+			<key>other</key>
+			<string>Es un perfil de App Store y no sirve para instalar apps directamente. Usa un perfil Development o Ad Hoc.</string>
+		</dict>
+	</dict>
+	<key>Sertifikanın dosyaları veya parolası bu iPhone'da bulunamadı. Sertifikayı Ayarlar'da silip yeniden ekleyin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>No se han encontrado los archivos o la contraseña del certificado en este iPad. Bórralo en Ajustes y vuelve a añadirlo.</string>
+			<key>other</key>
+			<string>No se han encontrado los archivos o la contraseña del certificado en este iPhone. Bórralo en Ajustes y vuelve a añadirlo.</string>
+		</dict>
+	</dict>
+	<key>Uygulamaları imzalamak için Apple ID hesabınızda bir sertifika gerekiyor ve bu iPhone'da yok. Preen yenisini oluşturur; anahtarı yalnızca bu iPhone'da kalır. Var olan sertifikalara ve kurulu uygulamalara dokunulmaz.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Para firmar apps hace falta un certificado en tu cuenta de Apple ID, y este iPad no tiene ninguno. Preen creará uno; su clave se queda solo en este iPad. Los certificados existentes y las apps instaladas no se tocan.</string>
+			<key>other</key>
+			<string>Para firmar apps hace falta un certificado en tu cuenta de Apple ID, y este iPhone no tiene ninguno. Preen creará uno; su clave se queda solo en este iPhone. Los certificados existentes y las apps instaladas no se tocan.</string>
+		</dict>
+	</dict>
+	<key>Preen'i bir Mac'te de kullanıyorsanız vazgeçin ve önce iPhone'u o Mac'e bağlayın. Böylece ikisi aynı sertifikayı kullanır.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Si también usas Preen en un Mac, cancela y conecta primero el iPad a ese Mac. Así los dos usarán el mismo certificado.</string>
+			<key>other</key>
+			<string>Si también usas Preen en un Mac, cancela y conecta primero el iPhone a ese Mac. Así los dos usarán el mismo certificado.</string>
+		</dict>
+	</dict>
+	<key>Apple bu hesap için yeni bir sertifika vermiyor. Hesabın sertifikası başka bir bilgisayarda. O Mac'teki Preen'den bu iPhone'a aktarın ya da kullanmadığınız sertifikayı kendiniz iptal edin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Apple no emite otro certificado para esta cuenta. El certificado de la cuenta está en otro ordenador. Pásalo a este iPad desde Preen en ese Mac o revoca tú mismo el certificado que no uses.</string>
+			<key>other</key>
+			<string>Apple no emite otro certificado para esta cuenta. El certificado de la cuenta está en otro ordenador. Pásalo a este iPhone desde Preen en ese Mac o revoca tú mismo el certificado que no uses.</string>
+		</dict>
+	</dict>
+	<key>Bu eşleştirme dosyası bu iPhone için değil ya da artık geçerli değil. iPhone'u bilgisayara bağlayıp yeni bir dosya oluşturun.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Este archivo de enlace no es de este iPad o ya no es válido. Conecta el iPad a un ordenador y crea uno nuevo.</string>
+			<key>other</key>
+			<string>Este archivo de enlace no es de este iPhone o ya no es válido. Conecta el iPhone a un ordenador y crea uno nuevo.</string>
+		</dict>
+	</dict>
+	<key>Mac'teki Preen'i güncelleyin, sonra oradan bu iPhone'a kurun.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Actualiza Preen en tu Mac y luego instálalo desde ahí en este iPad.</string>
+			<key>other</key>
+			<string>Actualiza Preen en tu Mac y luego instálalo desde ahí en este iPhone.</string>
+		</dict>
+	</dict>
+	<key>Yeni sürüm Mac'inizde hazır. Mac'teki Preen'de Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın. Ayarlarınız yerinde kalır.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Hay una nueva versión lista en tu Mac. En Preen en el Mac, elige este iPad en Dispositivos y haz clic en «Actualizar». Tus ajustes se conservan.</string>
+			<key>other</key>
+			<string>Hay una nueva versión lista en tu Mac. En Preen en el Mac, elige este iPhone en Dispositivos y haz clic en «Actualizar». Tus ajustes se conservan.</string>
+		</dict>
+	</dict>
+	<key>Preen %@ çıktı. Önce Mac'teki Preen'i güncelleyin, sonra orada Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Ya está disponible Preen %@. Actualiza primero Preen en tu Mac, elige allí este iPad en Dispositivos y haz clic en «Actualizar».</string>
+			<key>other</key>
+			<string>Ya está disponible Preen %@. Actualiza primero Preen en tu Mac, elige allí este iPhone en Dispositivos y haz clic en «Actualizar».</string>
+		</dict>
+	</dict>
+	<key>Preen'i açar ve bu iPhone'da yenilenebilen bütün uygulamaların süresini uzatır. Wi-Fi gerekir.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Abre Preen y prolonga todas las apps que se pueden renovar en este iPad. Requiere Wi-Fi.</string>
+			<key>other</key>
+			<string>Abre Preen y prolonga todas las apps que se pueden renovar en este iPhone. Requiere Wi-Fi.</string>
+		</dict>
+	</dict>
+	<key>%@ sürümü çıktı. Mac'ten güncelleyin ya da burada güncellemek için Mac'teki Preen'de bu iPhone'un sayfasından sertifikanızı gönderin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Ya está disponible la versión %@. Actualízala desde el Mac o, para hacerlo aquí, envía tu certificado desde la página de este iPad en Preen en el Mac.</string>
+			<key>other</key>
+			<string>Ya está disponible la versión %@. Actualízala desde el Mac o, para hacerlo aquí, envía tu certificado desde la página de este iPhone en Preen en el Mac.</string>
+		</dict>
+	</dict>
+	<key>iOS %@ için yapılmış bir sürüm. Bu iPhone'da açılmayabilir.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Esta versión está hecha para iOS %@. Es posible que no se abra en este iPad.</string>
+			<key>other</key>
+			<string>Esta versión está hecha para iOS %@. Es posible que no se abra en este iPhone.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -67,7 +67,7 @@
 		<string>_preen-check._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Preen, uygulamalarınızı yenilemek için bu iPhone'a Wi-Fi üzerinden bağlanır.</string>
+	<string>Preen, uygulamalarınızı yenilemek için bu cihaza Wi-Fi üzerinden bağlanır.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
@@ -82,6 +82,13 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

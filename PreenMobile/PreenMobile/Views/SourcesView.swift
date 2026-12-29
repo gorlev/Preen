@@ -24,7 +24,7 @@ struct SourcesView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 if !query.isEmpty {
-                    LazyVStack(spacing: 0) { ForEach(found) { StoreRow(listing: $0) } }.padding(.horizontal, 20)
+                    StoreGrid(listings: found)
                 } else if !sources.listings.isEmpty || !sources.failures.isEmpty {
                     overview
                 }

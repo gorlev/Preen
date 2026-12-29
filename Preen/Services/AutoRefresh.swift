@@ -269,11 +269,11 @@ extension AppModel {
         guard keptIPA(for: record) == nil, let installed = record.installedVersion,
               let app = library.first(where: { $0.id == record.libraryAppID }),
               UpdateRules.isDowngrade(to: app.version, from: installed) else { return nil }
-        return Self.outdatedFileMessage(installed: installed, file: app.version, device: record.deviceName)
+        return Self.outdatedFileMessage(installed: installed, file: app.version, on: record)
     }
 
-    private static func outdatedFileMessage(installed: String, file: String, device: String) -> String {
-        String(localized: "\(device) üzerinde \(installed) sürümü var, bu Mac'teki IPA dosyası ise \(file). Uygulama eski sürüme dönmesin diye yenilenmedi. Kütüphaneye \(installed) veya daha yeni bir sürüm ekleyin ya da iPhone'daki Preen ile yenileyin.")
+    private static func outdatedFileMessage(installed: String, file: String, on record: InstallRecord) -> String {
+        record.deviceKind.naming("\(record.deviceName) üzerinde \(installed) sürümü var, bu Mac'teki IPA dosyası ise \(file). Uygulama eski sürüme dönmesin diye yenilenmedi. Kütüphaneye \(installed) veya daha yeni bir sürüm ekleyin ya da iPhone'daki Preen ile yenileyin.")
     }
 
     /// The installed version itself in the app's source. Signing that one
@@ -298,7 +298,7 @@ extension AppModel {
                 .first(where: { $0.bundleIdentifier == record.bundleIdentifier })?.version, !installed.isEmpty,
               let version = await localMetadata(of: file)?.version, !version.isEmpty,
               UpdateRules.isDowngrade(to: version, from: installed) else { return nil }
-        return Self.outdatedFileMessage(installed: installed, file: version, device: record.deviceName)
+        return Self.outdatedFileMessage(installed: installed, file: version, on: record)
     }
 
     /// True while a job for this app and device is waiting or running.
@@ -371,7 +371,7 @@ extension AppModel {
     /// would change who signed the app.
     func phoneCertificateProblem(_ record: InstallRecord) -> String? {
         guard isSignedByPhone(record), ownCertificates(for: record).isEmpty else { return nil }
-        return String(localized: "Bu uygulama iPhone'da, bu Mac'te olmayan bir sertifikayla imzalandı. iPhone'daki Preen ile yenileyin.")
+        return record.deviceKind.naming("Bu uygulama iPhone'da, bu Mac'te olmayan bir sertifikayla imzalandı. iPhone'daki Preen ile yenileyin.")
     }
 
     // MARK: Notifications

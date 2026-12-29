@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// Preen on this iPhone, for the device page: one button to install it, then
+/// Preen on this iPhone or iPad, for the device page: one button to install it, then
 /// its state and when it was last synced.
 struct PhoneClientSection: View {
     @Environment(AppModel.self) private var model
@@ -37,24 +37,24 @@ struct PhoneClientSection: View {
                 installed(record)
             } else {
                 LabeledContent {
-                    Button("Preen'i iPhone'a Kur…") { router.present(.phoneClient(device)) }
+                    Button(device.kind.naming("Preen'i iPhone'a Kur…")) { router.present(.phoneClient(device)) }
                 } label: {
-                    Text("Uygulamalarınızı Wi-Fi ağında, Mac olmadan doğrudan iPhone'dan yenileyin.")
+                    Text(device.kind.naming("Uygulamalarınızı Wi-Fi ağında, Mac olmadan doğrudan iPhone'dan yenileyin."))
                 }
             }
             if activeJob == nil, let problem = installProblem ?? status.problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                Label(device.kind.naming(problem), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("iPhone'da Preen")
+            Text(device.kind.naming("iPhone'da Preen"))
         } footer: {
             if activeJob == nil, model.phoneClient(on: device) != nil {
                 if status.hasAnswered {
-                    Text("Preen'in süresi dolmadan iPhone'da açıp uygulamaları yenileyin. Bunun için iPhone bir Wi-Fi ağına bağlı olmalı.")
+                    Text(device.kind.naming("Preen'in süresi dolmadan iPhone'da açıp uygulamaları yenileyin. Bunun için iPhone bir Wi-Fi ağına bağlı olmalı."))
                 } else {
-                    Text("iPhone'da Preen'i bir kez açın. Açılmıyorsa iPhone'da Geliştirici Modu'nu açın ve Ayarlar › Genel › VPN ve Aygıt Yönetimi bölümünde geliştiriciye güvenin.")
+                    Text(device.kind.naming("iPhone'da Preen'i bir kez açın. Açılmıyorsa iPhone'da Geliştirici Modu'nu açın ve Ayarlar › Genel › VPN ve Aygıt Yönetimi bölümünde geliştiriciye güvenin."))
                 }
             }
         }
@@ -64,11 +64,11 @@ struct PhoneClientSection: View {
             offer = SnapshotMode.isActive ? .update : await model.phoneClientOffer(for: record)
         }
         .task(id: model.certificates) { certificates = model.phoneCertificates(for: device) }
-        .confirmationDialog("Sertifikalarınız iPhone'a gönderilsin mi?", isPresented: $confirmsCertificates) {
+        .confirmationDialog(device.kind.naming("Sertifikalarınız iPhone'a gönderilsin mi?"), isPresented: $confirmsCertificates) {
             Button("Gönder") { Task { await model.sendCertificates(certificates, to: device) } }
             Button("Vazgeç", role: .cancel) {}
         } message: {
-            CertificateWarning(certificates: certificates)
+            CertificateWarning(certificates: certificates, kind: device.kind)
         }
     }
 
@@ -86,7 +86,7 @@ struct PhoneClientSection: View {
             HStack {
                 if status.isRunning {
                     ProgressView().controlSize(.small)
-                        .accessibilityLabel(Text("iPhone eşitleniyor…"))
+                        .accessibilityLabel(Text(device.kind.naming("iPhone eşitleniyor…")))
                 } else if let date = status.mark?.date {
                     Text(date.formatted(.relative(presentation: .named)))
                 } else {
@@ -94,7 +94,7 @@ struct PhoneClientSection: View {
                 }
                 Button("Yeniden Eşitle") { Task { await model.syncPhone(device, isManual: true) } }
                     .disabled(status.isRunning || model.activeJobCount > 0)
-                    .help("Hesabı ve kurulum kayıtlarını iPhone'a yeniden aktar")
+                    .help(device.kind.naming("Hesabı ve kurulum kayıtlarını iPhone'a yeniden aktar"))
             }
         }
         // An older Preen there would not understand them; its update offers it.
@@ -102,7 +102,7 @@ struct PhoneClientSection: View {
             LabeledContent("Sertifikalarınız") {
                 HStack {
                     if status.certificates != nil {
-                        Text("iPhone'da Preen açılınca eklenecek")
+                        Text(device.kind.naming("iPhone'da Preen açılınca eklenecek"))
                     } else if Set(certificates.map(\.id)).isSubset(of: status.sentCertificates) {
                         Text("Gönderildi")
                     }
@@ -123,9 +123,10 @@ struct PhoneClientSection: View {
 /// What sending certificates means.
 private struct CertificateWarning: View {
     let certificates: [SigningCertificate]
+    let kind: Device.Kind
 
     var body: some View {
-        Text("Özel anahtarlar ve parolalar da kopyalanır: \(certificates.map(\.name).formatted(.list(type: .and))). Yalnızca kendi iPhone'unuza gönderin.")
+        Text(kind.naming("Özel anahtarlar ve parolalar da kopyalanır: \(certificates.map(\.name).formatted(.list(type: .and))). Yalnızca kendi iPhone'unuza gönderin."))
     }
 }
 
@@ -155,10 +156,10 @@ struct PhoneClientSheet: View {
             Form {
                 if installed != nil {
                     Section {
-                        fact("arrow.triangle.2.circlepath", "Telefondaki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır.")
+                        fact("arrow.triangle.2.circlepath", "iPhone'daki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır.")
                         fact("calendar", "Preen'in süresi de baştan başlar.")
                     } header: {
-                        Text(offer == .update ? "iPhone'daki Preen'i Güncelle" : "Preen'i Yeniden Kur")
+                        Text(offer == .update ? device.kind.naming("iPhone'daki Preen'i Güncelle") : String(localized: "Preen'i Yeniden Kur"))
                     }
                 } else {
                     introduction
@@ -169,9 +170,9 @@ struct PhoneClientSheet: View {
                         Toggle(isOn: $sendsCertificates) {
                             Text("Sertifikalarımı da gönder")
                             if sendsCertificates {
-                                CertificateWarning(certificates: certificates)
+                                CertificateWarning(certificates: certificates, kind: device.kind)
                             } else {
-                                Text("iPhone'da yeniden eklemeniz gerekmez.")
+                                Text(device.kind.naming("iPhone'da yeniden eklemeniz gerekmez."))
                             }
                         }
                     }
@@ -185,7 +186,7 @@ struct PhoneClientSheet: View {
                     }
                 } else if hasNoPlace {
                     Section {
-                        Label("Bu iPhone'da ücretsiz hesabın üç yeri de dolu. Önce cihaz sayfasından bir uygulamayı kaldırın.",
+                        Label(device.kind.naming("Bu iPhone'da ücretsiz hesabın üç yeri de dolu. Önce cihaz sayfasından bir uygulamayı kaldırın."),
                               systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
@@ -193,7 +194,7 @@ struct PhoneClientSheet: View {
                 }
                 if let problem {
                     Section {
-                        Label(problem, systemImage: "exclamationmark.triangle.fill")
+                        Label(device.kind.naming(problem), systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -233,19 +234,19 @@ struct PhoneClientSheet: View {
             fact("calendar", "Ücretsiz hesapla kendi süresi de 7 günde dolar. Dolmadan iPhone'da açıp yenileyin; dolarsa Mac'ten yeniden kurmanız gerekir.")
             fact("key", "Apple ID parolanız gönderilmez. iPhone'a açık olan oturum, imzalama sertifikası, bu Mac'in eşleştirme kaydı ve kurulum kayıtları aktarılır.")
         } header: {
-            Text("Preen'i iPhone'a Kur")
+            Text(device.kind.naming("Preen'i iPhone'a Kur"))
         }
 
         Section("Kurduktan sonra") {
-            StepRow(number: 1, text: "iPhone'da Geliştirici Modu kapalıysa Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın.")
-            StepRow(number: 2, text: "iPhone sorarsa Ayarlar › Genel › VPN ve Aygıt Yönetimi bölümünde geliştiriciye güvenin.")
-            StepRow(number: 3, text: "iPhone'da Preen'i bir kez açın.")
+            StepRow(number: 1, text: "\(device.kind.naming("iPhone'da Geliştirici Modu kapalıysa Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu bölümünden açın."))")
+            StepRow(number: 2, text: "\(device.kind.naming("iPhone sorarsa Ayarlar › Genel › VPN ve Aygıt Yönetimi bölümünde geliştiriciye güvenin."))")
+            StepRow(number: 3, text: "\(device.kind.naming("iPhone'da Preen'i bir kez açın."))")
         }
     }
 
-    private func fact(_ symbol: String, _ text: LocalizedStringKey) -> some View {
+    private func fact(_ symbol: String, _ text: String.LocalizationValue) -> some View {
         Label {
-            Text(text).fixedSize(horizontal: false, vertical: true)
+            Text(device.kind.naming(text)).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: symbol)
                 .foregroundStyle(.secondary)

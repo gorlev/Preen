@@ -42,7 +42,27 @@ extension View {
         listStyle(.insetGrouped)
             .listSectionSpacing(18)
             .scrollContentBackground(.hidden)
+            .modifier(ReadableMargins())
             .background(Color(.systemBackground))
+    }
+
+    /// A column in the middle, where the screen is wider than text should be.
+    func readableColumn() -> some View {
+        frame(maxWidth: ReadableMargins.width).frame(maxWidth: .infinity)
+    }
+}
+
+/// Keeps the rows of a list in the middle of a wide screen.
+private struct ReadableMargins: ViewModifier {
+    static let width: CGFloat = 680
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var side: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            // A narrow screen keeps the margins of iOS.
+            .contentMargins(.horizontal, width == .regular ? max(16, side) : nil, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { ($0.size.width - Self.width) / 2 } action: { side = $0 }
     }
 }
 

@@ -138,20 +138,20 @@ extension AppModel {
     /// or not, and tells about them once.
     func findPhoneUpdates() async {
         guard persistsRecords, let release = await readBundledPhoneApp() else { return }
-        var found: [String: String] = [:]
+        var found: [String: InstallRecord] = [:]
         for udid in Set(installRecords.map(\.deviceUDID)) {
             guard let record = PhoneClient.client(on: udid, in: installRecords),
                   await phoneClientOffer(for: record) == .update else { continue }
-            found[udid] = record.deviceName
+            found[udid] = record
         }
         if Set(found.keys) != phonesToUpdate { phonesToUpdate = Set(found.keys) }
         await announcePhoneUpdates(found, release)
     }
 
-    private func announcePhoneUpdates(_ phones: [String: String], _ release: PhoneAppRelease) async {
+    private func announcePhoneUpdates(_ phones: [String: InstallRecord], _ release: PhoneAppRelease) async {
         let key = "preen.phoneUpdates.announced"
         let announced = UserDefaults.standard.stringArray(forKey: key) ?? []
-        for (udid, name) in phones {
+        for (udid, record) in phones {
             let mark = "\(udid):\(release.version):\(release.build)"
             guard !announced.contains(mark), !pendingAnnouncements.contains(mark) else { continue }
             pendingAnnouncements.insert(mark)
@@ -161,8 +161,8 @@ extension AppModel {
                 if !isDone {
                     isDone = await Notifier.shared.deliver(
                         .phoneUpdate, identifier: "preen.phoneUpdate.\(udid)",
-                        title: String(localized: "iPhone'daki Preen güncellenebilir"),
-                        body: String(localized: "“\(name)” cihazındaki Preen eski. Güncellemek için tıklayın."), subject: udid)
+                        title: record.deviceKind.naming("iPhone'daki Preen güncellenebilir"),
+                        body: String(localized: "“\(record.deviceName)” cihazındaki Preen eski. Güncellemek için tıklayın."), subject: udid)
                 }
                 if isDone {
                     let all = UserDefaults.standard.stringArray(forKey: key) ?? []

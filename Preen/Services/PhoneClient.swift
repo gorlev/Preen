@@ -2,22 +2,22 @@
 import CryptoKit
 import Foundation
 
-/// The rules for Preen on the iPhone as plain functions: which phones can have
+/// The rules for Preen on the iPhone and iPad as plain functions: which phones can have
 /// it, what the Mac sends, and how renewals made on the phone change the
 /// Mac's records.
 enum PhoneClient {
     static let minimumOSVersion = "17.4"
 
-    /// iPhones only. A version that is not known yet does not count.
+    /// iPhones and iPads. A version that is not known yet does not count.
     static func supports(_ device: Device) -> Bool {
-        device.kind == .iphone && !SystemVersion.isLower(device.osVersion, than: minimumOSVersion)
+        device.kind != .appletv && !SystemVersion.isLower(device.osVersion, than: minimumOSVersion)
     }
 
     /// The install of Preen itself on a phone.
     static func client(on udid: String, in records: [InstallRecord]) -> InstallRecord? {
         records
             .filter {
-                $0.deviceUDID == udid && $0.deviceKind == .iphone
+                $0.deviceUDID == udid && $0.deviceKind != .appletv
                     && InstallHistory.isSameBundle($0.bundleIdentifier, as: PhoneTransfer.phoneBundleIdentifier)
             }
             .max { $0.installedAt < $1.installedAt }

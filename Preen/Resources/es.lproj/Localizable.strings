@@ -921,7 +921,7 @@
 "Hesabı ve kurulum kayıtlarını iPhone'a yeniden aktar" = "Volver a enviar la cuenta y los registros de instalación al iPhone";
 "Kurulu" = "Instalado";
 "Yeniden Kur…" = "Instalar de nuevo…";
-"Telefondaki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır." = "La copia de este Mac sustituye a Preen en tu iPhone. Tus ajustes y la lista de apps se conservan.";
+"iPhone'daki Preen'in yerine bu Mac'teki kopya kurulur. Ayarlarınız ve uygulama listeniz yerinde kalır." = "La copia de este Mac sustituye a Preen en tu iPhone. Tus ajustes y la lista de apps se conservan.";
 "Preen'in süresi de baştan başlar." = "El plazo de Preen también empieza de nuevo.";
 "iPhone'daki Preen'i Güncelle" = "Actualizar Preen en el iPhone";
 "Preen'i Yeniden Kur" = "Instalar Preen de nuevo";
@@ -958,6 +958,6 @@
 "Ücretsiz bir Apple ID yeter. Kendi sertifikanızı da kullanabilirsiniz." = "Basta con un Apple ID gratuito. También puedes usar tu propio certificado.";
 "Süreleri Preen izlesin" = "Preen vigila las fechas";
 "Süresi dolmak üzere olan uygulamaları, cihazınıza ulaşabildiğinde kendiliğinden yeniler." = "Renueva por sí solo las apps a punto de caducar cuando puede acceder a tu dispositivo.";
-"iPhone'da da yanınızda" = "También en tu iPhone";
-"Cihazlar sayfasından Preen'i iPhone'unuza kurun; Mac'ten uzaktayken de yenileyin." = "Instala Preen en tu iPhone desde la página Dispositivos y renueva apps lejos de tu Mac.";
+"iPhone ve iPad'de de yanınızda" = "También en tu iPhone y iPad";
+"Cihazlar sayfasından Preen'i iPhone veya iPad'inize kurun; Mac'ten uzaktayken de yenileyin." = "Instala Preen en tu iPhone o iPad desde la página Dispositivos y renueva apps lejos de tu Mac.";
 "Daha Sonra" = "Más tarde";

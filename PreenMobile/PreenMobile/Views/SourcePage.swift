@@ -6,6 +6,7 @@ struct SourcePage: View {
     let url: URL
     @Environment(PhoneModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var width
 
     private var source: Source? { model.sources.sources.first { $0.sourceURL == url } }
 
@@ -34,7 +35,8 @@ struct SourcePage: View {
         VStack(alignment: .leading, spacing: 14) {
             if let picture = source.headerURL {
                 RemotePicture(url: picture) { Image(uiImage: $0).resizable().scaledToFill() }
-                    .frame(height: 150)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: width == .regular ? 240 : 150)
                     .background(Color(hex: source.tintHex).opacity(0.2))
                     .clipShape(.rect(cornerRadius: 26, style: .continuous))
                     .accessibilityHidden(true)

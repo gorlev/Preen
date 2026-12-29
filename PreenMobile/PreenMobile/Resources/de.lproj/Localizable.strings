@@ -39,7 +39,6 @@
 "Kaynak Kodu" = "Quellcode";
 "Üçüncü Taraf Lisansları" = "Lizenzen von Drittanbietern";
 "Lisans metni bulunamadı." = "Der Lizenztext wurde nicht gefunden.";
-"Bu iPhone'daki Verileri Sil" = "Daten von diesem iPhone löschen";
 "Preen'in verileri silinsin mi?" = "Daten von Preen löschen?";
 "Verileri Sil" = "Daten löschen";
 "Süresi dolunca Preen açılmaz ve yalnızca Mac'ten kurtarılabilir. Wi-Fi'ye bağlanıp şimdi yenileyin." = "Danach lässt sich Preen nicht mehr öffnen und nur noch vom Mac aus wiederherstellen. Verbinden Sie sich mit einem WLAN und erneuern Sie jetzt.";
@@ -48,15 +47,12 @@
 "Yenileme durduruldu." = "Das Erneuern wurde gestoppt.";
 "Wi-Fi bağlantısı yok." = "Keine WLAN-Verbindung.";
 "Preen'in yerel ağ izni kapalı." = "Preen darf nicht auf das lokale Netzwerk zugreifen.";
-"Preen bu iPhone'a bağlanamadı. Wi-Fi bağlantınızı kontrol edip yeniden deneyin." = "Preen konnte sich nicht mit diesem iPhone verbinden. Prüfen Sie die WLAN-Verbindung und versuchen Sie es erneut.";
 "Apple'ın verdiği profil bu uygulamaya uymuyor. Mac'ten yenileyin." = "Das Profil von Apple passt nicht zu dieser App. Erneuern Sie sie auf dem Mac.";
 "Uygulamanın imzalandığı sertifika artık kullanılmıyor. Mac'ten yenileyin." = "Das Zertifikat, mit dem diese App signiert wurde, wird nicht mehr verwendet. Erneuern Sie sie auf dem Mac.";
 "Uygulamanın imzası okunamadı. Mac'ten yenileyin." = "Die Signatur der App konnte nicht gelesen werden. Erneuern Sie sie auf dem Mac.";
 "Yeni profil yüklendi, ama bitiş tarihi uzamadı. Mac'ten yenileyin." = "Das neue Profil wurde installiert, das Ablaufdatum hat sich aber nicht verlängert. Erneuern Sie die App auf dem Mac.";
 "Yeni profil yüklendi, ama bitiş tarihi doğrulanamadı. Listeyi aşağı çekerek kontrol edin." = "Das neue Profil wurde installiert, das Ablaufdatum ließ sich aber nicht bestätigen. Ziehen Sie die Liste nach unten, um es zu prüfen.";
 "Mac'ten gelen bilgiler okunamadı. Mac'teki Preen'den yeniden kurun." = "Die Daten vom Mac konnten nicht gelesen werden. Installieren Sie Preen erneut vom Mac aus.";
-"Mac'teki Preen daha yeni. Bu iPhone'daki Preen'i Mac'ten güncelleyin." = "Preen auf dem Mac ist neuer. Aktualisieren Sie Preen auf diesem iPhone vom Mac aus.";
-"Bilgiler bu iPhone'a kaydedilemedi. Boş alanı kontrol edip yeniden deneyin." = "Die Daten konnten auf diesem iPhone nicht gesichert werden. Prüfen Sie den freien Speicher und versuchen Sie es erneut.";
 "Mac'ten yenileyin." = "Erneuern Sie sie auf dem Mac.";
 "E-posta adresi veya parola yanlış." = "E-Mail-Adresse oder Passwort ist falsch.";
 "Apple giriş isteğini doğrulayamadı. Biraz sonra yeniden deneyin." = "Apple konnte die Anmeldung nicht bestätigen. Versuchen Sie es später erneut.";
@@ -79,7 +75,6 @@
 "Kaynaklara Göz At" = "Quellen durchsuchen";
 "Dosyalar'dan Seç" = "Aus „Dateien“ wählen";
 "Mac'inizle başlayın" = "Beginnen Sie am Mac";
-"iPhone'u Mac'inize bağlayın ve Preen'de “Preen'i iPhone'a Kur”u seçin. Sonrasında Mac gerekmez." = "Verbinden Sie Ihr iPhone mit dem Mac und wählen Sie in Preen „Preen auf dem iPhone installieren“. Danach brauchen Sie den Mac nicht mehr.";
 "Kaynaklar" = "Quellen";
 "Arka Planda Uygulama Yenileme kapalı. Güncellemelere yalnızca Preen açıkken bakılır." = "Die Hintergrundaktualisierung ist deaktiviert. Preen sucht nur nach Updates, solange es geöffnet ist.";
 "Uygulama kapanmadan önce" = "Vor Ablauf einer App";
@@ -102,16 +97,11 @@
 "Uygulama indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin." = "Die App konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.";
 "İndirilen dosya başka bir uygulama içeriyor. Kurulmadı." = "Die geladene Datei enthält eine andere App. Sie wurde nicht installiert.";
 "Bu dosya App Store'un şifrelemesini taşıyor ve yeniden imzalanınca açılmaz. Şifresiz bir .ipa kullanın." = "Diese Datei ist noch mit der Verschlüsselung des App Store versehen. Nach dem Signieren ließe sich die App nicht öffnen. Verwenden Sie eine unverschlüsselte .ipa-Datei.";
-"Bu uygulama iPhone için yapılmamış." = "Diese App ist nicht für das iPhone gemacht.";
 "Bu uygulama iOS %@ veya üstünü gerektiriyor." = "Diese App erfordert iOS %@ oder neuer.";
-"Preen kendini bu iPhone'dan güncelleyemez veya kaldıramaz. Mac'teki Preen'i kullanın." = "Preen kann sich auf diesem iPhone nicht selbst aktualisieren oder entfernen. Verwenden Sie Preen auf dem Mac.";
 "Kurulu uygulama başka bir hesapla imzalanmış. Mac'ten güncelleyin." = "Die installierte App wurde mit einem anderen Account signiert. Aktualisieren Sie sie auf dem Mac.";
 "Bu uygulamaya Mac'te tweak veya başka dosyalar eklenmiş. Kaybolmamaları için Mac'ten güncelleyin." = "Dieser App wurden auf dem Mac Tweaks oder andere Dateien hinzugefügt. Aktualisieren Sie sie auf dem Mac, damit diese nicht verloren gehen.";
-"Ücretsiz hesapla bir iPhone'da en fazla 3 uygulama bulunabilir. Önce birini kaldırın." = "Mit einem kostenlosen Account sind höchstens 3 Apps auf einem iPhone möglich. Entfernen Sie zuerst eine.";
-"Bu iPhone'da yeterli boş alan yok." = "Auf diesem iPhone ist nicht genügend Speicher frei.";
 "Uygulama imzalanamadı." = "Die App konnte nicht signiert werden.";
 "iOS uygulamayı kurmadı." = "iOS hat die App nicht installiert.";
-"Kurulum bitti, ama uygulama bu iPhone'da görünmüyor. Yeniden deneyin." = "Die Installation ist beendet, aber die App ist auf diesem iPhone nicht zu sehen. Versuchen Sie es erneut.";
 "Uygulama kuruldu, ama bitiş tarihi doğrulanamadı. Listeyi aşağı çekerek kontrol edin." = "Die App wurde installiert, das Ablaufdatum ließ sich aber nicht bestätigen. Ziehen Sie die Liste nach unten, um es zu prüfen.";
 "Uygulama kaldırılamadı." = "Die App konnte nicht entfernt werden.";
 "%@ %@ çıktı" = "%1$@ %2$@ ist verfügbar";
@@ -165,24 +155,19 @@
 "%@, kaldır" = "%@ entfernen";
 "%@ kaldırılsın mı?" = "%@ entfernen?";
 "Kaldır" = "Entfernen";
-"Uygulama ve içindeki veriler bu iPhone'dan silinir." = "Die App und ihre Daten werden von diesem iPhone gelöscht.";
 "Bu bir kaynak adresi değil. Adres “ornek.com/apps.json” gibi görünür." = "Das ist keine Quellenadresse. Sie sieht etwa so aus: „example.com/apps.json“.";
 "Bu kaynak listede zaten var." = "Diese Quelle ist schon in der Liste.";
 "Yerel ağ izni gerekiyor" = "Zugriff auf lokales Netzwerk nötig";
-"Preen bu iPhone'a yerel ağ üzerinden bağlanır. Ayarlar'da Preen için Yerel Ağ'ı açın." = "Preen verbindet sich über das lokale Netzwerk mit diesem iPhone. Aktivieren Sie in den Einstellungen „Lokales Netzwerk“ für Preen.";
 "Bir Wi-Fi ağına bağlanın" = "Mit WLAN verbinden";
 "Yenileme ve kurma yalnızca Wi-Fi'de çalışır. Herhangi bir ağ olur. Bağlanınca kaldığı yerden sürer." = "Erneuern und Installieren funktionieren nur über WLAN. Jedes WLAN ist geeignet. Sobald Sie verbunden sind, geht es an derselben Stelle weiter.";
-"Bu iPhone'un kendi Kişisel Erişim Noktası Wi-Fi yerine geçmez." = "Der Persönliche Hotspot dieses iPhone zählt nicht als WLAN.";
 "Wi-Fi bekleniyor" = "Warten auf WLAN";
 
 /* Own certificates, the first sign-in and the setup from a pairing file. */
 "Apple ID ile giriş yapmanız gerekiyor." = "Sie müssen sich mit Ihrer Apple-ID anmelden.";
-"İmza sertifikası bu iPhone'da kullanılamıyor. Biraz sonra yeniden deneyin." = "Das Signaturzertifikat ist auf diesem iPhone nicht verwendbar. Versuchen Sie es später erneut.";
 "Önce Preen'in kurulumunu tamamlayın." = "Schließen Sie zuerst die Einrichtung von Preen ab.";
 "Apple oturumu, sertifikalar, eşleştirme bilgisi ve uygulama listesi silinir. Kurulu uygulamalarınız kalır. Yeniden yenilemek için bir bilgisayara bağlanmanız gerekir." = "Die Apple-Sitzung, Ihre Zertifikate, der Kopplungsdatensatz und die App-Liste werden gelöscht. Ihre installierten Apps bleiben. Um sie wieder zu erneuern, müssen Sie das iPhone mit einem Computer verbinden.";
 "Bu uygulama Mac'teki bir sertifikayla imzalanmış. Mac'ten yenileyin." = "Diese App wurde mit einem Zertifikat auf Ihrem Mac signiert. Erneuern Sie sie auf dem Mac.";
 "Süresini uzatmak için Ayarlar'da bu sertifikaya yeni bir profil ekleyin." = "Damit sie sich länger öffnen lässt, fügen Sie diesem Zertifikat in den Einstellungen ein neues Profil hinzu.";
-"İmzalandığı sertifika bu iPhone'dan silinmiş. Yenilemek için Ayarlar'da yeniden ekleyin." = "Das Zertifikat, mit dem sie signiert wurde, wurde von diesem iPhone gelöscht. Fügen Sie es zum Erneuern in den Einstellungen wieder hinzu.";
 "Yeni profil gerekiyor" = "Neues Profil nötig";
 "Sertifikanız için yeni bir profil indirip Preen'in ayarlarında ekleyin." = "Laden Sie ein neues Profil für Ihr Zertifikat und fügen Sie es in den Einstellungen von Preen hinzu.";
 "Sertifikalar" = "Zertifikate";
@@ -200,7 +185,6 @@
 "Yeni profil eklendi. Uygulamaları yenileyince süreleri uzar." = "Neues Profil hinzugefügt. Erneuern Sie Ihre Apps, damit sie sich länger öffnen lassen.";
 "Sertifikayı Sil" = "Zertifikat löschen";
 "Bu sertifikayla imzalanan uygulamalar süreleri dolana kadar açılır, ama Preen onları yenileyemez." = "Mit diesem Zertifikat signierte Apps lassen sich bis zu ihrem Ablauf öffnen, aber Preen kann sie nicht erneuern.";
-"Dosyalar ve parola yalnızca bu iPhone'da saklanır." = "Die Dateien und das Passwort werden nur auf diesem iPhone gespeichert.";
 "Sertifika (.p12)" = "Zertifikat (.p12)";
 "Profil (.mobileprovision)" = "Profil (.mobileprovision)";
 "Sertifika parolası" = "Zertifikatspasswort";
@@ -211,12 +195,9 @@
 "Bu dosya bir .mobileprovision profili değil veya bozuk." = "Diese Datei ist kein .mobileprovision-Profil oder beschädigt.";
 "Profilin süresi dolmuş. Yenisini indirin." = "Das Profil ist abgelaufen. Laden Sie ein neues.";
 "Profil bu sertifikayı içermiyor. Bu sertifikayla oluşturulmuş bir profil seçin." = "Das Profil enthält dieses Zertifikat nicht. Wählen Sie eines, das damit erstellt wurde.";
-"Profil bu iPhone'u içermiyor. Ayrıntılar'daki UDID'yi geliştirici hesabınıza ekleyip profili yeniden oluşturun." = "Das Profil enthält dieses iPhone nicht. Fügen Sie die UDID aus den Details Ihrem Entwickleraccount hinzu und erstellen Sie das Profil neu.";
-"Bu bir App Store profili ve hiçbir iPhone'a doğrudan kurulamaz. Development veya Ad Hoc profili kullanın." = "Das ist ein App-Store-Profil, mit dem sich Apps nicht direkt installieren lassen. Verwenden Sie ein Development- oder Ad-Hoc-Profil.";
 "Bu profil iOS için değil." = "Dieses Profil ist nicht für iOS.";
 "Preen'deki profilin süresi daha uzun. Hiçbir şey değiştirilmedi." = "Das Profil in Preen gilt länger. Es wurde nichts geändert.";
 "Bu profil başka bir App ID için. Onu ayrı bir sertifika olarak ekleyin." = "Dieses Profil ist für eine andere App-ID. Fügen Sie es als eigenes Zertifikat hinzu.";
-"Sertifikanın dosyaları veya parolası bu iPhone'da bulunamadı. Sertifikayı Ayarlar'da silip yeniden ekleyin." = "Die Dateien oder das Passwort des Zertifikats wurden auf diesem iPhone nicht gefunden. Löschen Sie das Zertifikat in den Einstellungen und fügen Sie es erneut hinzu.";
 "Bu sertifikanın profili yalnızca %@ ile başlayan uygulamalar için." = "Das Profil dieses Zertifikats ist nur für Apps, deren ID mit %@ beginnt.";
 "Bu profil tek bir uygulama içindir ve o yeri %@ kullanıyor. Önce onu kaldırın." = "Dieses Profil ist für eine einzige App, und %@ belegt diesen Platz. Entfernen Sie sie zuerst.";
 "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir." = "Die installierte Kopie wurde mit einer anderen Identität signiert und lässt sich nicht ersetzen. Entfernen Sie sie zuerst; ihre Daten werden ebenfalls gelöscht.";
@@ -225,15 +206,11 @@
 "Bitiş tarihi" = "Läuft ab";
 "Parolanız yalnızca Apple'a gönderilir, saklanmaz." = "Ihr Passwort wird nur an Apple gesendet und nicht gespeichert.";
 "İmza sertifikası oluşturulsun mu?" = "Signaturzertifikat erstellen?";
-"Uygulamaları imzalamak için Apple ID hesabınızda bir sertifika gerekiyor ve bu iPhone'da yok. Preen yenisini oluşturur; anahtarı yalnızca bu iPhone'da kalır. Var olan sertifikalara ve kurulu uygulamalara dokunulmaz." = "Zum Signieren von Apps ist ein Zertifikat in Ihrem Apple-ID-Account nötig, und auf diesem iPhone gibt es keines. Preen erstellt ein neues; sein Schlüssel bleibt nur auf diesem iPhone. Vorhandene Zertifikate und installierte Apps bleiben unberührt.";
-"Preen'i bir Mac'te de kullanıyorsanız vazgeçin ve önce iPhone'u o Mac'e bağlayın. Böylece ikisi aynı sertifikayı kullanır." = "Wenn Sie Preen auch auf einem Mac verwenden, brechen Sie ab und verbinden Sie das iPhone zuerst mit diesem Mac. So nutzen beide dasselbe Zertifikat.";
 "Sertifika Oluştur" = "Zertifikat erstellen";
-"Apple bu hesap için yeni bir sertifika vermiyor. Hesabın sertifikası başka bir bilgisayarda. O Mac'teki Preen'den bu iPhone'a aktarın ya da kullanmadığınız sertifikayı kendiniz iptal edin." = "Apple stellt für diesen Account kein weiteres Zertifikat aus. Das Zertifikat des Accounts liegt auf einem anderen Computer. Übertragen Sie es mit Preen auf jenem Mac auf dieses iPhone, oder widerrufen Sie ein nicht verwendetes Zertifikat selbst.";
 "Eşleştirme dosyası seç" = "Kopplungsdatei auswählen";
 "Eşleştirme dosyası denetleniyor" = "Kopplungsdatei wird geprüft";
 "Preen'in kurulu olduğu bir Mac yoksa bu dosyayı bir kez herhangi bir bilgisayarda oluşturmanız gerekir." = "Ohne einen Mac mit Preen müssen Sie diese Datei einmalig an einem beliebigen Computer erstellen.";
 "Bu dosya bir eşleştirme dosyası değil veya eksik." = "Diese Datei ist keine Kopplungsdatei oder unvollständig.";
-"Bu eşleştirme dosyası bu iPhone için değil ya da artık geçerli değil. iPhone'u bilgisayara bağlayıp yeni bir dosya oluşturun." = "Diese Kopplungsdatei gehört nicht zu diesem iPhone oder ist nicht mehr gültig. Verbinden Sie das iPhone mit einem Computer und erstellen Sie eine neue.";
 
 /* Used by the code shared with the Mac app. */
 "Apple ID e-posta adresi veya parola yanlış. Bilgilerinizi kontrol edip yeniden deneyin." = "Die E-Mail-Adresse der Apple ID oder das Passwort ist falsch. Überprüfen Sie Ihre Angaben und versuchen Sie es erneut.";
@@ -333,16 +310,11 @@
 "Arka Planda Yenileme" = "Hintergrundaktualisierung";
 "Arka Planda Ses" = "Audio im Hintergrund";
 "Uygulamaları kendi hesabınızla imzalayın." = "Signieren Sie Apps mit Ihrem eigenen Account.";
-"Mac'teki Preen'i güncelleyin, sonra oradan bu iPhone'a kurun." = "Aktualisieren Sie Preen auf dem Mac und installieren Sie es von dort auf diesem iPhone.";
 "Yeni sürüm Mac'inizde hazır" = "Neue Version auf Ihrem Mac bereit";
-"Yeni sürüm Mac'inizde hazır. Mac'teki Preen'de Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın. Ayarlarınız yerinde kalır." = "Auf Ihrem Mac liegt eine neue Version bereit. Wählen Sie in Preen auf dem Mac unter „Geräte“ dieses iPhone und klicken Sie auf „Aktualisieren“. Ihre Einstellungen bleiben erhalten.";
-"Preen %@ çıktı. Önce Mac'teki Preen'i güncelleyin, sonra orada Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın." = "Preen %@ ist da. Aktualisieren Sie zuerst Preen auf dem Mac, wählen Sie dort unter „Geräte“ dieses iPhone und klicken Sie auf „Aktualisieren“.";
 "Uygulamalarım" = "Meine Apps";
 "Uygulamaları Yenile" = "Apps erneuern";
-"Preen'i açar ve bu iPhone'da yenilenebilen bütün uygulamaların süresini uzatır. Wi-Fi gerekir." = "Öffnet Preen und verlängert alle Apps, die sich auf diesem iPhone erneuern lassen. Benötigt WLAN.";
 "Tümünü Güncelle" = "Alle aktualisieren";
 "%@ sürümü çıktı. Güncellemek için imzalandığı sertifikayı Ayarlar'da yeniden ekleyin." = "Version %@ ist da. Fügen Sie zum Aktualisieren das Zertifikat, mit dem die App signiert wurde, in den Einstellungen erneut hinzu.";
-"%@ sürümü çıktı. Mac'ten güncelleyin ya da burada güncellemek için Mac'teki Preen'de bu iPhone'un sayfasından sertifikanızı gönderin." = "Version %@ ist da. Aktualisieren Sie die App vom Mac aus oder senden Sie Ihr Zertifikat in Preen auf dem Mac über die Seite dieses iPhone, um sie hier zu aktualisieren.";
 "Güncellemeler" = "Updates";
 "Diğerleri" = "Weitere";
 "Sil" = "Löschen";
@@ -385,4 +357,3 @@
 "Değiştirildi" = "Geändert";
 "Bu uygulama yalnızca iPad için yayımlanmış." = "Diese App ist nur für das iPad erschienen.";
 "Bu görsel okunamadı. Başka bir görsel seçin." = "Dieses Bild konnte nicht gelesen werden. Wählen Sie ein anderes.";
-"iOS %@ için yapılmış bir sürüm. Bu iPhone'da açılmayabilir." = "Diese Version ist für iOS %@ gemacht. Auf diesem iPhone öffnet sie sich möglicherweise nicht.";

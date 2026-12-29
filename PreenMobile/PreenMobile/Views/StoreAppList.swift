@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+/// Apps below each other, in several columns where there is room.
+struct StoreGrid: View {
+    let listings: [SourcesModel.Listing]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let column = GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 520 : 320), spacing: 32, alignment: .top)
+        LazyVGrid(columns: [column], spacing: 0) {
+            ForEach(listings) { StoreRow(listing: $0) }
+        }
+        .padding(.horizontal, 20)
+    }
+}
+
 /// A titled list of apps with its categories and order.
 struct StoreAppList: View {
     let listings: [SourcesModel.Listing]
@@ -47,10 +61,7 @@ struct StoreAppList: View {
                 .contentMargins(.horizontal, 20, for: .scrollContent)
                 .padding(.bottom, 8)
             }
-            LazyVStack(spacing: 0) {
-                ForEach(shown) { StoreRow(listing: $0) }
-            }
-            .padding(.horizontal, 20)
+            StoreGrid(listings: shown)
         }
         .onChange(of: categories) { _, new in
             if let category, !new.contains(category) { self.category = nil }

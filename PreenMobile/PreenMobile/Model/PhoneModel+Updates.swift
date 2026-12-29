@@ -71,7 +71,7 @@ extension PhoneModel {
         let state = state ?? store.load()
         // Noted even when nothing is shown: turning notifications on later
         // must not bring old news.
-        let fresh = sources.takeUnannounced(announcementItems(for: knownApps(in: state)))
+        let fresh = sources.takeUnannounced(announcementItems(for: knownApps(in: state))).filter { !$0.isMuted }
         guard state?.updateNotificationsEnabled != false, let announcement = UpdateAnnouncement(fresh),
               await reminders.isAllowed() else { return }
         if await !reminders.announce(announcement) { sources.putBackUnannounced(fresh) }
@@ -84,7 +84,8 @@ extension PhoneModel {
                 return .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: version, isFromMac: true)
             }
             return sources.updates[app.id].map {
-                .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: $0.version.version)
+                .init(bundleIdentifier: app.record.bundleIdentifier, name: app.name, version: $0.version.version,
+                      isMuted: sources.isMuted($0.source.sourceURL))
             }
         }
     }

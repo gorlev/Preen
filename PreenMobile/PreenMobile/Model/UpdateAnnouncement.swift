@@ -13,6 +13,8 @@ struct UpdateAnnouncement: Equatable, Sendable {
         var version: String
         /// Preen itself, which the Mac installs.
         var isFromMac = false
+        /// The user wants no notifications from its source.
+        var isMuted = false
 
         /// Names one version of one app, which is announced once.
         var key: String { "\(bundleIdentifier):\(version)" }

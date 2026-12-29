@@ -267,6 +267,9 @@
 
 /* Sources and their apps */
 "Son Güncellenenler" = "Actualizadas recientemente";
+"Güncelleme Bildirimleri" = "Notificaciones de actualizaciones";
+"Bildirimleri Kapat" = "Desactivar notificaciones";
+"Bildirimler kapalı" = "Notificaciones desactivadas";
 "Kaynaklarınız" = "Tus fuentes";
 "Düzenle" = "Editar";
 "Devamını oku" = "Leer más";

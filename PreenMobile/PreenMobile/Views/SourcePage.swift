@@ -29,6 +29,17 @@ struct SourcePage: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Without notifications at all there is nothing to choose here.
+            if source != nil, model.updateNotificationsEnabled { notificationMenu }
+        }
+    }
+
+    private var notificationMenu: some View {
+        let isMuted = model.sources.isMuted(url)
+        return Menu("Bildirimler", systemImage: isMuted ? "bell.slash" : "bell") {
+            Toggle("Güncelleme Bildirimleri", isOn: Binding(get: { !isMuted }, set: { model.sources.mute(url, !$0) }))
+        }
     }
 
     private func header(_ source: Source) -> some View {

@@ -125,6 +125,44 @@ struct UpdateTests {
         #expect(model.sources.updates.count == 1)
     }
 
+    @Test func aMutedSourceSendsNothingAndNoOldNewsLater() async throws {
+        let reminders = AnnouncingReminders(), model = try model(reminders)
+        let quiet = "https://\(UUID().uuidString.lowercased()).example.com/a.json"
+        let loud = "https://\(UUID().uuidString.lowercased()).example.com/b.json"
+        SourceServer.set(SourceServer.json("Q", [("A", "com.a", "2")]), at: quiet)
+        SourceServer.set(SourceServer.json("L", [("B", "com.b", "2")]), at: loud)
+        let url = URL(string: quiet)!
+        model.sources.merge([url, URL(string: loud)!])
+        model.sources.mute(url, true)
+        await model.checkForUpdates()
+        #expect(reminders.announced.map(\.app) == ["com.b"])
+        #expect(model.sources.updates.count == 2)
+
+        // Kept on disk.
+        let reopened = SourcesModel(root: model.sources.root)
+        #expect(reopened.addresses.count == 2)
+        #expect(reopened.isMuted(url))
+
+        model.sources.mute(url, false)
+        await model.checkForUpdates()
+        #expect(reminders.announced.count == 1)
+        SourceServer.set(SourceServer.json("Q", [("A", "com.a", "3")]), at: quiet)
+        await model.checkForUpdates()
+        #expect(reminders.announced.last?.app == "com.a")
+
+        // Adding it again starts afresh.
+        model.sources.mute(url, true)
+        model.sources.remove(url)
+        #expect(!model.sources.isMuted(url))
+    }
+
+    @Test func listsWithoutMutedSourcesCanBeRead() throws {
+        let old = #"{"addresses":["https://a.example.com/apps.json"],"removed":[],"loadedAt":{},"announced":[]}"#
+        let list = try PhoneTransferCoding.decode(SourceList.self, from: Data(old.utf8))
+        #expect(list.addresses.count == 1)
+        #expect(list.muted == nil)
+    }
+
     @Test func skippedAndIgnoredVersionsAreNotOffered() async throws {
         let reminders = AnnouncingReminders(), model = try model(reminders)
         let address = "https://\(UUID().uuidString.lowercased()).example.com/a.json"

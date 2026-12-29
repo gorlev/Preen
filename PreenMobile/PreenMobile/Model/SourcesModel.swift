@@ -29,13 +29,17 @@ final class SourcesModel {
     private(set) var updates: [ManagedApp.ID: Update] = [:]
     /// Every app of every source by name; one that several list comes once.
     private(set) var listings: [Listing] = []
+    /// Sources that send no notifications.
+    private(set) var muted: [URL] = []
     /// iOS does not let Preen look for updates in the background.
     var isBackgroundRefreshOff = false
 
     @ObservationIgnored let root: URL
     @ObservationIgnored private let loader: SourceLoader
     @ObservationIgnored private let now: @Sendable () -> Date
-    @ObservationIgnored private(set) var list = SourceList()
+    @ObservationIgnored private(set) var list = SourceList() {
+        didSet { if muted != list.muted ?? [] { muted = list.muted ?? [] } }
+    }
     /// False until the file was read. It is locked before the first unlock
     /// after a restart, and must not be replaced by an empty list then.
     @ObservationIgnored private var isRestored = false
@@ -168,12 +172,15 @@ final class SourcesModel {
         guard !list.contains(url) else { throw SourceAddressError.duplicate }
         let source = try await loader.fetch(url)
         guard !list.contains(url) else { throw SourceAddressError.duplicate }
+        var wasMuted = false
         if let same = sources.first(where: { $0.identifier == source.identifier }) {
             // The same source at a new address replaces one that is gone.
             guard failures[same.sourceURL] != nil else { throw SourceAddressError.duplicate }
+            wasMuted = isMuted(same.sourceURL)
             remove(same.sourceURL)
         }
         list.add(url)
+        list.mute(url, wasMuted)
         list.loadedAt[url.absoluteString] = now()
         failures[url] = nil
         show([source])
@@ -266,6 +273,15 @@ final class SourcesModel {
     }
 
     // MARK: What was announced
+
+    func isMuted(_ url: URL) -> Bool { muted.contains { SourceAddress.isSame($0, url) } }
+
+    /// Turns the notifications about new versions in one source off or on.
+    func mute(_ url: URL, _ isOn: Bool) {
+        restore()
+        list.mute(url, isOn)
+        save()
+    }
 
     /// Notes these versions as announced and returns the ones that were not.
     func takeUnannounced(_ items: [UpdateAnnouncement.Item]) -> [UpdateAnnouncement.Item] {

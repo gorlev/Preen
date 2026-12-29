@@ -97,9 +97,25 @@ struct SourceListView: View {
                             Text(verbatim: item.name)
                             Text(verbatim: item.note).font(.subheadline).foregroundStyle(item.failed ? Color.warn : .muted)
                         }
+                        if model.updateNotificationsEnabled, model.sources.isMuted(item.id) {
+                            Spacer(minLength: 0)
+                            Image(systemName: "bell.slash")
+                                .font(.subheadline)
+                                .foregroundStyle(Color.muted)
+                                .accessibilityLabel(Text("Bildirimler kapalı"))
+                        }
                     }
                     .frame(minHeight: 44)
                     .accessibilityElement(children: .combine)
+                    .swipeActions(edge: .leading) {
+                        if model.updateNotificationsEnabled {
+                            let isMuted = model.sources.isMuted(item.id)
+                            Button(isMuted ? "Bildirimleri Aç" : "Bildirimleri Kapat", systemImage: isMuted ? "bell" : "bell.slash") {
+                                model.sources.mute(item.id, !isMuted)
+                            }
+                            .tint(.accentColor)
+                        }
+                    }
                 }
                 .onDelete { offsets in
                     let urls = offsets.map { items[$0].id }

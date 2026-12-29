@@ -15,6 +15,9 @@ struct SourceList: Codable, Equatable, Sendable {
     var checkedAt: Date?
     /// Versions a notification was shown for, oldest first.
     private(set) var announced: [String] = []
+    /// Sources whose new versions come without a notification. Optional,
+    /// because older files do not have it.
+    private(set) var muted: [URL]?
 
     func contains(_ url: URL) -> Bool { addresses.contains { SourceAddress.isSame($0, url) } }
 
@@ -26,7 +29,15 @@ struct SourceList: Codable, Equatable, Sendable {
     mutating func remove(_ url: URL) {
         addresses.removeAll { SourceAddress.isSame($0, url) }
         loadedAt[url.absoluteString] = nil
+        mute(url, false)
         if !removed.contains(where: { SourceAddress.isSame($0, url) }) { removed.append(url) }
+    }
+
+    func isMuted(_ url: URL) -> Bool { muted?.contains { SourceAddress.isSame($0, url) } ?? false }
+
+    mutating func mute(_ url: URL, _ isOn: Bool) {
+        guard isMuted(url) != isOn else { return }
+        muted = (muted ?? []).filter { !SourceAddress.isSame($0, url) } + (isOn ? [url] : [])
     }
 
     /// Puts these first, in this order. Later additions go to the end.

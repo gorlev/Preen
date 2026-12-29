@@ -97,8 +97,9 @@
 - Jobs run one after another in a queue you can stop at any time.
 
 **On the iPhone, without the Mac**
-- Preen can install a small **Preen for iPhone** from the device's page. It shows how long each
-  app still opens, renews apps over Wi-Fi and reminds you before one stops.
+- Preen can install a small **Preen for iPhone** from the device's page, by cable or over Wi-Fi.
+  It shows how long each app still opens, renews apps over Wi-Fi and reminds you before one
+  stops.
 - Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
   of them when a source has a new version. You can also skip a version, turn updates off or go
   back to an older version.

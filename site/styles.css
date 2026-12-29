@@ -766,6 +766,61 @@ button.btn { font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; 
 .phone-facts dt { color: var(--faint); }
 .phone-facts dd { margin-top: 4px; text-wrap: pretty; }
 
+/* Installing it: with a Mac or without */
+
+html:not(.ios) .only-ios,
+.ios .not-ios { display: none; }
+
+.install { margin-top: 104px; scroll-margin-top: 104px; }
+.install-title {
+  margin-bottom: 36px;
+  font-size: clamp(27px, 3.4vw, 36px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+}
+.way h4 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.install-steps {
+  display: grid;
+  gap: 16px;
+  margin: 26px 0 30px;
+  counter-reset: install;
+}
+.install-steps li {
+  position: relative;
+  padding-left: 40px;
+  counter-increment: install;
+  text-wrap: pretty;
+}
+.install-steps li::before {
+  content: counter(install);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+.install-steps a { color: var(--brand-text); text-underline-offset: 3px; }
+.install-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.install-actions[hidden] { display: none; }
+.install-actions .btn { min-height: 44px; }
+.install-soon { margin-top: auto; color: var(--warm-text); font-size: 15px; }
+
 /* Features */
 
 .features {
@@ -1239,6 +1294,8 @@ html:not(.js) .segmented { display: none; }
   .phones::-webkit-scrollbar { display: none; }
   .phones > li { scroll-snap-align: center; }
   .phones .phone { max-width: 230px; margin-bottom: 28px; }
+  .install { margin-top: 72px; }
+  .install-title { margin-bottom: 26px; }
   .tablet { margin-top: 56px; padding: 0 22px; }
   .tablet-text { padding-top: 26px; }
   .tablet .pad { height: 280px; }

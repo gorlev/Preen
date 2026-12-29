@@ -242,6 +242,8 @@ def markdown(fragment):
     text = re.sub(r"</?strong>", "**", fragment)
     text = re.sub(r"</?code>", "`", text)
     text = re.sub(r"\s*<br>\s*", " ", text)
+    text = re.sub(r'<a href="(https:[^"]+)"[^>]*>(.*?)</a>', r"[\2](\1)", text)
+    text = re.sub(r'<a href="#[^"]*">(.*?)</a>', r"\1", text)  # a place on the page
     if re.search(r"</?[a-z]", text):
         fail(f"llms.txt: no Markdown for the markup in: {fragment}")
     return html.unescape(text)

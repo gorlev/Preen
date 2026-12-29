@@ -7,7 +7,7 @@ Preen is a native SwiftUI app for sideloading: it takes an IPA file or an app fr
 Good to know:
 
 - Preen is a Mac app. It does not run on Windows, Linux or Intel Macs.
-- Preen for iPhone and iPad (iOS 17.4 or later) is installed from the Mac app. It renews, installs and updates apps on the device itself, over Wi-Fi and without the Mac. The iPad layout is experimental.
+- Preen for iPhone and iPad (iOS 17.4 or later) is installed from the Mac app, or with another sideloading tool. It renews, installs and updates apps on the device itself, over Wi-Fi and without the Mac. The iPad layout is experimental.
 - Free Apple ID: apps are valid for 7 days and Preen renews them automatically. Apple allows 3 apps per device and 10 new App IDs per 7 days.
 - Paid Apple Developer Program membership: sign in with the Apple ID (1 year), or import a `.p12` certificate and a `.mobileprovision` profile.
 - Preen is not notarized. The first time, macOS asks to allow it in System Settings → Privacy & Security → Open Anyway.
@@ -41,6 +41,20 @@ Good to know:
 - Connection: A Wi-Fi network; mobile data alone is not enough
 - Free account: Preen takes up one of the 3 app slots
 
+### Installing it on the iPhone
+
+With a Mac:
+
+1. Open this page on your Mac and download Preen.
+2. Connect the iPhone by cable, or wirelessly on the same Wi-Fi network. If it was never paired with this Mac, Preen may ask for the cable once.
+3. In Preen, open **Devices** and choose **Install Preen on iPhone…** Preen sets up the rest.
+
+Without a Mac (For those who already use AltStore or SideStore. You need a Windows or Linux computer once.)
+
+1. Add Preen’s source to AltStore or SideStore, or open the IPA file with your own tool, and install Preen from there. The source is https://gorlev.github.io/Preen/source.json
+2. On the computer, connect the iPhone and create a pairing file of the lockdown kind with [idevice_pair](https://github.com/jkcoxson/idevice_pair). Send it to your iPhone.
+3. Open Preen and choose that file when it asks for it. With a free account, the other tool takes up an app slot as well.
+
 ## First install
 
 1. Set up signing: Open **Signing** in the sidebar and choose **Sign In with Apple ID…**, or import your certificate with **Import Certificate…**
@@ -67,7 +81,7 @@ Apple allows 3 sideloaded apps per device at a time and 10 new App IDs per 7 day
 
 ### Can I renew apps without the Mac?
 
-Yes. Connect your iPhone or iPad to the Mac, open Devices in Preen and choose **Install Preen on iPhone…** After that, the iPhone renews its own apps, including Preen itself. It has to be on a Wi-Fi network and needs iOS 17.4 or later.
+Yes. Connect your iPhone or iPad to the Mac by cable or over Wi-Fi, open Devices in Preen and choose **Install Preen on iPhone…** After that, the iPhone renews its own apps, including Preen itself. It has to be on a Wi-Fi network and needs iOS 17.4 or later. If you don’t have a Mac at all, see the other way to install it.
 
 ### Can I install apps over Wi-Fi?
 

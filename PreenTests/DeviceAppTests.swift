@@ -61,8 +61,10 @@ struct DeviceAppTests {
         let recorded = Fixtures.libraryApp("Recorded", bundleID: "com.example.recorded")
         let model = AppModel()
         model.appleTeams = [team]
-        model.installRecords = [Fixtures.installRecord(recorded, udid: device.udid, mode: .appleID)]
+        let before = Fixtures.libraryApp("Before", bundleID: "com.example.before")
+        model.installRecords = [recorded, before].map { Fixtures.installRecord($0, udid: device.udid, mode: .appleID) }
         model.deviceApps[device.udid] = DeviceAppList(apps: [
+            deviceApp("com.example.before", sideloaded: true, team: "OTHERTEAM1"),
             deviceApp("com.example.signed", sideloaded: true, team: Fixtures.teamID),
             deviceApp("com.example.rewritten.\(Fixtures.teamID)", sideloaded: true),
             deviceApp("com.example.recorded", sideloaded: true),

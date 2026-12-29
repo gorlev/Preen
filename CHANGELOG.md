@@ -49,6 +49,8 @@ version is 0, minor versions may include breaking changes.
   menu bar panel and with a notification.
 
 ### Fixed
+- With a free Apple ID, apps you had installed with another account no longer take up its three
+  places on the device page.
 - Two builds of an app that a source lists under one bundle ID were mixed up: Preen could
   install the file of the one downloaded before, or offer the other one as an update.
 - Permissions that a source lists by their Info.plist names were missing.

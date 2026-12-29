@@ -148,7 +148,8 @@ extension AppModel {
         return apps.filter { app in
             app.teamID == team.id
                 || app.bundleIdentifier.hasSuffix(".\(team.id)")
-                || recorded.contains(app.bundleIdentifier)
+                // Earlier installs may be from another account, a paid one for example.
+                || (app.teamID == nil && recorded.contains(app.bundleIdentifier))
         }
     }
 

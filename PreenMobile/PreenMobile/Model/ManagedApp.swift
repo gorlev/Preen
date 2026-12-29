@@ -11,6 +11,8 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
     var isPreen: Bool
     /// The user's certificate it was signed with, when it is on this phone.
     var certificate: PhoneCertificate?
+    /// Signed with an Apple ID that is not the one signed in here.
+    var isFromOtherAccount = false
     /// Opens the app; nil when nothing is known that opens only this one.
     var openURL: URL?
 
@@ -24,12 +26,16 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
         case needsProfile
         /// Signed on this phone, with a certificate that was deleted since.
         case needsCertificate
+        /// Apple gives this account no profile for it, and asking would use
+        /// up an App ID.
+        case otherAccount
         case onMac
     }
 
     /// Profiles come from the Apple ID, or from the user for a certificate.
     var renewal: Renewal {
-        guard record.mode == .certificate else { return record.mode == .appleID ? .here : .onMac }
+        if record.mode == .appleID { return isFromOtherAccount ? .otherAccount : .here }
+        guard record.mode == .certificate else { return .onMac }
         if let certificate {
             // The dates may be rounded differently.
             let lasts = certificate.expiresAt.timeIntervalSince(record.expiresAt ?? .distantPast)
@@ -42,7 +48,7 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
     var isRenewable: Bool { renewal == .here }
 
     /// Whether a new version can be signed on this phone in its place.
-    var isSignedHere: Bool { record.mode == .appleID || certificate != nil }
+    var isSignedHere: Bool { record.mode == .appleID ? !isFromOtherAccount : certificate != nil }
 
     /// Whether `version` is the installed one, also when one of the two is
     /// written "1.0" and the other "1.0.0".
@@ -60,6 +66,12 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
     func signed(by certificates: [PhoneCertificate]) -> ManagedApp {
         var app = self
         app.certificate = certificates.first { $0.signed(self) }
+        return app
+    }
+
+    func compared(with account: PhoneTransfer.Account?) -> ManagedApp {
+        var app = self
+        app.isFromOtherAccount = RenewalRules.isFromOtherAccount(applicationIdentifier, than: account)
         return app
     }
 

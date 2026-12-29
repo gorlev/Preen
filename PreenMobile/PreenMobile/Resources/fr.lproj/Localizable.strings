@@ -125,6 +125,10 @@
 "Yarın kapanacak" = "Expire demain";
 "Kapanış: %@" = "Expire le %@";
 "Mac'ten yenilenir" = "Actualisée depuis le Mac";
+"Başka hesapla imzalı" = "Signée avec un autre compte";
+"Preen'in ayarlarında imzalandığı Apple ID ile giriş yapıp yenileyin." = "Dans les réglages de Preen, connectez-vous avec l’Apple ID qui a servi à la signer, puis actualisez-la.";
+"Başka bir Apple ID ile imzalanmış. Yenilemek için Ayarlar'da o hesapla giriş yapın." = "Signée avec un autre Apple ID. Pour l’actualiser, connectez-vous à ce compte dans Réglages.";
+"%@ sürümü çıktı. Güncellemek için Ayarlar'da imzalandığı Apple ID ile giriş yapın." = "La version %@ est disponible. Pour mettre à jour, connectez-vous dans Réglages avec l’Apple ID qui a servi à la signer.";
 "%@ sürümü çıktı" = "Version %@ disponible";
 "Yenilenemedi" = "Non actualisée";
 "İndiriliyor, %@" = "Téléchargement, %@";

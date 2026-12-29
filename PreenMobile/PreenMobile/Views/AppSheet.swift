@@ -61,6 +61,12 @@ struct AppSheet: View {
             case .published(let version):
                 Text("Preen \(version) çıktı. Önce Mac'teki Preen'i güncelleyin, sonra orada Cihazlar'dan bu iPhone'u seçip “Güncelle”ye basın.")
             }
+        } else if app.renewal == .otherAccount {
+            if let update = model.sources.updates[app.id] {
+                Text("\(update.version.version) sürümü çıktı. Güncellemek için Ayarlar'da imzalandığı Apple ID ile giriş yapın.")
+            } else {
+                Text("Başka bir Apple ID ile imzalanmış. Yenilemek için Ayarlar'da o hesapla giriş yapın.")
+            }
         } else if app.isPreen {
             Text("Süresi dolarsa Preen açılmaz ve yalnızca Mac'ten kurtarılabilir. Bu yüzden hep önce yenilenir.")
         } else if !app.isSignedHere, let update = model.sources.updates[app.id] {
@@ -71,7 +77,7 @@ struct AppSheet: View {
             }
         } else {
             switch app.renewal {
-            case .here: nil
+            case .here, .otherAccount: nil
             case .needsProfile: Text("Süresini uzatmak için Ayarlar'da bu sertifikaya yeni bir profil ekleyin.")
             case .needsCertificate: Text("İmzalandığı sertifika bu iPhone'dan silinmiş. Yenilemek için Ayarlar'da yeniden ekleyin.")
             case .onMac: Text("Bu uygulama Mac'teki bir sertifikayla imzalanmış. Mac'ten yenileyin.")

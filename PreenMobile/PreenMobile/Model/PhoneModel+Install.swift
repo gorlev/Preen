@@ -257,7 +257,7 @@ extension PhoneModel {
         self.state = state
         apps = apps.filter { $0.record.bundleIdentifier != id } + [
             ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: app.version, isPreen: false)
-                .signed(by: certificates),
+                .signed(by: certificates).compared(with: state.account),
         ]
         try store.save(state)
         try store.updatePhoneState { changes in

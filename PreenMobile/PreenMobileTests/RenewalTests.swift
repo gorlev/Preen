@@ -37,6 +37,27 @@ struct RenewalTests {
         #expect(model.phase == .notSetUp)
     }
 
+    @Test func leavesAppsOfAnotherAccountAlone() async throws {
+        let model = try makeModel()
+        var other = Sample.record("other", days: 1)
+        other.applicationIdentifier = "OTHER.other"
+        var state = try #require(store.load())
+        state.records.append(other)
+        try store.save(state)
+        var installed = Sample.deviceApp("other")
+        installed.applicationIdentifier = "OTHER.other"
+        backend.installed.append(installed)
+        await model.activate()
+        await model.renew()
+        let app = try #require(model.apps.first { $0.name == "other" })
+        #expect(app.renewal == .otherAccount && !app.isSignedHere)
+        #expect(status("other", in: model) == nil && status("a", in: model) == .renewed)
+        #expect(app.compared(with: nil).renewal == .here)
+        #expect(ExpiryReminders.plan(for: [app], now: Sample.now.addingTimeInterval(-86_400)).allSatisfy { !$0.isRenewable })
+        #expect(app.compared(with: .init(email: "", teamID: "OTHER", teams: [AppleTeam(id: "OTHER", name: "", isFree: false)],
+                                         hasSession: true)).renewal == .here)
+    }
+
     @Test func renewsPreenFirstAndRemembersTheDates() async throws {
         let model = try makeModel()
         await model.activate()

@@ -150,7 +150,9 @@ enum SampleData {
         case .none: return []
         case .install, .installing, .options, .toonew: return [preen, podcast]
         case .later:
-            return [preen, podcast, app("Not Defteri", "org.example.notes", days: 320, mode: .certificate, now: now)]
+            var other = app("Film Rafı", "org.example.films.OTHER", days: 340, now: now)
+            other.isFromOtherAccount = true
+            return [preen, podcast, app("Not Defteri", "org.example.notes", days: 320, mode: .certificate, now: now), other]
         case .expired:
             return [preen, app("Podcast Kutusu", "org.example.podcast.TEAM", days: -2, now: now), notes]
         case .many:

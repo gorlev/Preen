@@ -125,6 +125,10 @@
 "Yarın kapanacak" = "Expires tomorrow";
 "Kapanış: %@" = "Expires %@";
 "Mac'ten yenilenir" = "Refreshed from your Mac";
+"Başka hesapla imzalı" = "Signed with another account";
+"Preen'in ayarlarında imzalandığı Apple ID ile giriş yapıp yenileyin." = "In Preen’s settings, sign in with the Apple ID it was signed with, then refresh it.";
+"Başka bir Apple ID ile imzalanmış. Yenilemek için Ayarlar'da o hesapla giriş yapın." = "Signed with another Apple ID. To refresh it, sign in with that account in Settings.";
+"%@ sürümü çıktı. Güncellemek için Ayarlar'da imzalandığı Apple ID ile giriş yapın." = "Version %@ is out. To update, sign in with the Apple ID it was signed with in Settings.";
 "%@ sürümü çıktı" = "Version %@ available";
 "Yenilenemedi" = "Couldn’t refresh";
 "İndiriliyor, %@" = "Downloading, %@";

@@ -78,14 +78,15 @@ extension ExpiryReminder {
         switch subject {
         case .preen: true
         case .app(_, let renewable): renewable
-        case .ownCertificate: false
+        case .ownCertificate, .otherAccount: false
         }
     }
 
     var title: String {
         switch subject {
         case .preen: String(localized: "Preen'in süresi \(daysBefore) gün sonra doluyor")
-        case .app(let name, _), .ownCertificate(let name): String(localized: "“\(name)” uygulamasının süresi \(daysBefore) gün sonra doluyor")
+        case .app(let name, _), .ownCertificate(let name), .otherAccount(let name):
+            String(localized: "“\(name)” uygulamasının süresi \(daysBefore) gün sonra doluyor")
         }
     }
 
@@ -99,6 +100,8 @@ extension ExpiryReminder {
             String(localized: "Bu uygulamayı Mac'teki Preen ile yenileyin.")
         case .ownCertificate:
             String(localized: "Sertifikanız için yeni bir profil indirip Preen'in ayarlarında ekleyin.")
+        case .otherAccount:
+            String(localized: "Preen'in ayarlarında imzalandığı Apple ID ile giriş yapıp yenileyin.")
         }
     }
 }

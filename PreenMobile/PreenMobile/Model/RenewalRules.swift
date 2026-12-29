@@ -47,6 +47,14 @@ enum RenewalRules {
         return account.teams.first { $0.id == prefix }?.id ?? account.teamID
     }
 
+    /// Whether none of the account's teams signed the app. False while the app's
+    /// signature or the teams are not known.
+    static func isFromOtherAccount(_ applicationIdentifier: String?, than account: PhoneTransfer.Account?) -> Bool {
+        guard let team = applicationIdentifier?.split(separator: ".").first, let teams = account?.teams,
+              !teams.isEmpty else { return false }
+        return !teams.contains { $0.id == team }
+    }
+
     /// When the installed profiles let an app open for the last time.
     static func expiry(of applicationIdentifier: String?, in profiles: [InstalledProfile]) -> Date? {
         guard let applicationIdentifier else { return nil }
@@ -64,7 +72,8 @@ enum RenewalRules {
     /// Brings the records up to date with this phone. A list without Preen
     /// itself is incomplete and removes nothing.
     static func apps(from records: [InstallRecord], installed: [DeviceApp], profiles: [InstalledProfile],
-                     certificates: [PhoneCertificate] = [], ownBundleIdentifier: String) -> [ManagedApp] {
+                     certificates: [PhoneCertificate] = [], account: PhoneTransfer.Account? = nil,
+                     ownBundleIdentifier: String) -> [ManagedApp] {
         let isComplete = installed.contains { $0.bundleIdentifier == ownBundleIdentifier }
         return records.compactMap { record in
             let app = installed.first { $0.bundleIdentifier == record.bundleIdentifier }
@@ -72,7 +81,8 @@ enum RenewalRules {
             let identifier = app?.applicationIdentifier ?? record.applicationIdentifier
             var managed = ManagedApp(record: record, applicationIdentifier: identifier,
                                      version: app?.version ?? record.installedVersion,
-                                     isPreen: record.bundleIdentifier == ownBundleIdentifier).signed(by: certificates)
+                                     isPreen: record.bundleIdentifier == ownBundleIdentifier)
+                .signed(by: certificates).compared(with: account)
             let date = managed.certificate.map { expiry(for: $0, in: profiles) } ?? expiry(of: identifier, in: profiles)
             if let date { managed.record.expiresAt = date }
             managed.openURL = app.flatMap { AppLink.url(for: $0, among: installed) }

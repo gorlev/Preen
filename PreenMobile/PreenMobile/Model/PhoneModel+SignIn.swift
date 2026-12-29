@@ -112,6 +112,9 @@ extension PhoneModel {
         state?.account = PhoneTransfer.Account(email: session.email, teamID: team?.id ?? known ?? "",
                                                teams: session.teams, hasSession: true)
         if let state { try? store.save(state) }
+        apps = apps.map { $0.compared(with: state?.account) }
+        updateIncoming()
+        Task { await updateReminders() }
     }
 
     private static func loginError(_ error: Error) -> AppleIDError {

@@ -185,7 +185,8 @@ final class PhoneModel {
     func managedApps(from records: [InstallRecord]) -> [ManagedApp] {
         records.map {
             ManagedApp(record: $0, applicationIdentifier: $0.applicationIdentifier, version: $0.installedVersion,
-                       isPreen: $0.bundleIdentifier == ownBundleIdentifier).signed(by: certificates)
+                       isPreen: $0.bundleIdentifier == ownBundleIdentifier)
+                .signed(by: certificates).compared(with: state?.account)
         }
     }
 
@@ -224,7 +225,8 @@ final class PhoneModel {
         deviceApps = installed
         if let preen = recordOfPreen(in: installed, profiles, state) { state.records.append(preen) }
         apps = RenewalRules.apps(from: state.records, installed: installed, profiles: profiles,
-                                 certificates: certificates, ownBundleIdentifier: ownBundleIdentifier)
+                                 certificates: certificates, account: state.account,
+                                 ownBundleIdentifier: ownBundleIdentifier)
         state.records = apps.map(\.record)
         state.checkedAt = now()
         self.state = state

@@ -178,6 +178,7 @@ private extension ManagedApp.Renewal {
         switch self {
         case .here: nil
         case .needsProfile, .needsCertificate: isUrgent ? String(localized: "Yeni profil gerekiyor") : nil
+        case .otherAccount: String(localized: "Başka hesapla imzalı")
         case .onMac: String(localized: "Mac'ten yenilenir")
         }
     }

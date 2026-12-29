@@ -86,6 +86,8 @@ extension PhoneModel {
         guard let state, let account = state.account else { throw PhoneProblem(.signInNeeded) }
         // Without it nothing could be compared, so Apple is not asked at all.
         guard let identifier = app.applicationIdentifier else { throw PhoneProblem(.unknownApplication) }
+        // The account may have changed since the apps were queued.
+        guard !RenewalRules.isFromOtherAccount(identifier, than: account) else { throw PhoneProblem(.otherTeam) }
 
         let folder = FileManager.default.temporaryDirectory
             .appending(path: "Renewal-\(UUID().uuidString)", directoryHint: .isDirectory)

@@ -8,6 +8,8 @@ struct ExpiryReminder: Equatable, Sendable {
         case app(name: String, renewable: Bool)
         /// Waits for a profile or certificate from the user.
         case ownCertificate(name: String)
+        /// Waits for the user to sign in with the Apple ID it was signed with.
+        case otherAccount(name: String)
     }
 
     var id: String
@@ -33,7 +35,7 @@ enum ExpiryReminders {
         let sorted = RenewalRules.byUrgency(apps.filter { $0.expiresAt != nil })
         let preen = sorted.first(where: \.isPreen)
         let renewable = sorted.first { !$0.isPreen && $0.isRenewable }.flatMap { app in
-            isCovered(app, by: preen) ? nil : app
+            isCovered(app, by: preen?.isRenewable == true ? preen : nil) ? nil : app
         }
         let macOnly = sorted.first { !$0.isPreen && !$0.isRenewable }
 
@@ -49,6 +51,7 @@ enum ExpiryReminders {
     }
 
     private static func subject(for app: ManagedApp) -> ExpiryReminder.Subject {
+        if app.renewal == .otherAccount { return .otherAccount(name: app.name) }
         if app.isPreen { return .preen }
         if [.needsProfile, .needsCertificate].contains(app.renewal) { return .ownCertificate(name: app.name) }
         return .app(name: app.name, renewable: app.isRenewable)

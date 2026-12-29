@@ -34,13 +34,43 @@ version is 0, a minor version may contain breaking changes.
 7. **Build the disk image**: `scripts/build-dmg.sh` produces `Preen-x.y.z.dmg`.
 8. **Sign it for in-app updates**: `scripts/release-appcast.sh Preen-x.y.z.dmg` signs the
    disk image with the Sparkle key and adds an entry to `site/appcast.xml` (see below).
+   Then run `scripts/release-ipa.sh`: it signs the iPhone app inside that Preen.app with the
+   same key, writes `Preen-iOS-x.y.z.ipa` and adds the version to `site/source.json`.
+   `PREEN_NOTES="…"` adds a text about it that the iPhone shows before the update.
 9. **Publish**: push the commit and the tag, then create a GitHub release for the tag
-   with the changelog section as notes and the disk image attached. The disk image must
-   be uploaded unchanged: its signature covers every byte.
-10. **Publish the appcast**: commit `site/appcast.xml` (`Add x.y.z to the appcast`) and
+   with the changelog section as notes and the disk image and the `.ipa` attached. Both must
+   be uploaded unchanged: their signatures cover every byte.
+10. **Publish the appcast**: commit `site/appcast.xml` and `site/source.json` (`Add x.y.z to the appcast`) and
     push it after the release exists. The website workflow deploys it, and installed
     copies of Preen find the update within a day, or at once with
     **Preen > Check for Preen Updates…**.
+
+## Releasing the iPhone app alone
+
+A fix that concerns only the iPhone needs no new Mac app. Preen on the iPhone finds the
+version in `site/source.json`, downloads it, checks its signature and replaces itself.
+
+1. Choose a version higher than the last one of either app, for example `0.6.1` after
+   `0.6.0`. The next Mac release has to be higher again, so that its copy counts as newer.
+2. Build and sign it:
+   ```sh
+   PREEN_MOBILE_VERSION=0.6.1 scripts/build-mobile.sh
+   scripts/release-ipa.sh --ios-only
+   ```
+3. Create the release **without** making it the latest one: the website's download button
+   follows the latest release and expects a disk image there.
+   ```sh
+   gh release create ios-v0.6.1 Preen-iOS-0.6.1.ipa --title "Preen for iPhone 0.6.1" --latest=false
+   ```
+4. Commit `site/source.json` and push it after the release exists.
+
+A Mac with an older copy leaves the newer Preen on the phone alone. If that one has to be
+installed again, the Mac downloads the published file and checks it the same way.
+
+`site/source.json` is an AltStore source as well: once it is published, people without a Mac
+can add `https://gorlev.github.io/Preen/source.json` to another sideloading tool for the first
+install. The signature is in the extra field `edSignature`, which other tools ignore. Its
+public key is in `Preen/Services/PhoneAppFeed.swift` and is the one below.
 
 ## In-app updates (Sparkle)
 

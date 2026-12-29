@@ -6,6 +6,7 @@
 # Without the file the Mac app builds the same and hides the feature.
 #
 # Usage: scripts/build-mobile.sh
+#   PREEN_MOBILE_VERSION=x.y.z  for a release of the iPhone app alone
 # Needs Xcode with the iOS SDK, xcodegen and the Rust target aarch64-apple-ios.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:$PATH"
@@ -25,8 +26,8 @@ rm -f "$IPA"
 
 # Tells builds of the same version apart, on the phone and on the Mac.
 BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
-# Both apps have the version of the Mac app.
-VERSION="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' "$ROOT/project.yml")"
+# The version of the Mac app, which has this app with it.
+VERSION="${PREEN_MOBILE_VERSION:-$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' "$ROOT/project.yml")}"
 [ -n "$VERSION" ] || { echo "No MARKETING_VERSION in project.yml"; exit 1; }
 
 # Stripping removes the debug map, which names files of the build machine.

@@ -11,6 +11,7 @@ Preen.xcodeproj/
 build/
 DerivedData/
 *.dmg
+*.ipa
 *.xcuserstate
 xcuserdata/
 .DS_Store

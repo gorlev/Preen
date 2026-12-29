@@ -27,8 +27,13 @@ enum RenewalRules {
             return PhoneProblem(.otherApplication,
                                 details: "\(profile.applicationIdentifier) ≠ \(applicationIdentifier)")
         }
+        if let other = profile.extensions.first(where: { $0.applicationIdentifier?.hasPrefix(applicationIdentifier + ".") != true }) {
+            return PhoneProblem(.otherApplication,
+                                details: "\(other.applicationIdentifier ?? "–") ≠ \(applicationIdentifier).*")
+        }
         if let serial = certificateSerial.map(normalized), !serial.isEmpty,
-           !profile.certificateSerials.map(normalized).contains(serial) {
+           !([profile.certificateSerials] + profile.extensions.map(\.certificateSerials))
+               .allSatisfy({ $0.map(normalized).contains(serial) }) {
             return PhoneProblem(.otherCertificate, details: "certificate \(serial) is not in the profile")
         }
         return nil

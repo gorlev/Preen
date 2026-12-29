@@ -240,13 +240,13 @@ extension AppModel {
     /// With `existingAppID` the bundle id stays as it is and the profile is for
     /// that App ID, so the app replaces a copy signed under it.
     func appleProvisioning(for device: Device, bundleIdentifier: String, existingAppID: String? = nil,
-                           appName: String) async throws -> AppleProvisioning {
+                           appName: String, capabilities: [BundleCapabilities] = []) async throws -> AppleProvisioning {
         let teamID = try await ensureAppleSession()
         let result = try await Task.detached(priority: .userInitiated) {
             try AppleIDService.provision(teamID: teamID, deviceUDID: device.udid, deviceName: device.name,
                                          deviceKind: device.kind, bundleIdentifier: bundleIdentifier,
                                          existingAppID: existingAppID,
-                                         appName: appName)
+                                         appName: appName, capabilities: capabilities)
         }.value
         refreshAppleUsage()
         return result

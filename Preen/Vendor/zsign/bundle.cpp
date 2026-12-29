@@ -18,6 +18,11 @@ ZBundle::ZBundle()
 	m_bRemoveUISupportedDevices = false;
 }
 
+void ZBundle::SetExtensionAsset(const string& strBundleId, ZSignAsset* pSignAsset)
+{
+	m_mapExtensionAssets[strBundleId] = pSignAsset;
+}
+
 bool ZBundle::FindAppFolder(const string& strFolder, string& strAppFolder)
 {
 	if (ZFile::IsPathSuffix(strFolder, ".app") || ZFile::IsPathSuffix(strFolder, ".appex")) {
@@ -371,6 +376,20 @@ bool ZBundle::SignNode(jvalue& jvNode)
 		}
 	}
 
+	// An extension with a profile of its own. The profile has to be in place
+	// before the resources are sealed.
+	ZSignAsset* pNodeAsset = NULL;
+	if (ZFile::IsPathSuffix(strFolder, ".appex")) {
+		auto itAsset = m_mapExtensionAssets.find(strBundleId);
+		if (itAsset != m_mapExtensionAssets.end()) {
+			pNodeAsset = itAsset->second;
+			if (!ZFile::WriteFileV(pNodeAsset->m_strProvData, "%s/embedded.mobileprovision", strBaseFolder.c_str())) {
+				ZLog::ErrorV(">>> Can't write embedded.mobileprovision!\n");
+				return false;
+			}
+		}
+	}
+
 	ZFile::CreateFolderV("%s/_CodeSignature", strBaseFolder.c_str());
 	string strCodeResFile = strBaseFolder + "/_CodeSignature/CodeResources";
 
@@ -450,7 +469,7 @@ bool ZBundle::SignNode(jvalue& jvNode)
 		}
 	}
 
-	if (!macho.Sign(m_pSignAsset, bForceSign, strBundleId, strInfoSHA1, strInfoSHA256, strCodeResData)) {
+	if (!macho.Sign(pNodeAsset ? pNodeAsset : m_pSignAsset, bForceSign, strBundleId, strInfoSHA1, strInfoSHA256, strCodeResData)) {
 		return false;
 	}
 

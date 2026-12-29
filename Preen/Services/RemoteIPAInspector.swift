@@ -42,6 +42,18 @@ actor RemoteIPAInspector {
         return result
     }
 
+    private var networkExtensions: [URL: Bool] = [:]
+
+    /// Whether the app has a VPN or another network extension. False also when
+    /// it cannot be told.
+    func hasNetworkExtension(_ url: URL) async -> Bool {
+        if TestEnvironment.isActive { return false }
+        if let known = networkExtensions[url] { return known }
+        guard let found = try? await Self.findNetworkExtension(url, session: session) else { return false }
+        networkExtensions[url] = found
+        return found
+    }
+
     // MARK: - Zip reading
 
     private struct Entry {
@@ -54,6 +66,28 @@ actor RemoteIPAInspector {
     private enum ReadError: Error { case unsupported }
 
     private static func read(_ original: URL, session: URLSession) async throws -> IPAMetadata? {
+        let (url, directory) = try await directory(of: original, session: session)
+        guard let entry = entries(in: directory, where: IPAInspector.isTopLevelInfoPlist)
+            .min(by: { $0.key.count < $1.key.count })?.value else { throw ReadError.unsupported }
+        return try IPAInspector.metadata(fromInfoPlist: try await contents(of: entry, in: url, session: session),
+                                         fallbackName: url.deletingPathExtension().lastPathComponent)
+    }
+
+    private static func findNetworkExtension(_ original: URL, session: URLSession) async throws -> Bool {
+        let (url, directory) = try await directory(of: original, session: session)
+        let files = entries(in: directory) { $0.hasSuffix("/Info.plist") }
+        for folder in AppCapabilities.extensionFolders(in: Array(files.keys)) {
+            guard let entry = files[folder + "Info.plist"] else { continue }
+            let data = try await contents(of: entry, in: url, session: session)
+            let info = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+            if let point = info.flatMap(AppCapabilities.extensionPoint),
+               AppCapabilities.isNetworkExtension(point: point) { return true }
+        }
+        return false
+    }
+
+    /// The address after redirects and the list of the archive's entries.
+    private static func directory(of original: URL, session: URLSession) async throws -> (URL, Data) {
         // 0. Learn the file size, the final URL after redirects, and that the
         //    server honours ranges at all.
         let (url, total) = try await probe(original, session: session)
@@ -87,11 +121,14 @@ actor RemoteIPAInspector {
         } else {
             directory = try await fetch(url, offset: cdOffset, length: Int(cdSize), session: session)
         }
-        guard let entry = findInfoPlist(in: directory),
-              entry.compressedSize <= UInt64(maxFetch),
+        return (url, directory)
+    }
+
+    private static func contents(of entry: Entry, in url: URL, session: URLSession) async throws -> Data {
+        guard entry.compressedSize <= UInt64(maxFetch),
               entry.uncompressedSize <= UInt64(maxFetch) else { throw ReadError.unsupported }
 
-        // 3. The entry's local header plus its data. The local header's name
+        // The entry's local header plus its data. The local header's name
         //    and extra field lengths can differ from the central directory's,
         //    so fetch a little extra and read them from the header itself.
         let chunk = try await fetch(url, offset: entry.localHeaderOffset,
@@ -102,19 +139,16 @@ actor RemoteIPAInspector {
         guard dataEnd <= chunk.count else { throw ReadError.unsupported }
         let compressed = chunk.subdata(in: dataStart ..< dataEnd)
 
-        let plist: Data
         switch entry.method {
-        case 0: plist = compressed
-        case 8: plist = try inflate(compressed, expectedSize: Int(entry.uncompressedSize))
+        case 0: return compressed
+        case 8: return try inflate(compressed, expectedSize: Int(entry.uncompressedSize))
         default: throw ReadError.unsupported
         }
-        return try IPAInspector.metadata(fromInfoPlist: plist,
-                                         fallbackName: url.deletingPathExtension().lastPathComponent)
     }
 
-    private static func findInfoPlist(in directory: Data) -> Entry? {
+    private static func entries(in directory: Data, where isWanted: (String) -> Bool) -> [String: Entry] {
         var offset = 0
-        var best: (name: String, entry: Entry)?
+        var found: [String: Entry] = [:]
         while offset + 46 <= directory.count, directory.u32(offset) == 0x0201_4b50 {
             let method = directory.u16(offset + 10)
             var compressed = UInt64(directory.u32(offset + 20))
@@ -127,7 +161,7 @@ actor RemoteIPAInspector {
             guard nameStart + nameLength + extraLength <= directory.count else { break }
             let name = String(decoding: directory[nameStart ..< nameStart + nameLength], as: UTF8.self)
 
-            if IPAInspector.isTopLevelInfoPlist(name) {
+            if isWanted(name) {
                 // ZIP64 extra field (id 1) holds the 64-bit values that are
                 // 0xFFFFFFFF above, in this order.
                 var extra = nameStart + nameLength
@@ -143,13 +177,12 @@ actor RemoteIPAInspector {
                     }
                     extra += 4 + size
                 }
-                let entry = Entry(method: method, compressedSize: compressed,
-                                  uncompressedSize: uncompressed, localHeaderOffset: localOffset)
-                if best == nil || name.count < best!.name.count { best = (name, entry) }
+                found[name] = Entry(method: method, compressedSize: compressed,
+                                    uncompressedSize: uncompressed, localHeaderOffset: localOffset)
             }
             offset = nameStart + nameLength + extraLength + commentLength
         }
-        return best?.entry
+        return found
     }
 
     private static func lastIndex(of signature: UInt32, in data: Data) -> Int? {

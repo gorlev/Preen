@@ -23,7 +23,7 @@ extension PhoneModel {
                              bundleIdentifier: contents.metadata.bundleIdentifier, version: contents.metadata.version,
                              minOSVersion: contents.metadata.minOSVersion,
                              families: contents.metadata.deviceFamilies, iconData: contents.iconData,
-                             sizeBytes: contents.size,
+                             sizeBytes: contents.size, hasNetworkExtension: contents.hasNetworkExtension,
                              refusal: InstallRules.refusal(bundleIdentifier: contents.metadata.bundleIdentifier,
                                                            families: contents.metadata.deviceFamilies, isEncrypted: contents.isEncrypted)))
         } catch {
@@ -104,6 +104,23 @@ extension PhoneModel {
         }
         installProblem = nil
         incoming = completed(app)
+        lookForNetworkExtension(in: app)
+    }
+
+    /// Reads what is behind a link while the sheet is open.
+    private func lookForNetworkExtension(in app: IncomingApp) {
+        guard case .download(let link, _) = app.origin, app.preen == nil, state?.account != nil else { return }
+        Task { [tools] in
+            guard await tools.hasNetworkExtension(link), incoming?.id == app.id else { return }
+            incoming?.hasNetworkExtension = true
+        }
+    }
+
+    /// Whether the app's VPN would not work with what it is signed with: Apple
+    /// does not let a free account sign one.
+    func lacksVPN(_ app: IncomingApp) -> Bool {
+        app.hasNetworkExtension && !app.options.removeExtensions && (app.signer ?? .appleID) == .appleID
+            && state?.account.map { InstallRules.isFree($0.teamID, in: $0) } == true
     }
 
     /// Finds the app this one replaces, and whether this phone can do that.

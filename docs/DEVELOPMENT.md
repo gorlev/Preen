@@ -124,6 +124,25 @@ section or a dependency on a hooking library shows. `TweakPlan` follows dependen
 the added repositories and skips names that belong to a jailbroken system. Downloads are
 cached in `~/Library/Caches/Preen/Tweaks`; installs keep their own copies in `SigningFiles`.
 
+## Apps with a VPN
+
+Usually an app and its extensions share one App ID and one profile, which also saves App IDs of
+free accounts. An app with a network extension is different: with an Apple ID of a paid team,
+the app and each extension get an App ID and a profile of their own, all in one app group.
+
+- `Services/AppCapabilities.swift` reads what an `.ipa` asks for: the entitlements in the
+  signatures, and the kind of each extension for files without one. Both apps compile it.
+- `requested_profiles` in the Rust crate turns on what a profile lacks. Which capability an
+  entitlement belongs to comes from Apple's own list, not from a table. App IDs that existed
+  before Preen (an install in place of another copy) are never changed; if one lacks Network
+  Extensions, nothing is installed.
+- zsign gets the extensions' profiles by bundle id (`ZBundle::SetExtensionAsset`) and writes each
+  one before it seals the extension.
+- `InstallRecord.capabilities` keeps the list, so that a renewal on the phone asks for and
+  installs all of the profiles.
+
+An app that only asks for Access Wi-Fi Information keeps its single App ID.
+
 ## Tweaks and ElleKit
 
 Tweaks expect a hooking library on the device. When an injected file links to one that

@@ -7,6 +7,8 @@ struct IPAFile {
     var metadata: IPAMetadata
     var iconData: Data?
     var isEncrypted: Bool
+    /// A VPN or another network extension.
+    var hasNetworkExtension: Bool
     var size: Int64
     var unpackedSize: Int64
 
@@ -23,6 +25,7 @@ struct IPAFile {
             let folder = String(info.name.dropLast("Info.plist".count))
             iconData = Self.icon(in: zip, folder: folder, plist: plist)
             isEncrypted = try Self.isEncrypted(zip, folder: folder, plist: plist)
+            hasNetworkExtension = AppCapabilities.hasNetworkExtension(url)
             size = Int64(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
             unpackedSize = Int64(clamping: zip.unpackedSize)
         } catch {

@@ -123,15 +123,18 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
             var applicationIdentifier: String
             var certificateSerials: [String]
             var expiresAt: BackendJSON.Moment?
+            var extensions: [ExtensionProfileReply]
         }
+        let capabilities = AppleIDService.json(request.capabilities)
         let reply = try await run(on: work) {
             try Self.apple(preen_appleid_renew_profile(request.teamID, request.deviceUDID, request.deviceName,
                                                        request.bundleIdentifier, request.existingAppID,
-                                                       request.appName, request.outputFolder.path), as: Reply.self)
+                                                       request.appName, capabilities, request.outputFolder.path), as: Reply.self)
         }
         return RenewedProfile(fileURL: URL(fileURLWithPath: reply.profilePath),
                               applicationIdentifier: reply.applicationIdentifier,
-                              certificateSerials: reply.certificateSerials, expiresAt: reply.expiresAt?.date)
+                              certificateSerials: reply.certificateSerials, expiresAt: reply.expiresAt?.date,
+                              extensions: reply.extensions.map(ExtensionProfile.init))
     }
 
     func provision(_ request: ProfileRequest) async throws -> AppProvision {
@@ -144,17 +147,21 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
             var certificateSerial: String
             var certificateSerials: [String]
             var expiresAt: BackendJSON.Moment?
+            var extensions: [ExtensionProfileReply]
+            var missingEntitlements: [String]
         }
+        let capabilities = AppleIDService.json(request.capabilities)
         let reply = try await run(on: work) {
             try Self.apple(preen_appleid_provision_shared(request.teamID, request.deviceUDID, request.deviceName,
                                                           request.bundleIdentifier, request.existingAppID,
-                                                          request.appName, request.outputFolder.path), as: Reply.self)
+                                                          request.appName, capabilities, request.outputFolder.path), as: Reply.self)
         }
         return AppProvision(p12URL: URL(fileURLWithPath: reply.p12Path), p12Password: reply.p12Password,
                             profileURL: URL(fileURLWithPath: reply.profilePath), bundleIdentifier: reply.bundleIdentifier,
                             applicationIdentifier: reply.applicationIdentifier,
                             certificateSerial: reply.certificateSerial, certificateSerials: reply.certificateSerials,
-                            expiresAt: reply.expiresAt?.date)
+                            expiresAt: reply.expiresAt?.date, extensions: reply.extensions.map(ExtensionProfile.init),
+                            missingEntitlements: reply.missingEntitlements, capabilities: request.capabilities)
     }
 
     func createCertificate(teamID: String) async throws {

@@ -10,12 +10,12 @@ enum CertificateSample {
     static let p12 = identity.p12(withPassword: password, hasKey: true)
 
     static func profile(_ appID: String = "*", days: Double = 200, devices: [String]? = ["PHONE"], isForAll: Bool = false,
-                        platforms: [String] = ["iOS"], for identity: TestIdentity = identity) -> Data {
+                        platforms: [String] = ["iOS"], entitlements: [String: Any] = [:], for identity: TestIdentity = identity) -> Data {
         var plist: [String: Any] = [
             "Name": "Test Profile", "TeamIdentifier": ["TEAM"], "TeamName": "Test", "Platform": platforms,
             "ExpirationDate": Sample.days(days), "DeveloperCertificates": [identity.certificate],
             "Entitlements": ["application-identifier": "TEAM.\(appID)", "com.apple.developer.team-identifier": "TEAM",
-                             "get-task-allow": false],
+                             "get-task-allow": false].merging(entitlements) { $1 },
         ]
         if let devices { plist["ProvisionedDevices"] = devices }
         if isForAll { plist["ProvisionsAllDevices"] = true }

@@ -24,6 +24,8 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var sizeBytes: Int64?
     /// The source's text about this version.
     var changes: String?
+    /// Has a VPN or another network extension; false while it is not known.
+    var hasNetworkExtension = false
     /// Set for a new Preen, which this one puts in its own place.
     var preen: SignedPhoneApp?
     /// The installed app the user chose to update.

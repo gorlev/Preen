@@ -13,6 +13,9 @@ struct InstallTools: Sendable {
     /// the server or the archive does not allow it.
     var metadata: @Sendable (_ link: URL) async -> IPAMetadata?
     var freeSpace: @Sendable () -> Int64?
+    /// Whether the app behind a link has a VPN or another network extension.
+    /// False also when that cannot be told.
+    var hasNetworkExtension: @Sendable (_ link: URL) async -> Bool = { _ in false }
 
     static let live = InstallTools(
         download: { try await FileDownload(to: $1, progress: $2).run($0) },
@@ -21,7 +24,8 @@ struct InstallTools: Sendable {
         freeSpace: {
             try? URL.temporaryDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
                 .volumeAvailableCapacityForImportantUsage
-        })
+        },
+        hasNetworkExtension: { await RemoteIPAInspector.shared.hasNetworkExtension($0) })
 }
 
 /// Signs with a certificate and its profile. The work happens in files
@@ -33,6 +37,9 @@ enum PhoneSigner {
         settings.password = provision.p12Password
         settings.provisionPath = provision.profileURL.path
         settings.bundleIdentifier = provision.bundleIdentifier
+        settings.extensionProvisionPaths = Dictionary(uniqueKeysWithValues: provision.extensions.map {
+            ($0.bundleIdentifier, $0.fileURL.path)
+        })
         // What the user chose here or on the Mac, except for what needs files there.
         settings.iconPath = options.iconURL?.path
         if !options.displayName.isEmpty { settings.displayName = options.displayName }

@@ -108,6 +108,12 @@ extension PhoneModel {
             installation?.app = app
         }
         let target = try target(for: app)
+        // Said before the install, also when only the download could tell.
+        if contents.hasNetworkExtension, !app.hasNetworkExtension {
+            app.hasNetworkExtension = true
+            if incoming?.id == app.id { incoming?.hasNetworkExtension = true }
+            if app.replaces == nil, lacksVPN(app) { throw PhoneProblem(.vpnNeedsPaidAccount) }
+        }
         // The archive as it is, and the app signed, uploaded and installed.
         if let free = tools.freeSpace(), free / 3 < contents.unpackedSize { throw PhoneProblem(.noSpace) }
 
@@ -213,9 +219,14 @@ extension PhoneModel {
             try await run(ipa, output, provision, options)
             return provision
         }
+        // Apple allows a free team none of it.
+        let isFree = state.account.map { InstallRules.isFree(target.teamID, in: $0) } ?? true
+        let capabilities = isFree ? [] : await Task.detached(priority: .userInitiated) {
+            AppCapabilities.needed(by: ipa, options: options)
+        }.value
         let request = ProfileRequest(teamID: target.teamID, deviceUDID: state.deviceUDID, deviceName: state.deviceName,
                                      bundleIdentifier: target.bundleIdentifier, existingAppID: target.existingAppID,
-                                     appName: name, outputFolder: identity)
+                                     appName: name, outputFolder: identity, capabilities: capabilities)
         let provision = try await provisionMakingCertificate(request)
         if let refusal = InstallRules.refusal(of: provision, for: target) { throw refusal }
         try checkStop()
@@ -280,6 +291,7 @@ extension PhoneModel {
         (record.expiresAt, record.installedVersion, record.deviceOSVersion) = (provision.expiresAt, app.version, systemVersion)
         (record.certificateID, record.certificateName) = (nil, certificate?.name ?? state.account?.email)
         (record.certificateSerial, record.applicationIdentifier) = (provision.certificateSerial, provision.applicationIdentifier)
+        record.capabilities = provision.capabilities.isEmpty ? nil : provision.capabilities
         (record.inPlaceAppID, record.keptIPAURL, record.refreshProblem) = (target.existingAppID, nil, nil)
 
         let id = record.bundleIdentifier

@@ -28,6 +28,8 @@
 **Sign and install**
 - With a free or paid **Apple ID**: Preen registers the device and creates the certificate,
   App ID and profile for you. Or with **your own certificate** (`.p12` and `.mobileprovision`).
+- Apps with a VPN need a paid Apple Developer account. With one, Preen turns on Network
+  Extensions for them.
 - Install straight to a device, to several at once, or save the signed `.ipa`. Ad hoc signing
   covers jailbroken and TrollStore devices.
 - Change an app's name, icon, bundle ID, version, entitlements and `Info.plist`, and add tweaks

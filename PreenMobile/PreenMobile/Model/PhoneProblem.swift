@@ -68,6 +68,10 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case fileUnreadable
         case pictureUnreadable
         case noSpace
+        /// A free account cannot sign the app's VPN.
+        case vpnNeedsPaidAccount
+        /// The App ID does not allow the app's VPN, and Preen may not change it.
+        case networkExtensionsOff
         case signing
         case installRefused
         /// The install ended without an error, but the app is not there.
@@ -205,6 +209,10 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Bu görsel okunamadı. Başka bir görsel seçin.")
         case .noSpace:
             String(localized: "Bu iPhone'da yeterli boş alan yok.")
+        case .vpnNeedsPaidAccount:
+            String(localized: "Bu uygulamada VPN (ağ uzantısı) var. Apple bunu ücretsiz hesaplarda imzalatmaz: uygulama kurulur, ama VPN'i çalışmaz. VPN için ücretli bir Apple Developer hesabı gerekir.")
+        case .networkExtensionsOff:
+            String(localized: "Bu uygulamanın App ID'sinde Network Extensions açık değil; VPN'i çalışmazdı. Hiçbir şey kurulmadı. developer.apple.com adresinde App ID için Network Extensions'ı açıp yeniden deneyin.")
         case .signing:
             String(localized: "Uygulama imzalanamadı.")
         case .installRefused:

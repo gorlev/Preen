@@ -72,9 +72,12 @@ final class FakePhoneBackend: PhoneBackend, @unchecked Sendable {
         locked {
             installedFiles.append(url)
             if installs, let profile = profileFiles[url.path] { profileList.append(profile) }
-            guard installs, let profile = renewed.values.first(where: { $0.fileURL == url }) else { return }
-            profileList.append(InstalledProfile(applicationIdentifier: profile.applicationIdentifier,
-                                                expiresAt: profile.expiresAt))
+            for profile in renewed.values where installs {
+                let identifiers = [profile.fileURL == url ? profile.applicationIdentifier : nil]
+                    + profile.extensions.map { $0.fileURL == url ? $0.applicationIdentifier : nil }
+                profileList += identifiers.compactMap { $0 }
+                    .map { InstalledProfile(applicationIdentifier: $0, expiresAt: profile.expiresAt) }
+            }
         }
     }
 
@@ -157,11 +160,12 @@ final class FakePhoneBackend: PhoneBackend, @unchecked Sendable {
             provisionRequests.append(request)
             if let provisionError { throw provisionError }
             let appID = request.existingAppID ?? request.bundleIdentifier
-            let answer = provisioned ?? AppProvision(
+            var answer = provisioned ?? AppProvision(
                 p12URL: request.outputFolder.appending(path: "identity.p12"), p12Password: "",
                 profileURL: request.outputFolder.appending(path: "app.mobileprovision"),
                 bundleIdentifier: request.bundleIdentifier, applicationIdentifier: "\(request.teamID).\(appID)",
                 certificateSerial: "AB12", certificateSerials: ["AB12"], expiresAt: now.addingTimeInterval(appDays * 86_400))
+            answer.capabilities = request.capabilities
             latest = answer
             return answer
         }

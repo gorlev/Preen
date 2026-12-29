@@ -98,16 +98,22 @@ extension PhoneModel {
         let request = ProfileRequest(teamID: RenewalRules.team(for: identifier, in: account),
                                      deviceUDID: state.deviceUDID, deviceName: state.deviceName,
                                      bundleIdentifier: app.record.bundleIdentifier,
-                                     existingAppID: app.record.inPlaceAppID, appName: app.name, outputFolder: folder)
+                                     existingAppID: app.record.inPlaceAppID, appName: app.name, outputFolder: folder,
+                                     capabilities: app.record.capabilities ?? [])
         let profile = try await withSession { try await backend.renewProfile(request) }
         if let refusal = RenewalRules.refusal(of: profile, applicationIdentifier: identifier,
                                               certificateSerial: app.record.certificateSerial) { throw refusal }
 
-        try await backend.installProfile(at: profile.fileURL)
+        // The app's own comes last: with it the app counts as renewed.
+        for file in profile.extensions.map(\.fileURL) + [profile.fileURL] { try await backend.installProfile(at: file) }
 
         let confirmed: Date?
         do {
-            confirmed = RenewalRules.expiry(of: identifier, in: try await backend.profiles())
+            let installed = try await backend.profiles()
+            let dates = ([identifier] + profile.extensions.map(\.applicationIdentifier))
+                .map { RenewalRules.expiry(of: $0, in: installed) }
+            // The app needs all of them.
+            confirmed = dates.contains(nil) ? nil : dates.compactMap { $0 }.min()
         } catch {
             throw PhoneProblem(.unconfirmed, details: PhoneProblem.from(error).details)
         }

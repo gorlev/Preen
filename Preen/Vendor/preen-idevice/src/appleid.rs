@@ -35,6 +35,10 @@ use isideload::{
             DeveloperTeam, DevicesApi, Profile,
         },
         device_type::dev_url,
+        v1::{
+            app_ids::V1AppIdsApi,
+            capabilities::{CapabilitiesApi, Capability},
+        },
     },
     sideload::{builder::MaxCertsBehavior, cert_identity::CertificateIdentity},
     util::{callbacks::MaxCertsCallbackBox, storage::SideloadingStorage},
@@ -1557,10 +1561,64 @@ struct ProvisionRequest {
     /// bundle id as it is. Without it the app gets an App ID of its own.
     existing_app_id: Option<String>,
     app_name: String,
+    /// What the app and its extensions need beyond what every profile allows.
+    /// Empty for most apps, and always for a free team, which cannot have it.
+    capabilities: Vec<BundleCapabilities>,
     output: PathBuf,
 }
 
+/// What one bundle of an app needs its App ID to allow.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+struct BundleCapabilities {
+    /// What follows the app's bundle id: "" for the app itself, ".tunnel" for
+    /// an extension. An extension listed here gets an App ID and a profile of
+    /// its own; others are signed with the app's.
+    suffix: String,
+    entitlements: Vec<String>,
+}
+
+/// Reads the list the app passes; empty text means none.
+fn parse_capabilities(raw: &str) -> Result<Vec<BundleCapabilities>, Failure> {
+    if raw.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let list: Vec<BundleCapabilities> = serde_json::from_str(raw)
+        .map_err(|error| Failure::other(format!("invalid capability list: {error}")))?;
+    let is_valid = |suffix: &str| {
+        suffix.is_empty() || suffix.strip_prefix('.').is_some_and(is_valid_bundle_id)
+    };
+    if list.iter().any(|item| !is_valid(&item.suffix)) {
+        return Err(Failure::other("invalid extension identifier"));
+    }
+    Ok(list)
+}
+
+/// What to ask Apple for. A free team cannot have any of it.
+fn requested_capabilities(
+    teams: &[TeamInfo],
+    team_id: &str,
+    raw: &str,
+) -> Result<Vec<BundleCapabilities>, Failure> {
+    let list = parse_capabilities(raw)?;
+    let is_free = teams.iter().any(|team| team.id == team_id && team.is_free);
+    Ok(if is_free { Vec::new() } else { list })
+}
+
 impl ProvisionRequest {
+    fn app_entitlements(&self) -> &[String] {
+        self.capabilities
+            .iter()
+            .find(|item| item.suffix.is_empty())
+            .map(|item| item.entitlements.as_slice())
+            .unwrap_or_default()
+    }
+
+    fn extensions(&self) -> impl Iterator<Item = &BundleCapabilities> {
+        self.capabilities
+            .iter()
+            .filter(|item| !item.suffix.is_empty())
+    }
+
     /// Checks and tidies what the caller passed; `output` must be a folder.
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -1572,9 +1630,11 @@ impl ProvisionRequest {
         bundle_id: &str,
         existing_app_id: Option<&str>,
         app_name: &str,
+        capabilities: &str,
         output: &Path,
     ) -> Result<Self, Failure> {
         let team = team(account, team_id)?;
+        let capabilities = requested_capabilities(&account.teams, team_id, capabilities)?;
         if udid.is_empty() || !udid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Err(Failure::other("invalid device identifier"));
         }
@@ -1597,6 +1657,7 @@ impl ProvisionRequest {
             bundle_id: bundle_id.to_string(),
             existing_app_id: existing_app_id.map(str::to_string),
             app_name: or(app_name, bundle_id),
+            capabilities,
             output: output.to_path_buf(),
         })
     }
@@ -1606,9 +1667,7 @@ struct Provisioned {
     p12_path: PathBuf,
     p12_password: String,
     profile_path: PathBuf,
-    bundle_id: String,
-    app_group: String,
-    expires_at: f64,
+    profiles: AppProfiles,
     team_id: String,
     certificate_serial: String,
 }
@@ -1616,7 +1675,13 @@ struct Provisioned {
 /// Registers the device, ensures the certificate, App ID and app group, and
 /// writes the .p12 and .mobileprovision into `output_dir` (which must exist).
 /// Extensions are meant to be signed with the same profile ("reuse main"),
-/// so each app uses a single App ID.
+/// so each app uses a single App ID, which matters for free accounts. Only the
+/// extensions named in `capabilities` get an App ID and profile of their own.
+///
+/// `capabilities` (may be NULL or empty) is a JSON list of
+/// `{"suffix","entitlements"}`, see `BundleCapabilities`. On a paid team the
+/// matching capabilities are turned on when the profile lacks them; what it
+/// still lacks afterwards is in "missingEntitlements".
 ///
 /// With `existing_app_id` (may be NULL or empty) the profile is for that App
 /// ID and the bundle id stays as given. A copy signed under the same App ID is
@@ -1631,6 +1696,7 @@ pub extern "C" fn preen_appleid_provision(
     bundle_id: *const c_char,
     existing_app_id: *const c_char,
     app_name: *const c_char,
+    capabilities: *const c_char,
     output_dir: *const c_char,
 ) -> *mut c_char {
     let team_id = from_c(team_id);
@@ -1641,6 +1707,7 @@ pub extern "C" fn preen_appleid_provision(
     let existing_app_id =
         Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
     let app_name = from_c(app_name);
+    let capabilities = from_c(capabilities);
     let output = PathBuf::from(from_c(output_dir));
     ffi_guard(move || {
         let result = (|| {
@@ -1654,6 +1721,7 @@ pub extern "C" fn preen_appleid_provision(
                 &bundle_id,
                 existing_app_id.as_deref(),
                 &app_name,
+                &capabilities,
                 &output,
             )?;
             run_blocking(
@@ -1668,9 +1736,11 @@ pub extern "C" fn preen_appleid_provision(
                 "p12Path": done.p12_path.to_string_lossy(),
                 "p12Password": done.p12_password,
                 "profilePath": done.profile_path.to_string_lossy(),
-                "bundleIdentifier": done.bundle_id,
-                "appGroupIdentifier": done.app_group,
-                "expiresAt": done.expires_at,
+                "bundleIdentifier": done.profiles.bundle_id,
+                "appGroupIdentifier": done.profiles.app_group,
+                "expiresAt": done.profiles.expires_at(),
+                "extensions": done.profiles.extensions_json(),
+                "missingEntitlements": done.profiles.missing,
                 "teamID": done.team_id,
                 "certificateSerial": done.certificate_serial,
             })
@@ -1710,24 +1780,20 @@ async fn provision(
     )
     .await?;
 
-    let (app_id, identifier, app_group_id) = requested_app_id(&mut developer, request).await?;
-    note("provisioning: profile");
-    let profile = download_profile(&mut developer, request, &app_id).await?;
+    let profiles = requested_profiles(&mut developer, request).await?;
 
     let password = random_password();
     let p12 = identity.as_p12(&password).await?;
     let p12_path = request.output.join("certificate.p12");
     write_private_file(&p12_path, &p12).context("Failed to write the certificate")?;
-    let profile_path = write_profile(request, &identifier, &profile)?;
+    let profile_path = write_profile(request, &profiles.bundle_id, &profiles.app)?;
 
     note("provisioning: done");
     Ok(Provisioned {
         p12_path,
         p12_password: password,
         profile_path,
-        bundle_id: identifier,
-        app_group: app_group_id,
-        expires_at: expiry_seconds(&profile),
+        profiles,
         team_id: team.team_id.clone(),
         certificate_serial: identity.get_serial_number(),
     })
@@ -1749,6 +1815,7 @@ pub extern "C" fn preen_appleid_provision_shared(
     bundle_id: *const c_char,
     existing_app_id: *const c_char,
     app_name: *const c_char,
+    capabilities: *const c_char,
     output_dir: *const c_char,
 ) -> *mut c_char {
     let team_id = from_c(team_id);
@@ -1758,6 +1825,7 @@ pub extern "C" fn preen_appleid_provision_shared(
     let existing_app_id =
         Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
     let app_name = from_c(app_name);
+    let capabilities = from_c(capabilities);
     let output = PathBuf::from(from_c(output_dir));
     ffi_guard(move || {
         let result = current_account().and_then(|account| {
@@ -1770,6 +1838,7 @@ pub extern "C" fn preen_appleid_provision_shared(
                 &bundle_id,
                 existing_app_id.as_deref(),
                 &app_name,
+                &capabilities,
                 &output,
             )?;
             // Checked first, so nobody is asked to sign in for nothing.
@@ -1814,25 +1883,24 @@ async fn provision_shared(
     };
 
     register_device(&mut developer, request).await?;
-    let (app_id, identifier, app_group_id) = requested_app_id(&mut developer, request).await?;
-    note("provisioning: profile");
-    let profile = download_profile(&mut developer, request, &app_id).await?;
-    let contents = crate::local::parse_profile(profile.encoded_profile.as_ref())
-        .ok_or_else(|| local(Failure::other("Apple sent a profile that cannot be read")))?;
+    let profiles = requested_profiles(&mut developer, request).await?;
+    let contents = read_profile(&profiles.app)?;
 
     let password = random_password();
     let p12 = identity.as_p12(&password).await?;
     let p12_path = request.output.join("certificate.p12");
     write_private_file(&p12_path, &p12).context("Failed to write the certificate")?;
-    let profile_path = write_profile(request, &identifier, &profile)?;
+    let profile_path = write_profile(request, &profiles.bundle_id, &profiles.app)?;
     note("provisioning: done");
     Ok(json!({
         "p12Path": p12_path.to_string_lossy(),
         "p12Password": password,
         "profilePath": profile_path.to_string_lossy(),
-        "bundleIdentifier": identifier,
-        "appGroupIdentifier": app_group_id,
-        "expiresAt": expiry_seconds(&profile),
+        "bundleIdentifier": profiles.bundle_id,
+        "appGroupIdentifier": profiles.app_group,
+        "expiresAt": profiles.expires_at(),
+        "extensions": profiles.extensions_json(),
+        "missingEntitlements": profiles.missing,
         "teamID": team.team_id,
         "certificateSerial": identity.get_serial_number(),
         "applicationIdentifier": contents.application_identifier,
@@ -1994,6 +2062,273 @@ async fn requested_app_id(
     }
 }
 
+/// The profiles one app is signed with.
+struct AppProfiles {
+    app: Profile,
+    bundle_id: String,
+    /// Empty under an existing App ID.
+    app_group: String,
+    extensions: Vec<ExtensionProfile>,
+    /// Requested entitlements that a profile does not have.
+    missing: Vec<String>,
+}
+
+struct ExtensionProfile {
+    bundle_id: String,
+    path: PathBuf,
+    application_identifier: Option<String>,
+    certificate_serials: Vec<String>,
+    expires_at: f64,
+}
+
+impl AppProfiles {
+    /// The app works for as long as all of its profiles do.
+    fn expires_at(&self) -> f64 {
+        self.extensions
+            .iter()
+            .map(|extension| extension.expires_at)
+            .fold(expiry_seconds(&self.app), f64::min)
+    }
+
+    fn extensions_json(&self) -> Value {
+        self.extensions
+            .iter()
+            .map(|extension| {
+                json!({
+                    "bundleIdentifier": extension.bundle_id,
+                    "profilePath": extension.path.to_string_lossy(),
+                    "applicationIdentifier": extension.application_identifier,
+                    "certificateSerials": extension.certificate_serials,
+                    "expiresAt": extension.expires_at,
+                })
+            })
+            .collect()
+    }
+}
+
+fn read_profile(profile: &Profile) -> Result<crate::local::Profile, Report> {
+    crate::local::parse_profile(profile.encoded_profile.as_ref())
+        .ok_or_else(|| local(Failure::other("Apple sent a profile that cannot be read")))
+}
+
+/// Gets the App IDs ready and downloads the profile of the app, and those of
+/// the extensions that need one of their own.
+async fn requested_profiles(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+) -> Result<AppProfiles, Report> {
+    let team = &request.team;
+    let (app_id, bundle_id, app_group) = requested_app_id(developer, request).await?;
+    note("provisioning: profile");
+    let is_own = request.existing_app_id.is_none();
+    let (app, mut missing) = profile_allowing(
+        developer,
+        request,
+        &app_id,
+        request.app_entitlements(),
+        is_own,
+        Some(app_group.as_str()).filter(|group| !group.is_empty()),
+    )
+    .await?;
+
+    // App and extension share their files through the group the app has.
+    let shared_group = if !app_group.is_empty() {
+        Some(app_group.clone())
+    } else if request.extensions().next().is_some() {
+        first_app_group(&read_profile(&app)?.entitlements)
+    } else {
+        None
+    };
+    let mut extensions = Vec::new();
+    // A wildcard has no extensions to name.
+    for extension in request
+        .extensions()
+        .filter(|_| is_valid_bundle_id(&app_id.identifier))
+    {
+        let identifier = format!("{}{}", app_id.identifier, extension.suffix);
+        let extension_bundle_id = format!("{bundle_id}{}", extension.suffix);
+        note(format!(
+            "provisioning: App ID of the extension {}",
+            extension.suffix
+        ));
+        let name = format!(
+            "{} {}",
+            request.app_name,
+            extension.suffix.trim_start_matches('.')
+        );
+        let (extension_id, is_new) = ensure_app_id(developer, team, &name, &identifier).await?;
+        let may_change = is_own || is_new;
+        let group = shared_group.as_deref().filter(|_| may_change);
+        if let Some(group) = group {
+            join_app_group(developer, request, extension_id.clone(), group).await?;
+        }
+        let (profile, lacking) = profile_allowing(
+            developer,
+            request,
+            &extension_id,
+            &extension.entitlements,
+            may_change,
+            group,
+        )
+        .await?;
+        missing.extend(lacking);
+        let contents = read_profile(&profile)?;
+        extensions.push(ExtensionProfile {
+            path: write_profile(request, &extension_bundle_id, &profile)?,
+            bundle_id: extension_bundle_id,
+            application_identifier: contents.application_identifier,
+            certificate_serials: contents.certificate_serials,
+            expires_at: expiry_seconds(&profile),
+        });
+    }
+    missing.sort();
+    missing.dedup();
+    Ok(AppProfiles {
+        app,
+        bundle_id,
+        app_group,
+        extensions,
+        missing,
+    })
+}
+
+const NETWORK_EXTENSION: &str = "com.apple.developer.networking.networkextension";
+const WIFI_INFO: &str = "com.apple.developer.networking.wifi-info";
+
+/// The profile of an App ID, and which of the `wanted` entitlements it lacks.
+/// Capabilities are only turned on when something is missing, because every
+/// change makes the App ID's earlier profiles invalid in Apple's portal, and
+/// only when the App ID `may_change`. `group` is the app group it has to keep.
+async fn profile_allowing(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+    app_id: &AppId,
+    wanted: &[String],
+    may_change: bool,
+    group: Option<&str>,
+) -> Result<(Profile, Vec<String>), Report> {
+    /// Apple may need a moment until a profile has a new capability.
+    const ATTEMPTS: u32 = 3;
+    let mut profile = download_profile(developer, request, app_id).await?;
+    if wanted.is_empty() {
+        return Ok((profile, Vec::new()));
+    }
+    let mut missing = missing_entitlements(&read_profile(&profile)?.entitlements, wanted);
+    if missing.is_empty() || !may_change {
+        return Ok((profile, missing));
+    }
+
+    note("provisioning: turning on capabilities");
+    match enable_capabilities(developer, &request.team, app_id, &missing).await {
+        Ok(true) => {}
+        Ok(false) => return Ok((profile, missing)),
+        // An app can do without the name of the Wi-Fi network.
+        Err(report)
+            if !missing.iter().any(|name| name == NETWORK_EXTENSION)
+                && !is_session_expired(&report) =>
+        {
+            note(format!(
+                "provisioning: capability refused: {}",
+                classify(&report).message
+            ));
+            return Ok((profile, missing));
+        }
+        Err(report) => return Err(report),
+    }
+    if let Some(group) = group {
+        let current = find_app_id(developer, &request.team, &app_id.identifier).await?;
+        join_app_group(developer, request, current, group).await?;
+    }
+    for attempt in 1..=ATTEMPTS {
+        profile = download_profile(developer, request, app_id).await?;
+        missing = missing_entitlements(&read_profile(&profile)?.entitlements, wanted);
+        if missing.is_empty() {
+            break;
+        }
+        if attempt < ATTEMPTS {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    }
+    Ok((profile, missing))
+}
+
+/// Turns on the capabilities that `entitlements` belong to; the others of the
+/// App ID stay as they are. False when Apple lists none for them.
+async fn enable_capabilities(
+    developer: &mut DeveloperSession,
+    team: &DeveloperTeam,
+    app_id: &AppId,
+    entitlements: &[String],
+) -> Result<bool, Report> {
+    let offered = developer.v1_list_capabilities(team).await?.data;
+    let ids = capability_ids(&offered, entitlements);
+    if ids.is_empty() {
+        return Ok(false);
+    }
+    developer.v1_update_app_id(team, app_id, ids).await?;
+    Ok(true)
+}
+
+/// Which of the capabilities Apple offers give an app these entitlements.
+/// Several can name the same one, also some that Apple grants only on request,
+/// so the public one is taken when it is among them.
+fn capability_ids(offered: &[Capability], entitlements: &[String]) -> Vec<String> {
+    let mut ids = Vec::new();
+    for name in entitlements {
+        let matching = offered
+            .iter()
+            .filter(|capability| {
+                capability
+                    .attributes
+                    .entitlements
+                    .iter()
+                    .flatten()
+                    .any(|entitlement| entitlement.profile_key == *name)
+            })
+            .map(|capability| capability.id.as_str())
+            .collect::<Vec<_>>();
+        // As in Apple's App Store Connect API documentation, CapabilityType.
+        let public = match name.as_str() {
+            NETWORK_EXTENSION => "NETWORK_EXTENSIONS",
+            WIFI_INFO => "ACCESS_WIFI_INFORMATION",
+            _ => "",
+        };
+        if matching.contains(&public) {
+            ids.push(public.to_string());
+        } else {
+            ids.extend(matching.into_iter().map(str::to_string));
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// The `wanted` entitlements that a profile does not allow.
+fn missing_entitlements(allowed: &plist::Dictionary, wanted: &[String]) -> Vec<String> {
+    wanted
+        .iter()
+        .filter(|name| match allowed.get(name) {
+            Some(plist::Value::Array(values)) => values.is_empty(),
+            Some(plist::Value::Boolean(value)) => !value,
+            Some(_) => false,
+            None => true,
+        })
+        .cloned()
+        .collect()
+}
+
+/// The first app group of a profile that is not a pattern.
+fn first_app_group(entitlements: &plist::Dictionary) -> Option<String> {
+    entitlements
+        .get("com.apple.security.application-groups")?
+        .as_array()?
+        .iter()
+        .filter_map(plist::Value::as_string)
+        .find(|group| !group.contains('*'))
+        .map(str::to_string)
+}
+
 fn write_profile(
     request: &ProvisionRequest,
     identifier: &str,
@@ -2018,7 +2353,9 @@ fn expiry_seconds(profile: &Profile) -> f64 {
 /// into `output_dir` (which must exist). The certificates are left alone: the
 /// caller compares `certificateSerials` with the one the app is signed with.
 /// Returns `{"profilePath","bundleIdentifier","expiresAt","teamID",
-/// "profileUUID","applicationIdentifier","certificateSerials":[...]}`.
+/// "profileUUID","applicationIdentifier","certificateSerials":[...],
+/// "extensions":[...],"missingEntitlements":[...]}`. The profiles of the
+/// extensions named in `capabilities` are fetched with it.
 #[no_mangle]
 pub extern "C" fn preen_appleid_renew_profile(
     team_id: *const c_char,
@@ -2027,6 +2364,7 @@ pub extern "C" fn preen_appleid_renew_profile(
     bundle_id: *const c_char,
     existing_app_id: *const c_char,
     app_name: *const c_char,
+    capabilities: *const c_char,
     output_dir: *const c_char,
 ) -> *mut c_char {
     let team_id = from_c(team_id);
@@ -2036,6 +2374,7 @@ pub extern "C" fn preen_appleid_renew_profile(
     let existing_app_id =
         Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
     let app_name = from_c(app_name);
+    let capabilities = from_c(capabilities);
     let output = PathBuf::from(from_c(output_dir));
     ffi_guard(move || {
         let result = current_account().and_then(|account| {
@@ -2048,6 +2387,7 @@ pub extern "C" fn preen_appleid_renew_profile(
                 &bundle_id,
                 existing_app_id.as_deref(),
                 &app_name,
+                &capabilities,
                 &output,
             )?;
             run_blocking_classified(
@@ -2075,17 +2415,16 @@ async fn renew(
         short(&request.udid)
     ));
     register_device(&mut developer, request).await?;
-    let (app_id, identifier, _) = requested_app_id(&mut developer, request).await?;
-    note("profile renewal: profile");
-    let profile = download_profile(&mut developer, request, &app_id).await?;
-    let contents = crate::local::parse_profile(profile.encoded_profile.as_ref())
-        .ok_or_else(|| local(Failure::other("Apple sent a profile that cannot be read")))?;
-    let path = write_profile(request, &identifier, &profile)?;
+    let profiles = requested_profiles(&mut developer, request).await?;
+    let contents = read_profile(&profiles.app)?;
+    let path = write_profile(request, &profiles.bundle_id, &profiles.app)?;
     note("profile renewal: done");
     Ok(json!({
         "profilePath": path.to_string_lossy(),
-        "bundleIdentifier": identifier,
-        "expiresAt": expiry_seconds(&profile),
+        "bundleIdentifier": profiles.bundle_id,
+        "expiresAt": profiles.expires_at(),
+        "extensions": profiles.extensions_json(),
+        "missingEntitlements": profiles.missing,
         "teamID": request.team.team_id,
         "profileUUID": contents.uuid,
         "applicationIdentifier": contents.application_identifier,
@@ -2102,16 +2441,28 @@ async fn own_app_id(
     let team = &request.team;
     let identifier = rewritten_bundle_id(&request.bundle_id, &team.team_id);
     note("provisioning: App ID and app group");
-    let mut app_id = ensure_app_id(developer, team, &request.app_name, &identifier).await?;
-    ensure_app_group_feature(developer, team, &mut app_id).await?;
+    let (app_id, _) = ensure_app_id(developer, team, &request.app_name, &identifier).await?;
     let app_group_id = format!("group.{identifier}");
+    let app_id = join_app_group(developer, request, app_id, &app_group_id).await?;
+    Ok((app_id, identifier, app_group_id))
+}
+
+/// Gives an App ID the app group, which is created if needed.
+async fn join_app_group(
+    developer: &mut DeveloperSession,
+    request: &ProvisionRequest,
+    mut app_id: AppId,
+    app_group_id: &str,
+) -> Result<AppId, Report> {
+    let team = &request.team;
+    ensure_app_group_feature(developer, team, &mut app_id).await?;
     let group = developer
-        .ensure_app_group(team, &request.app_name, &app_group_id, None)
+        .ensure_app_group(team, &request.app_name, app_group_id, None)
         .await?;
     developer
         .assign_app_group(team, &group, &app_id, None)
         .await?;
-    Ok((app_id, identifier, app_group_id))
+    Ok(app_id)
 }
 
 /// What a request about a device or its profile says for an Apple TV. Apple has
@@ -2197,19 +2548,20 @@ async fn find_app_id(
         })
 }
 
+/// The team's App ID with this identifier, and whether it is new.
 async fn ensure_app_id(
     developer: &mut DeveloperSession,
     team: &DeveloperTeam,
     app_name: &str,
     identifier: &str,
-) -> Result<AppId, Report> {
+) -> Result<(AppId, bool), Report> {
     let list = developer.list_app_ids(team, None).await?;
     if let Some(existing) = list
         .app_ids
         .into_iter()
         .find(|app_id| app_id.identifier == identifier)
     {
-        return Ok(existing);
+        return Ok((existing, false));
     }
     if list
         .available_quantity
@@ -2221,7 +2573,10 @@ async fn ensure_app_id(
             "no App IDs are available on this account right now",
         )));
     }
-    developer.add_app_id(team, app_name, identifier, None).await
+    let added = developer
+        .add_app_id(team, app_name, identifier, None)
+        .await?;
+    Ok((added, true))
 }
 
 /// isideload's version fails when Apple omits the feature key; treat a
@@ -2457,6 +2812,96 @@ mod tests {
         assert_eq!(
             rewritten_bundle_id("com.example.app.AB12CD34EF", "AB12CD34EF"),
             "com.example.app.AB12CD34EF"
+        );
+    }
+
+    #[test]
+    fn capability_lists_are_checked() {
+        assert_eq!(parse_capabilities("").unwrap(), Vec::new());
+        let list = parse_capabilities(
+            r#"[{"suffix":"","entitlements":["a"]},{"suffix":".tunnel","entitlements":[]}]"#,
+        )
+        .unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[1].suffix, ".tunnel");
+        for suffix in ["tunnel", ".", "..a", ".a/b", ".*"] {
+            let raw = json!([{ "suffix": suffix, "entitlements": [] }]).to_string();
+            assert!(parse_capabilities(&raw).is_err(), "{suffix}");
+        }
+        assert!(parse_capabilities("{").is_err());
+    }
+
+    #[test]
+    fn capabilities_come_from_apples_list() {
+        // The shape of Apple's answer: capabilities without entitlements too.
+        let offered: Vec<Capability> = serde_json::from_value(json!([
+            {"id": "GAME_CENTER", "attributes": {}},
+            {"id": "SOME_MANAGED_ONE", "attributes": {"entitlements": [
+                {"profileKey": NETWORK_EXTENSION}]}},
+            {"id": "NETWORK_EXTENSIONS", "attributes": {"entitlements": [
+                {"profileKey": NETWORK_EXTENSION}]}},
+            {"id": "ACCESS_WIFI_INFORMATION", "attributes": {"entitlements": [
+                {"profileKey": WIFI_INFO}]}},
+            {"id": "OTHER", "attributes": {"entitlements": [{"profileKey": "other"}]}},
+        ]))
+        .unwrap();
+        let ids = |names: &[&str]| {
+            let names = names
+                .iter()
+                .map(|name| name.to_string())
+                .collect::<Vec<_>>();
+            capability_ids(&offered, &names)
+        };
+        assert_eq!(ids(&[NETWORK_EXTENSION]), ["NETWORK_EXTENSIONS"]);
+        assert_eq!(
+            ids(&[WIFI_INFO, NETWORK_EXTENSION]),
+            ["ACCESS_WIFI_INFORMATION", "NETWORK_EXTENSIONS"]
+        );
+        assert_eq!(ids(&["other"]), ["OTHER"]);
+        assert!(ids(&["unknown"]).is_empty());
+    }
+
+    #[test]
+    fn profiles_are_checked_for_entitlements() {
+        let mut allowed = plist::Dictionary::new();
+        let wanted = [NETWORK_EXTENSION.to_string(), WIFI_INFO.to_string()];
+        assert_eq!(missing_entitlements(&allowed, &wanted), wanted);
+        allowed.insert(NETWORK_EXTENSION.into(), plist::Value::Array(vec![]));
+        allowed.insert(WIFI_INFO.into(), true.into());
+        assert_eq!(missing_entitlements(&allowed, &wanted), wanted[..1]);
+        allowed.insert(
+            NETWORK_EXTENSION.into(),
+            plist::Value::Array(vec!["packet-tunnel-provider".into()]),
+        );
+        assert!(missing_entitlements(&allowed, &wanted).is_empty());
+
+        assert_eq!(first_app_group(&allowed), None);
+        allowed.insert(
+            "com.apple.security.application-groups".into(),
+            plist::Value::Array(vec!["TEAM.*".into(), "group.a".into(), "group.b".into()]),
+        );
+        assert_eq!(first_app_group(&allowed).as_deref(), Some("group.a"));
+    }
+
+    #[test]
+    fn free_teams_ask_for_no_capabilities() {
+        let team = |id: &str, is_free| TeamInfo {
+            id: id.to_string(),
+            name: String::new(),
+            is_free,
+            team_type: None,
+            status: None,
+        };
+        let teams = [team("AAAAAAAAAA", true), team("BBBBBBBBBB", false)];
+        let list = r#"[{"suffix":"","entitlements":["a"]}]"#;
+        assert!(requested_capabilities(&teams, "AAAAAAAAAA", list)
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            requested_capabilities(&teams, "BBBBBBBBBB", list)
+                .unwrap()
+                .len(),
+            1
         );
     }
 

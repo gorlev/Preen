@@ -1069,6 +1069,8 @@ final class AppModel {
         var appleExpiry: Date?
         var signedIdentifier: String?
         var appleSerial: String?
+        var capabilities: [BundleCapabilities] = []
+        var note: String?
         var appleFolder: URL?
         defer { if let appleFolder { try? FileManager.default.removeItem(at: appleFolder) } }
         switch request.mode {
@@ -1094,21 +1096,38 @@ final class AppModel {
                                                     on: device, in: apps)
                 }
                 let appName = library.first { $0.id == libraryID }?.name ?? bundleIdentifier
+                let chosen = options
+                let needed = await Task.detached(priority: .userInitiated) {
+                    AppCapabilities.needed(by: ipaURL, options: chosen)
+                }.value
                 do {
                     let provisioning = try await appleProvisioning(
                         for: device,
                         bundleIdentifier: request.inPlace?.bundleIdentifier
                             ?? (options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier),
                         existingAppID: request.inPlace?.appID,
-                        appName: options.displayName.isEmpty ? appName : options.displayName)
+                        appName: options.displayName.isEmpty ? appName : options.displayName,
+                        capabilities: needed)
                     appleFolder = provisioning.p12URL.deletingLastPathComponent()
+                    let needsNetwork = needed.contains { $0.entitlements.contains(AppCapabilities.networkExtension) }
+                    if appleTeam?.isFree ?? true {
+                        if needsNetwork { note = Self.freeAccountVPNText }
+                    } else {
+                        capabilities = needed
+                        // A renewal keeps an app that already runs without it.
+                        if provisioning.missingEntitlements.contains(AppCapabilities.networkExtension),
+                           !request.isAutomaticRefresh {
+                            job.fail(String(localized: "Bu uygulamanın App ID'sinde Network Extensions açık değil; VPN'i çalışmazdı. Hiçbir şey kurulmadı. developer.apple.com adresinde App ID için Network Extensions'ı açıp yeniden deneyin.")); return
+                        }
+                    }
                     options.bundleIdentifier = provisioning.bundleIdentifier
                     appleExpiry = provisioning.expiresAt
                     appleSerial = provisioning.certificateSerial
                     signedIdentifier = CertificateImporter.parseProvisionFile(at: provisioning.profileURL)?
                         .applicationIdentifier
                     identity = .files(p12: provisioning.p12URL, password: provisioning.p12Password,
-                                      profile: provisioning.profileURL)
+                                      profile: provisioning.profileURL,
+                                      extensionProfiles: provisioning.extensionProfiles)
                 } catch is CancellationError {
                     job.fail(String(localized: "Apple ID girişi iptal edildi.")); return
                 } catch {
@@ -1124,6 +1143,7 @@ final class AppModel {
             do {
                 readyURL = try await sign(ipaURL, identity: identity, job: job, options: options)
                 workFolder = readyURL.deletingLastPathComponent()
+                if let note { job.notes.append(note) }
             } catch {
                 job.fail(String(localized: "İmzalama başarısız: \(error.localizedDescription)")); return
             }
@@ -1157,7 +1177,7 @@ final class AppModel {
                           version: version, ipaURL: ipaURL,
                           // Custom entitlements may name another one.
                           applicationIdentifier: options.entitlementsURL == nil ? signedIdentifier : nil,
-                          certificateSerial: appleSerial)
+                          certificateSerial: appleSerial, capabilities: capabilities)
             // The device page lists the apps once; show it the new one.
             if appList(for: device)?.loadedAt != nil {
                 Task { await loadInstalledApps(for: device) }
@@ -1192,6 +1212,25 @@ final class AppModel {
                 library[idx].signedWithCertificate = signerName(request)
             }
         }
+    }
+
+    /// Said before the install, and again with the finished one.
+    static var freeAccountVPNText: String {
+        String(localized: "Bu uygulamada VPN (ağ uzantısı) var. Apple bunu ücretsiz hesaplarda imzalatmaz: uygulama kurulur, ama VPN'i çalışmaz. VPN için ücretli bir Apple Developer hesabı gerekir.")
+    }
+
+    /// Whether the .ipa behind an install has a network extension. False when
+    /// that cannot be told before the download.
+    func hasNetworkExtension(_ app: LibraryApp) async -> Bool {
+        guard let url = app.localIPAURL else { return false }
+        return await Task.detached(priority: .userInitiated) { AppCapabilities.hasNetworkExtension(url) }.value
+    }
+
+    func hasNetworkExtension(_ app: StoreApp, version: AppVersion) async -> Bool {
+        if let local = await existingDownload(app, version: version, platform: nil) {
+            return await Task.detached(priority: .userInitiated) { AppCapabilities.hasNetworkExtension(local) }.value
+        }
+        return await RemoteIPAInspector.shared.hasNetworkExtension(version.downloadURL)
     }
 
     private func signerName(_ request: InstallRequest) -> String? {

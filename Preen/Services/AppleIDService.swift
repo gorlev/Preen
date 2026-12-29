@@ -81,7 +81,7 @@ struct AppleProvisioning: Sendable {
     var profileURL: URL
     /// The rewritten identifier to sign with (`<original>.<TEAMID>`).
     /// Extensions keep their suffix after it (`<original>.<TEAMID>.widget`)
-    /// and are signed with this same profile.
+    /// and are signed with this same profile, unless they have their own.
     var bundleIdentifier: String
     var expiresAt: Date
     var teamID: String
@@ -89,6 +89,18 @@ struct AppleProvisioning: Sendable {
     var appGroupIdentifier: String
     /// Serial of the development certificate inside the .p12.
     var certificateSerial: String
+    /// Profiles of extensions with an App ID of their own, by bundle id.
+    var extensionProfiles: [String: URL] = [:]
+    /// Requested entitlements that Apple's profiles do not allow.
+    var missingEntitlements: [String] = []
+}
+
+/// The profile of one extension, as the backend returns it.
+struct ExtensionProfileReply: Decodable, Equatable, Sendable {
+    var bundleIdentifier: String
+    var profilePath: String
+    var applicationIdentifier: String?
+    var certificateSerials: [String]
 }
 
 struct AppleAccountUsage: Sendable {
@@ -234,10 +246,11 @@ enum AppleIDService {
 
     /// Blocking (call off the main actor). Registers the device, ensures the
     /// certificate and App ID (+ app group), downloads the profile, writes the
-    /// .p12 and .mobileprovision into a fresh temp folder.
+    /// .p12 and .mobileprovision into a fresh temp folder. A paid team also
+    /// gets the `capabilities` turned on.
     static func provision(teamID: String, deviceUDID: String, deviceName: String, deviceKind: Device.Kind,
                           bundleIdentifier: String, existingAppID: String? = nil,
-                          appName: String) throws -> AppleProvisioning {
+                          appName: String, capabilities: [BundleCapabilities] = []) throws -> AppleProvisioning {
         let fileManager = FileManager.default
         let folder = fileManager.temporaryDirectory
             .appendingPathComponent("Preen-AppleID-\(UUID().uuidString)", isDirectory: true)
@@ -252,7 +265,7 @@ enum AppleIDService {
         do {
             let response = call {
                 preen_appleid_provision(teamID, deviceUDID, deviceName, kind, bundleIdentifier,
-                                        existingAppID ?? "", appName, output)
+                                        existingAppID ?? "", appName, json(capabilities), output)
             }
             let dto: ProvisionDTO = try decode(response)
             return AppleProvisioning(p12URL: URL(fileURLWithPath: dto.p12Path),
@@ -262,7 +275,11 @@ enum AppleIDService {
                                      expiresAt: Date(timeIntervalSince1970: dto.expiresAt),
                                      teamID: dto.teamID,
                                      appGroupIdentifier: dto.appGroupIdentifier,
-                                     certificateSerial: dto.certificateSerial)
+                                     certificateSerial: dto.certificateSerial,
+                                     extensionProfiles: Dictionary(uniqueKeysWithValues: dto.extensions.map {
+                                         ($0.bundleIdentifier, URL(fileURLWithPath: $0.profilePath))
+                                     }),
+                                     missingEntitlements: dto.missingEntitlements)
         } catch {
             try? fileManager.removeItem(at: folder)
             throw error
@@ -291,6 +308,12 @@ enum AppleIDService {
     /// launching).
     static func revokeCertificate(teamID: String, serial: String) throws {
         try expectOK(call { preen_appleid_revoke_certificate(teamID, serial) })
+    }
+
+    /// `capabilities` the way the backend reads them.
+    static func json(_ capabilities: [BundleCapabilities]) -> String {
+        guard !capabilities.isEmpty, let data = try? JSONEncoder().encode(capabilities) else { return "" }
+        return String(decoding: data, as: UTF8.self)
     }
 
     // MARK: - Plumbing
@@ -324,6 +347,8 @@ enum AppleIDService {
         var expiresAt: Double
         var teamID: String
         var certificateSerial: String
+        var extensions: [ExtensionProfileReply]
+        var missingEntitlements: [String]
     }
 
     private struct UsageDTO: Decodable {

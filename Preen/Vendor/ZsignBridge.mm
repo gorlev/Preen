@@ -2,6 +2,7 @@
 #import "ZsignBridge.h"
 #import "BundlePatcher.h"
 
+#include <list>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,7 @@ static NSError *ZsignError(NSString *message) {
     if ((self = [super init])) {
         _plistEdits = @[];
         _injectionPaths = @[];
+        _extensionProvisionPaths = @{};
     }
     return self;
 }
@@ -104,6 +106,22 @@ static NSError *ZsignError(NSString *message) {
                 }
             }
 
+            std::list<ZSignAsset> extensionAssets;
+            ZBundle bundle;
+            if (!options.adhoc) {
+                for (NSString *identifier in options.extensionProvisionPaths) {
+                    extensionAssets.emplace_back();
+                    if (!extensionAssets.back().Init("", options.p12Path.fileSystemRepresentation,
+                                                     options.extensionProvisionPaths[identifier].fileSystemRepresentation,
+                                                     "", (options.password ?: @"").UTF8String, false, true, false)) {
+                        failure = ZsignError(NSLocalizedString(@"Sertifika, parola veya profil geçersiz.", nil));
+                        break;
+                    }
+                    bundle.SetExtensionAsset(identifier.UTF8String, &extensionAssets.back());
+                }
+                if (failure) break;
+            }
+
             // 2. Unpack the IPA into a temporary folder.
             if (!Zip::Extract(inputPath.fileSystemRepresentation, payloadDir.fileSystemRepresentation)) {
                 failure = ZsignError(NSLocalizedString(@"IPA arşivi açılamadı.", nil));
@@ -133,7 +151,6 @@ static NSError *ZsignError(NSString *message) {
             //    Bundle ID, name and version were already written by the patcher
             //    (so plist overrides can win), and the load commands for injected
             //    items are in place, so zsign gets no overrides or dylibs here.
-            ZBundle bundle;
             const bool signed_ok = bundle.SignFolder(&asset, string(appPath.fileSystemRepresentation),
                                                      "", "", "",
                                                      vector<string>(), vector<string>(),

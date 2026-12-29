@@ -78,13 +78,35 @@ struct ProfileRequest: Equatable, Sendable {
     var appName: String
     /// An existing folder the profile is written into.
     var outputFolder: URL
+    /// What the app needs beyond a usual profile. A free team gets none of it.
+    var capabilities: [BundleCapabilities] = []
+}
+
+/// The profile of an extension that has an App ID of its own.
+struct ExtensionProfile: Equatable, Sendable {
+    var bundleIdentifier: String
+    var fileURL: URL
+    var applicationIdentifier: String?
+    var certificateSerials: [String]
+
+    init(bundleIdentifier: String, fileURL: URL, applicationIdentifier: String?, certificateSerials: [String]) {
+        (self.bundleIdentifier, self.fileURL) = (bundleIdentifier, fileURL)
+        (self.applicationIdentifier, self.certificateSerials) = (applicationIdentifier, certificateSerials)
+    }
+
+    init(_ reply: ExtensionProfileReply) {
+        self.init(bundleIdentifier: reply.bundleIdentifier, fileURL: URL(fileURLWithPath: reply.profilePath),
+                  applicationIdentifier: reply.applicationIdentifier, certificateSerials: reply.certificateSerials)
+    }
 }
 
 struct RenewedProfile: Equatable, Sendable {
     var fileURL: URL
     var applicationIdentifier: String
     var certificateSerials: [String]
+    /// The first day on which one of the profiles ends.
     var expiresAt: Date?
+    var extensions: [ExtensionProfile] = []
 }
 
 /// What an app is signed with.
@@ -99,6 +121,11 @@ struct AppProvision: Equatable, Sendable {
     /// The certificates the profile allows.
     var certificateSerials: [String]
     var expiresAt: Date?
+    var extensions: [ExtensionProfile] = []
+    /// Requested entitlements that Apple's profiles do not allow.
+    var missingEntitlements: [String] = []
+    /// What was requested, to be noted for renewals.
+    var capabilities: [BundleCapabilities] = []
 }
 
 /// The result of trying every way to reach this phone's services.

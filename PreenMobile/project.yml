@@ -110,6 +110,10 @@ targets:
         group: Shared
       - path: ../Preen/Services/RemoteIPAInspector.swift
         group: Shared
+      - path: ../Preen/Services/AppCapabilities.swift
+        group: Shared
+      - path: ../Preen/Services/ZipFile.swift
+        group: Shared
       - path: ../Preen/Services/BundlePatcher.h
         group: Shared
       - path: ../Preen/Services/BundlePatcher.mm

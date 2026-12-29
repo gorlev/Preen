@@ -47,6 +47,10 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     /// Set on installs made on the phone, whose options are what the user chose
     /// there. Earlier phone apps could not change them and do not set it.
     var optionsSetOnPhone: Bool?
+    /// What Apple had to allow for this install, with the extensions that have
+    /// a profile of their own; a renewal needs all of these profiles. Nil for
+    /// most apps and in records of earlier Preen versions.
+    var capabilities: [BundleCapabilities]?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

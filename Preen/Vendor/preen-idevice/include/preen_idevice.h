@@ -273,10 +273,17 @@ char *preen_appleid_logout(void);
 // bundleIdentifier,appGroupIdentifier,expiresAt (Unix seconds),teamID,
 // certificateSerial}. With existing_app_id (may be NULL) the profile is for that
 // App ID of the team, bundle_id stays as given and no app group is set up.
+// capabilities (may be NULL) is a JSON list of {suffix,entitlements}: what the
+// app ("") and its extensions (".tunnel") need a paid team's App IDs to allow.
+// The extensions in it get an App ID and profile of their own, returned as
+// extensions:[{bundleIdentifier,profilePath,applicationIdentifier,
+// certificateSerials,expiresAt}]. missingEntitlements lists what Apple did not
+// allow. expiresAt is the earliest of all profiles.
 char *preen_appleid_provision(const char *team_id, const char *device_udid,
                               const char *device_name, const char *device_kind,
                               const char *bundle_id, const char *existing_app_id,
-                              const char *app_name, const char *output_dir);
+                              const char *app_name, const char *capabilities,
+                              const char *output_dir);
 
 // Blocking. Returns {appIDsAvailable,appIDsUsed,devices,certificates:[{serial,
 // name,machineName,expires}],appIDs:[{identifier,name,expires}]}. "expires" is
@@ -310,11 +317,14 @@ char *preen_appleid_restore_session(void);
 /// {"profilePath","bundleIdentifier","expiresAt","teamID","profileUUID",
 /// "applicationIdentifier","certificateSerials":["…"]} or
 /// {"error","kind","code"}. Serials are uppercase hex without leading zeros.
+/// `capabilities`, "extensions" and "missingEntitlements" are as for
+/// preen_appleid_provision; the extensions' profiles have to be installed too.
 char *preen_appleid_renew_profile(const char *team_id, const char *device_udid,
                                   const char *device_name,
                                   const char *bundle_id,
                                   const char *existing_app_id,
-                                  const char *app_name, const char *output_dir);
+                                  const char *app_name, const char *capabilities,
+                                  const char *output_dir);
 
 /// Like preen_appleid_provision, for an app signed on the iPhone with the
 /// certificate it shares with the Mac. That certificate is only looked up:
@@ -329,6 +339,7 @@ char *preen_appleid_provision_shared(const char *team_id,
                                      const char *bundle_id,
                                      const char *existing_app_id,
                                      const char *app_name,
+                                     const char *capabilities,
                                      const char *output_dir);
 
 /// Makes a signing certificate for the team, for an iPhone that shares none

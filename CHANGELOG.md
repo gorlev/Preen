@@ -8,6 +8,14 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- Apps with a VPN can be signed with a **paid Apple ID**. When an app or one of its extensions
+  asks for Network Extensions or Access Wi-Fi Information, Preen turns these on for its App ID,
+  and an app with a VPN gets an App ID and a profile for each of its extensions. Renewing on the
+  iPhone renews all of these profiles. No other app changes.
+- With a free account, Preen says before the install that an app's VPN will not work, because
+  Apple allows it only with a paid account.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

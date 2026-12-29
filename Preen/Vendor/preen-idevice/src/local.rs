@@ -866,6 +866,8 @@ pub(crate) struct Profile {
     /// Of the certificates an app signed for this profile may use, in
     /// uppercase hex without leading zeros.
     pub(crate) certificate_serials: Vec<String>,
+    /// Everything an app signed for this profile may claim.
+    pub(crate) entitlements: plist::Dictionary,
 }
 
 impl Profile {
@@ -927,6 +929,7 @@ pub(crate) fn parse_profile(bytes: &[u8]) -> Option<Profile> {
             .flatten()
             .filter_map(|value| certificate_serial(value.as_data()?))
             .collect(),
+        entitlements: entitlements.cloned().unwrap_or_default(),
     };
     // Any other property list would parse too.
     (profile.uuid.is_some() && profile.expires_at.is_some()).then_some(profile)
@@ -1620,6 +1623,13 @@ mod tests {
             created_at: Some("2026-12-20T08:30:00Z".to_string()),
             expires_at: Some("2026-12-27T08:30:00Z".to_string()),
             certificate_serials: Vec::new(),
+            entitlements: plist::Dictionary::from_iter([
+                (
+                    "application-identifier".to_string(),
+                    plist::Value::from("ABCDE12345.com.example.app"),
+                ),
+                ("get-task-allow".to_string(), plist::Value::from(true)),
+            ]),
         };
         let message = signed_message(PROFILE.as_bytes());
         assert_eq!(parse_profile(&message).as_ref(), Some(&expected));

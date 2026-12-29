@@ -4,6 +4,7 @@
 #include "openssl.h"
 #include <vector>
 #include <list>
+#include <map>
 #include <set>
 
 class ZBundle
@@ -36,6 +37,10 @@ public:
 					bool bEnableCache,
 					bool bRemoveProvision = false);
 
+	// Signs the extension with this bundle id with an asset and profile of its
+	// own. The asset has to live until SignFolder returns.
+	void SetExtensionAsset(const string& strBundleId, ZSignAsset* pSignAsset);
+
 private:
 	bool SignNode(jvalue& jvNode);
 	void GetNodeChangedFiles(jvalue& jvNode);
@@ -57,6 +62,7 @@ private:
 	bool			m_bRemoveProvision;
 	ZSignAsset*		m_pSignAsset;
 	list<ZSignAsset>*	m_pSignAssets;
+	map<string, ZSignAsset*>	m_mapExtensionAssets;
 	vector<string>	m_arrInjectDylibs;
 	set<string>		m_setRemoveDylibs;
 

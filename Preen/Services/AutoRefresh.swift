@@ -54,7 +54,7 @@ extension AppModel {
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
                        bundleIdentifier: String, expiresAt: Date? = nil,
                        version: String?, ipaURL: URL, applicationIdentifier: String? = nil,
-                       certificateSerial: String? = nil) {
+                       certificateSerial: String? = nil, capabilities: [BundleCapabilities] = []) {
         let expiry: Date? = switch request.mode {
         case .certificate: request.certificate?.expirationDate
         case .appleID: expiresAt
@@ -85,7 +85,8 @@ extension AppModel {
             applicationIdentifier: applicationIdentifier,
             inPlaceAppID: request.mode == .appleID ? request.inPlace?.appID : nil,
             certificateSerial: request.mode == .appleID ? certificateSerial
-                : request.mode == .certificate ? request.certificate.flatMap(serial(of:)) : nil
+                : request.mode == .certificate ? request.certificate.flatMap(serial(of:)) : nil,
+            capabilities: capabilities.isEmpty ? nil : capabilities
         )
         // The Library moved on during the install to a version this device
         // cannot run, or to an older one: keep the file just installed.

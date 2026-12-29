@@ -404,3 +404,5 @@
 "%@ sürümüne güncellendi" = "Mise à jour vers la version %@";
 "Preen kapanıyor" = "Preen se ferme";
 "Kurulurken Preen kapanır. Birkaç saniye sonra yeniden açın. Ayarlarınız ve uygulama listeniz yerinde kalır." = "Preen se ferme pendant l’installation. Rouvrez-la au bout de quelques secondes. Vos réglages et la liste des apps sont conservés.";
+"Bu uygulamada VPN (ağ uzantısı) var. Apple bunu ücretsiz hesaplarda imzalatmaz: uygulama kurulur, ama VPN'i çalışmaz. VPN için ücretli bir Apple Developer hesabı gerekir." = "Cette app contient un VPN (extension réseau). Apple ne permet pas de le signer avec un compte gratuit : l’app sera installée, mais son VPN ne fonctionnera pas. Le VPN nécessite un compte Apple Developer payant.";
+"Bu uygulamanın App ID'sinde Network Extensions açık değil; VPN'i çalışmazdı. Hiçbir şey kurulmadı. developer.apple.com adresinde App ID için Network Extensions'ı açıp yeniden deneyin." = "Network Extensions n’est pas activé pour l’App ID de cette app, son VPN ne fonctionnerait donc pas. Rien n’a été installé. Activez Network Extensions pour l’App ID sur developer.apple.com, puis réessayez.";

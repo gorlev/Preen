@@ -23,6 +23,12 @@ struct InstallSheet: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.warn)
                         .padding(.top, 14)
+                } else if model.lacksVPN(app) {
+                    Text(PhoneProblem(.vpnNeedsPaidAccount).message)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 14)
                 } else if model.mayNotOpen(app), let minimum = app.minOSVersion {
                     Text("iOS \(minimum) için yapılmış bir sürüm. Bu iPhone'da açılmayabilir.")
                         .font(.subheadline)

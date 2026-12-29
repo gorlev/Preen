@@ -101,6 +101,10 @@ enum InstallRules {
                       replaces: copy)
     }
 
+    static func isFree(_ teamID: String, in account: PhoneTransfer.Account) -> Bool {
+        account.teams.first { $0.id == teamID }?.isFree == true
+    }
+
     // MARK: Refusals
 
     /// Why this phone cannot run an app, as far as it is known.
@@ -140,8 +144,12 @@ enum InstallRules {
             return PhoneProblem(.otherApplication, details: "\(provision.applicationIdentifier) ≠ \(identifier)")
         }
         let serial = RenewalRules.normalized(provision.certificateSerial)
-        guard provision.certificateSerials.map(RenewalRules.normalized).contains(serial) else {
+        guard ([provision.certificateSerials] + provision.extensions.map(\.certificateSerials))
+            .allSatisfy({ $0.map(RenewalRules.normalized).contains(serial) }) else {
             return PhoneProblem(.otherCertificate, details: "certificate \(serial) is not in the profile")
+        }
+        if provision.missingEntitlements.contains(AppCapabilities.networkExtension) {
+            return PhoneProblem(.networkExtensionsOff, details: provision.applicationIdentifier)
         }
         return nil
     }

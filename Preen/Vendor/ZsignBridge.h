@@ -21,6 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSString *p12Path;
 @property (nonatomic, copy, nullable) NSString *provisionPath;
 @property (nonatomic, copy, nullable) NSString *password;
+/// Profiles of extensions that have an App ID of their own, by the bundle id
+/// they are signed with. They keep that profile's entitlements; every other
+/// extension is signed with the app's profile.
+@property (nonatomic, copy) NSDictionary<NSString *, NSString *> *extensionProvisionPaths;
 /// Entitlements plist to sign with instead of the profile's.
 @property (nonatomic, copy, nullable) NSString *entitlementsPath;
 

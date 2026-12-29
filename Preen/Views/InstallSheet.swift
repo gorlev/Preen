@@ -107,6 +107,9 @@ struct InstallSheet: View {
     /// The local .ipa has the App Store's encryption: it can only be installed
     /// with the signature it has.
     @State private var isEncrypted = false
+    /// The app has a VPN or another network extension, which a free account
+    /// cannot sign.
+    @State private var hasNetworkExtension = false
 
     private var versions: [AppVersion] { target.versions ?? [] }
     private var selectedVersion: AppVersion? {
@@ -423,16 +426,24 @@ struct InstallSheet: View {
         destination == .device && mode != .keepSignature && isCheckingDevice && existingInstall(on: selectedDevice) != nil
     }
 
+    private var lacksVPN: Bool {
+        mode == .appleID && hasNetworkExtension && !options.removeExtensions && model.isSignedInWithAppleID
+            && model.appleTeam?.isFree ?? true
+    }
+
     private func detectPlatform() async {
         isDetectingPlatform = true
+        hasNetworkExtension = false
         switch target {
         case .store(let app, _):
             if let version = selectedVersion {
                 appPlatform = await model.platform(of: app, version: version)
+                hasNetworkExtension = await model.hasNetworkExtension(app, version: version)
             }
         case .local(let app):
             appPlatform = await model.platform(of: app)
             if let url = app.localIPAURL { isEncrypted = await model.isEncrypted(url) }
+            hasNetworkExtension = await model.hasNetworkExtension(app)
         }
         isDetectingPlatform = false
         restoreSelection()
@@ -464,6 +475,13 @@ struct InstallSheet: View {
                 }
 
                 missingSignerSection
+                if lacksVPN {
+                    Section {
+                        Label(AppModel.freeAccountVPNText, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 installedCopySection
 
                 if !options.injections.isEmpty {
@@ -564,6 +582,7 @@ struct InstallSheet: View {
         if showsOptions { return 600 }
         var height: CGFloat = target.versions == nil ? 245 : 285
         if needsSigner { height += 80 }
+        if lacksVPN { height += 80 }
         switch installedCopyIssue {
         case .refused: height += 190
         case .second: height += 80

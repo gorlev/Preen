@@ -30,7 +30,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="{{base}}assets/favicon-32.png">
   <link rel="apple-touch-icon" href="{{base}}assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="{{base}}styles.css?v=12">
+  <link rel="stylesheet" href="{{base}}styles.css?v=13">
   <script>
     document.documentElement.classList.add('js');
     // An iPad introduces itself as a Mac, but no Mac has a touch screen.
@@ -232,35 +232,15 @@
 
         <div class="install" id="install">
           <h3 class="install-title">{{install.title}}</h3>
-          <div class="ways">
-            <article class="way way-appleid reveal">
-              <h4>{{install.mac.title}}</h4>
-              <p class="way-for">{{install.mac.for}}</p>
-              <ol class="install-steps">
-              <li>{{install.mac.1}}</li>
-              <li>{{install.mac.2}}</li>
-              <li>{{install.mac.3}}</li>
-              </ol>
-              <div class="install-actions">
-                <a class="btn btn-primary btn-small not-ios" href="https://github.com/gorlev/Preen/releases/latest" data-download><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{hero.08}}</a>
-                <button type="button" class="btn btn-primary btn-small only-ios" data-share="{{url}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 14V3.5m0 0L8.5 7M12 3.5 15.5 7M8 10.5H6.5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{install.share}}</span></button>
-              </div>
-            </article>
-
-            <article class="way reveal">
-              <h4>{{install.other.title}}</h4>
-              <p class="way-for">{{install.other.for}}</p>
-              <ol class="install-steps">
-              <li>{{install.other.1}}</li>
-              <li>{{install.other.2}}</li>
-              </ol>
-              <div class="install-actions" data-phone-source="{{base}}source.json">
-                <a class="btn btn-secondary btn-small" href="altstore://source?url=https://gorlev.github.io/Preen/source.json">AltStore</a>
-                <a class="btn btn-secondary btn-small" href="sidestore://source?url=https://gorlev.github.io/Preen/source.json">SideStore</a>
-                <a class="btn btn-secondary btn-small" href="https://github.com/gorlev/Preen/releases" data-ipa><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{install.ipa}}</a>
-              </div>
-              <p class="install-soon" data-phone-soon hidden>{{install.soon}}</p>
-            </article>
+          <p class="install-lead">{{install.lead}}</p>
+          <ol class="install-steps reveal">
+            <li>{{install.mac.1}}</li>
+            <li>{{install.mac.2}}</li>
+            <li>{{install.mac.3}}</li>
+          </ol>
+          <div class="install-actions">
+            <a class="btn btn-primary btn-small not-ios" href="https://github.com/gorlev/Preen/releases/latest" data-download><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{hero.08}}</a>
+            <button type="button" class="btn btn-primary btn-small only-ios" data-share="{{url}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 14V3.5m0 0L8.5 7M12 3.5 15.5 7M8 10.5H6.5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{install.share}}</span></button>
           </div>
         </div>
       </div>
@@ -667,6 +647,6 @@
   </div>
 
   <script id="i18n" type="application/json">{{i18njson}}</script>
-  <script src="{{base}}script.js?v=10" defer></script>
+  <script src="{{base}}script.js?v=11" defer></script>
 </body>
 </html>

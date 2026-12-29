@@ -292,26 +292,6 @@
     });
   }
 
-  // Preen for the iPhone: the newest file in the source other tools read too.
-  var phoneSource = document.querySelector('[data-phone-source]');
-  if (phoneSource && window.fetch) {
-    fetch(phoneSource.getAttribute('data-phone-source')).then(function (response) {
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error(response.status);
-      return response.json();
-    }).then(function (source) {
-      var app = source && source.apps && source.apps[0];
-      var newest = app && app.versions && app.versions[0];
-      if (newest && /^https:\/\/github\.com\/gorlev\/Preen\//.test(newest.downloadURL)) {
-        phoneSource.querySelector('[data-ipa]').href = newest.downloadURL;
-      } else {
-        // Nothing to add or download yet.
-        phoneSource.hidden = true;
-        document.querySelector('[data-phone-soon]').hidden = false;
-      }
-    }).catch(function () { /* keep the links */ });
-  }
-
   // Sends the page to the Mac with AirDrop or Messages, or copies its address.
   document.querySelectorAll('[data-share]').forEach(function (button) {
     button.addEventListener('click', function () {

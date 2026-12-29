@@ -34,6 +34,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) BOOL removeDeviceLimits;
 /// UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace.
 @property (nonatomic) BOOL enableFileSharing;
+/// Adds a URL scheme only this app has, `preen-app-<bundle id>`, so that Preen
+/// on the iPhone can open it (iOS apps only).
+@property (nonatomic) BOOL addsOpenScheme;
 /// Applied last, in order, so they win over the options above.
 @property (nonatomic, copy) NSArray<ZsignPlistEdit *> *plistEdits;
 

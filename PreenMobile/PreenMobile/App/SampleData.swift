@@ -170,7 +170,7 @@ enum SampleData {
                                    autoRefresh: true, installedVersion: "3.0",
                                    applicationIdentifier: "TEAM.\(bundleID)")
         return ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: "3.0",
-                          isPreen: bundleID == ownID)
+                          isPreen: bundleID == ownID, openURL: URL(string: "\(AppLink.prefix)\(bundleID.lowercased())://"))
     }
 
     private static func origins(of apps: [ManagedApp]) -> [AppOrigin] {

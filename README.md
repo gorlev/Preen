@@ -105,6 +105,8 @@
 - Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
   of them when a source has a new version. You can also skip a version or turn updates off.
 - Change an app's name, icon and other signing options before it is installed.
+- It also runs on the iPad with a layout of its own. This is experimental: it has not been
+  tried on a real iPad yet.
 - A `preen://source?url=…` link on a web page adds a source there and on the Mac.
 - It signs with a free or paid Apple ID or your own certificate. On the same network, both
   apps keep each other up to date; you can also send your certificates from the Mac.

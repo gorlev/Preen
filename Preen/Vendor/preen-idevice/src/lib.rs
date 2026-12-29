@@ -1061,6 +1061,7 @@ const APP_ATTRIBUTES: &[&str] = &[
     "ProfileValidated",
     "ApplicationDSID",
     "Entitlements",
+    "CFBundleURLTypes",
 ];
 
 #[derive(Debug, PartialEq)]
@@ -1079,6 +1080,8 @@ struct InstalledApp {
     /// The signed `application-identifier`. iOS lets another copy replace this
     /// one only when it is signed with the same value.
     app_id: Option<String>,
+    /// The URL schemes that open the app.
+    url_schemes: Vec<String>,
 }
 
 async fn installed_apps(udid: String) -> Result<Vec<InstalledApp>, String> {
@@ -1186,6 +1189,16 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
             .filter(|team| !team.is_empty())
     });
 
+    let url_schemes = info
+        .get("CFBundleURLTypes")
+        .and_then(|value| value.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|kind| kind.as_dictionary()?.get("CFBundleURLSchemes")?.as_array())
+        .flatten()
+        .filter_map(|scheme| scheme.as_string().map(str::to_owned))
+        .collect();
+
     Some(InstalledApp {
         bundle_id,
         name,
@@ -1195,6 +1208,7 @@ fn installed_app(info: &plist::Dictionary) -> Option<InstalledApp> {
         debuggable,
         team_id,
         app_id,
+        url_schemes,
     })
 }
 
@@ -1203,7 +1217,7 @@ fn installed_apps_json(apps: &[InstalledApp]) -> String {
         .iter()
         .map(|app| {
             format!(
-                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"debuggable\":{},\"teamId\":{},\"appId\":{}}}",
+                "{{\"bundleId\":{},\"name\":{},\"version\":{},\"build\":{},\"sideloaded\":{},\"debuggable\":{},\"teamId\":{},\"appId\":{},\"urlSchemes\":[{}]}}",
                 json_str(&app.bundle_id),
                 json_str(&app.name),
                 json_str(&app.version),
@@ -1218,6 +1232,11 @@ fn installed_apps_json(apps: &[InstalledApp]) -> String {
                     .as_deref()
                     .map(json_str)
                     .unwrap_or_else(|| "null".to_string()),
+                app.url_schemes
+                    .iter()
+                    .map(|scheme| json_str(scheme))
+                    .collect::<Vec<_>>()
+                    .join(","),
             )
         })
         .collect::<Vec<_>>();
@@ -1506,8 +1525,19 @@ mod tests {
             "A1B2C3D4E5.com.example.app.A1B2C3D4E5".into(),
         );
         entitlements.insert("get-task-allow".into(), true.into());
+        let mut kind = plist::Dictionary::new();
+        kind.insert(
+            "CFBundleURLSchemes".into(),
+            plist::Value::Array(vec!["app".into(), "app-two".into()]),
+        );
+        // A type without schemes, as some apps have, is skipped.
+        let kinds = vec![
+            plist::Value::Dictionary(plist::Dictionary::new()),
+            plist::Value::Dictionary(kind),
+        ];
         let info = app_info(&[
             ("CFBundleIdentifier", "com.example.app.A1B2C3D4E5".into()),
+            ("CFBundleURLTypes", plist::Value::Array(kinds)),
             ("CFBundleName", "App".into()),
             ("CFBundleShortVersionString", "1.2".into()),
             ("ProfileValidated", true.into()),
@@ -1519,7 +1549,7 @@ mod tests {
         assert_eq!(app.version, "1.2");
         assert_eq!(
             installed_apps_json(&[app]),
-            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"debuggable\":true,\"teamId\":\"A1B2C3D4E5\",\"appId\":\"A1B2C3D4E5.com.example.app.A1B2C3D4E5\"}]"
+            "[{\"bundleId\":\"com.example.app.A1B2C3D4E5\",\"name\":\"App\",\"version\":\"1.2\",\"build\":\"\",\"sideloaded\":true,\"debuggable\":true,\"teamId\":\"A1B2C3D4E5\",\"appId\":\"A1B2C3D4E5.com.example.app.A1B2C3D4E5\",\"urlSchemes\":[\"app\",\"app-two\"]}]"
         );
     }
 

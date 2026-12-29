@@ -11,6 +11,8 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
     var isPreen: Bool
     /// The user's certificate it was signed with, when it is on this phone.
     var certificate: PhoneCertificate?
+    /// Opens the app; nil when nothing is known that opens only this one.
+    var openURL: URL?
 
     var id: UUID { record.id }
     var name: String { record.appName }

@@ -217,6 +217,13 @@ xcodebuild -project PreenMobile.xcodeproj -scheme PreenMobile \
 The simulator shows any screen with made-up data: launch the app with `--sample <name>`, see
 `App/SampleData.swift`.
 
+One build runs on the iPhone and the iPad. Texts that name the device have a form for each in
+the `Localizable.stringsdict` files (`NSStringDeviceSpecificRuleType`); in the Mac app,
+`Device.Kind.naming` turns a text about the iPhone into one about the iPad.
+
+iOS opens another app only by a URL scheme. Both apps therefore add `preen-app-<bundle id>` to
+what they sign (`addsOpenScheme`), and `AppLink` picks the link for the Open button.
+
 ## Third-party licenses
 
 Preen.app contains code under MIT, BSD, Apache-2.0, MPL-2.0, zlib and LGPL licenses (Sparkle,

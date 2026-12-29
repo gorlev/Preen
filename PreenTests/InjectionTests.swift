@@ -34,6 +34,21 @@ struct InjectionTests {
         #expect(!commands.contains("/var/jb/usr/lib/libsubstrate.dylib"))
     }
 
+    /// Preen on the iPhone opens apps by this scheme.
+    @Test func addsASchemeThatOpensOnlyThisApp() throws {
+        let box = try Sandbox()
+        defer { box.remove() }
+        let file = box.app.appendingPathComponent("Info.plist")
+        var info = try #require(NSDictionary(contentsOf: file) as? [String: Any])
+        info["CFBundleURLTypes"] = [["CFBundleURLSchemes": ["sample"]], ["CFBundleURLSchemes": ["preen-app-com.example.old"]]]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: file)
+        let result = try box.sign(injecting: [])
+
+        let signed = try #require(NSDictionary(contentsOf: result.app.appendingPathComponent("Info.plist")))
+        let types = try #require(signed["CFBundleURLTypes"] as? [[String: Any]])
+        #expect(types.compactMap { $0["CFBundleURLSchemes"] as? [String] } == [["sample"], ["preen-app-com.example.sample"]])
+    }
+
     @Test func addsNothingToATweakWithoutHooks() throws {
         let box = try Sandbox()
         defer { box.remove() }

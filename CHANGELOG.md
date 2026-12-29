@@ -19,7 +19,11 @@ version is 0, minor versions may include breaking changes.
   into the order you like.
 - Change an app's name, icon and version number when you install it, allow older iOS versions
   and set the other options that need no files from the Mac. Both apps share the choices.
+- Open, update or remove an installed app right from its page in the sources. Apps signed from
+  now on can always be opened there; earlier ones when they have a link of their own.
 - Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
+- **On the iPad (experimental):** the same app with a layout for wide screens, both
+  orientations and resized windows. It has not been tried on a real iPad yet.
 - Both apps welcome you on the first start and show what Preen does.
 - `preen://` links that add a source work on the iPhone too, and in more forms:
   `preen://source?url=…`, `preen://altstoresource?url=…` and `preen://source/https://…`.

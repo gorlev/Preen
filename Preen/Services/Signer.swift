@@ -67,6 +67,7 @@ enum Signer {
         target.minimumOSVersion = options.supportOlderOS ? SigningOptions.olderOSVersion : nil
         target.removeDeviceLimits = options.removeDeviceLimits
         target.enableFileSharing = options.enableFileSharing
+        target.addsOpenScheme = true
         target.removeExtensions = options.removeExtensions
         target.iconPath = options.iconURL?.path
         target.injectionPaths = options.injections.map(\.path)

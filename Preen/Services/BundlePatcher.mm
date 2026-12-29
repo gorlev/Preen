@@ -404,6 +404,29 @@ static id ReplacedBundleId(id value, NSString *oldId, NSString *newId) {
         info[@"UIFileSharingEnabled"] = @YES;
         info[@"LSSupportsOpeningDocumentsInPlace"] = @YES;
     }
+    if (_options.addsOpenScheme && !isTV) {
+        [self addOpenScheme:info];
+    }
+}
+
+- (void)addOpenScheme:(NSMutableDictionary *)info {
+    static NSString *const prefix = @"preen-app-";
+    NSString *identifier = _options.bundleIdentifier.length ? _options.bundleIdentifier : info[@"CFBundleIdentifier"];
+    if (![identifier isKindOfClass:[NSString class]] || identifier.length == 0) return;
+    NSMutableArray *types = [NSMutableArray array];
+    id current = info[@"CFBundleURLTypes"];
+    if ([current isKindOfClass:[NSArray class]]) {
+        for (id type in current) {
+            // The one from an earlier signature may name another bundle id.
+            NSArray *schemes = [type isKindOfClass:[NSDictionary class]] ? type[@"CFBundleURLSchemes"] : nil;
+            id first = [schemes isKindOfClass:[NSArray class]] ? schemes.firstObject : nil;
+            if ([first isKindOfClass:[NSString class]] && [first hasPrefix:prefix]) continue;
+            [types addObject:type];
+        }
+    }
+    [types addObject:@{ @"CFBundleTypeRole" : @"None",
+                        @"CFBundleURLSchemes" : @[ [prefix stringByAppendingString:identifier.lowercaseString] ] }];
+    info[@"CFBundleURLTypes"] = types;
 }
 
 #pragma mark Icon

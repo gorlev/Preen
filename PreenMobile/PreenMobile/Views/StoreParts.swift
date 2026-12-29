@@ -34,7 +34,8 @@ extension PhoneModel {
     var canOfferApps: Bool { !isBusy || activity == .reading }
 }
 
-/// "Kur", "Güncelle", "Kurulu" or how far the install is, at the end of a row, or as a wide button.
+/// "Kur", "Güncelle", "Aç" or how far the install is, at the end of a row. As
+/// wide buttons it also removes the app.
 struct StoreAction: View {
     let listing: SourcesModel.Listing
     var isWide = false
@@ -52,16 +53,44 @@ struct StoreAction: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(listing.app.name), \(installation.stage.text)"))
         } else if let installed = model.installed(listing) {
-            if installed.isSignedHere, model.sources.updates[installed.id] != nil {
-                button("Güncelle", label: Text("\(listing.app.name), güncelle")) { model.offerUpdate(for: installed.id) }
-            } else {
-                Text("Kurulu").font(isWide ? .headline : .subheadline).foregroundStyle(Color.muted)
-                    .frame(maxWidth: isWide ? .infinity : nil, minHeight: isWide ? 54 : 44)
-            }
+            if isWide { wide(installed) } else { short(installed) }
         } else if let version = model.offeredVersion(of: listing.app) {
             button("Kur", label: Text("\(listing.app.name), kur")) {
                 model.offer(listing.app, version: version, from: listing.source)
             }
+        }
+    }
+
+    private func canUpdate(_ app: ManagedApp) -> Bool { app.isSignedHere && model.sources.updates[app.id] != nil }
+
+    private func updateButton(_ app: ManagedApp) -> some View {
+        button("Güncelle", label: Text("\(listing.app.name), güncelle")) { model.offerUpdate(for: app.id) }
+    }
+
+    @ViewBuilder private func short(_ app: ManagedApp) -> some View {
+        if canUpdate(app) {
+            updateButton(app)
+        } else if OpenButton.isShown(for: app, at: model.now()) {
+            OpenButton(app: app, look: .pill)
+        } else {
+            Text("Kurulu").font(.subheadline).foregroundStyle(Color.muted).frame(minHeight: 44)
+        }
+    }
+
+    private func wide(_ app: ManagedApp) -> some View {
+        VStack(spacing: 6) {
+            let opens = OpenButton.isShown(for: app, at: model.now())
+            if canUpdate(app) {
+                ButtonPair {
+                    if opens { OpenButton(app: app, look: .quiet) }
+                    updateButton(app)
+                }
+            } else if opens {
+                OpenButton(app: app, look: .main)
+            } else {
+                Text("Kurulu").font(.headline).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 54)
+            }
+            RemoveButton(app: app) {}
         }
     }
 

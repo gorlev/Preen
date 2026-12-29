@@ -163,7 +163,7 @@
 "Wi-Fi bekleniyor" = "En attente du Wi-Fi";
 
 /* Own certificates, the first sign-in and the setup from a pairing file. */
-"Apple ID ile giriş yapmanız gerekiyor." = "Vous devez vous connecter avec votre identifiant Apple.";
+"Apple ID ile giriş yapmanız gerekiyor." = "Vous devez vous connecter avec votre Apple ID.";
 "Önce Preen'in kurulumunu tamamlayın." = "Terminez d’abord la configuration de Preen.";
 "Apple oturumu, sertifikalar, eşleştirme bilgisi ve uygulama listesi silinir. Kurulu uygulamalarınız kalır. Yeniden yenilemek için bir bilgisayara bağlanmanız gerekir." = "La session Apple, vos certificats, l’enregistrement de jumelage et la liste des apps seront supprimés. Vos apps installées restent. Pour les actualiser à nouveau, vous devrez vous connecter à un ordinateur.";
 "Bu uygulama Mac'teki bir sertifikayla imzalanmış. Mac'ten yenileyin." = "Cette app a été signée avec un certificat de votre Mac. Actualisez-la depuis le Mac.";
@@ -172,7 +172,7 @@
 "Sertifikanız için yeni bir profil indirip Preen'in ayarlarında ekleyin." = "Téléchargez un nouveau profil pour votre certificat et ajoutez-le dans les réglages de Preen.";
 "Sertifikalar" = "Certificats";
 "Sertifika yok" = "Aucun certificat";
-"Kendi .p12 sertifikanız ve profiliniz varsa uygulamaları Apple ID olmadan imzalayabilirsiniz." = "Avec votre propre certificat .p12 et son profil, vous pouvez signer des apps sans identifiant Apple.";
+"Kendi .p12 sertifikanız ve profiliniz varsa uygulamaları Apple ID olmadan imzalayabilirsiniz." = "Avec votre propre certificat .p12 et son profil, vous pouvez signer des apps sans Apple ID.";
 "Sertifika Ekle" = "Ajouter un certificat";
 "Sertifika ekle" = "Ajouter un certificat";
 "%@ tarihinde doldu" = "Expiré le %@";
@@ -357,3 +357,7 @@
 "Değiştirildi" = "Modifiée";
 "Bu uygulama yalnızca iPad için yayımlanmış." = "Cette app est publiée uniquement pour l’iPad.";
 "Bu görsel okunamadı. Başka bir görsel seçin." = "Impossible de lire cette image. Choisissez-en une autre.";
+"Aç" = "Ouvrir";
+"%@, aç" = "Ouvrir %@";
+"Uygulama açılamadı" = "Impossible d’ouvrir l’app";
+"Ana ekrandan açmayı deneyin." = "Essayez de l’ouvrir depuis l’écran d’accueil.";

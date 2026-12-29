@@ -40,6 +40,7 @@ enum PhoneSigner {
         settings.minimumOSVersion = options.supportOlderOS ? SigningOptions.olderOSVersion : nil
         settings.removeDeviceLimits = options.removeDeviceLimits
         settings.enableFileSharing = options.enableFileSharing
+        settings.addsOpenScheme = true
         settings.removeExtensions = options.removeExtensions
         settings.plistEdits = options.plistOverrides.filter(\.isValid).map { change in
             ZsignPlistEdit(key: change.key.trimmingCharacters(in: .whitespacesAndNewlines),

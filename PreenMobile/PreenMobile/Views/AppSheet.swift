@@ -21,15 +21,18 @@ struct AppSheet: View {
                 UpdateChoiceRows(app: app, close: close)
                 AppFacts(app: app, problem: failure)
             } actions: {
-                if app.isRenewable {
-                    Button {
-                        close()
-                        Task { await model.renew(only: id) }
-                    } label: {
-                        if model.statuses[id] == .renewing { ProgressView() } else { Text("Yenile") }
+                ButtonPair {
+                    if OpenButton.isShown(for: app, at: model.now()) { OpenButton(app: app, look: .quiet) }
+                    if app.isRenewable {
+                        Button {
+                            close()
+                            Task { await model.renew(only: id) }
+                        } label: {
+                            if model.statuses[id] == .renewing { ProgressView() } else { Text("Yenile") }
+                        }
+                        .buttonStyle(MainButtonStyle())
+                        .disabled(model.isBusy)
                     }
-                    .buttonStyle(MainButtonStyle())
-                    .disabled(model.isBusy)
                 }
                 RemoveButton(app: app, close: close)
             }

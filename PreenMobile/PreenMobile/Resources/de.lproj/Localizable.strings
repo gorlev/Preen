@@ -357,3 +357,7 @@
 "Değiştirildi" = "Geändert";
 "Bu uygulama yalnızca iPad için yayımlanmış." = "Diese App ist nur für das iPad erschienen.";
 "Bu görsel okunamadı. Başka bir görsel seçin." = "Dieses Bild konnte nicht gelesen werden. Wählen Sie ein anderes.";
+"Aç" = "Öffnen";
+"%@, aç" = "%@ öffnen";
+"Uygulama açılamadı" = "Die App konnte nicht geöffnet werden";
+"Ana ekrandan açmayı deneyin." = "Versuchen Sie, sie vom Home-Bildschirm aus zu öffnen.";

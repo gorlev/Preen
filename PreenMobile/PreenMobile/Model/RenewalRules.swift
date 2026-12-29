@@ -75,6 +75,7 @@ enum RenewalRules {
                                      isPreen: record.bundleIdentifier == ownBundleIdentifier).signed(by: certificates)
             let date = managed.certificate.map { expiry(for: $0, in: profiles) } ?? expiry(of: identifier, in: profiles)
             if let date { managed.record.expiresAt = date }
+            managed.openURL = app.flatMap { AppLink.url(for: $0, among: installed) }
             return managed
         }
     }

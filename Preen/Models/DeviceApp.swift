@@ -18,13 +18,15 @@ struct DeviceApp: Identifiable, Hashable, Decodable, Sendable {
     /// The signed `application-identifier` (`<TEAMID>.<App ID>`). iOS lets
     /// another copy replace this one only when it is signed with the same.
     var applicationIdentifier: String?
+    /// The URL schemes that open the app.
+    var urlSchemes: [String] = []
 
     var id: String { bundleIdentifier }
 
     private enum CodingKeys: String, CodingKey {
         case bundleIdentifier = "bundleId", name, version, build
         case isSideloaded = "sideloaded", teamID = "teamId", isDebuggable = "debuggable"
-        case applicationIdentifier = "appId"
+        case applicationIdentifier = "appId", urlSchemes
     }
 }
 
@@ -40,7 +42,8 @@ extension DeviceApp {
                   isSideloaded: try c.decode(Bool.self, forKey: .isSideloaded),
                   teamID: try c.decodeIfPresent(String.self, forKey: .teamID),
                   isDebuggable: try c.decodeIfPresent(Bool.self, forKey: .isDebuggable) ?? false,
-                  applicationIdentifier: try c.decodeIfPresent(String.self, forKey: .applicationIdentifier))
+                  applicationIdentifier: try c.decodeIfPresent(String.self, forKey: .applicationIdentifier),
+                  urlSchemes: try c.decodeIfPresent([String].self, forKey: .urlSchemes) ?? [])
     }
 }
 

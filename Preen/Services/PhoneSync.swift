@@ -233,7 +233,7 @@ extension AppModel {
             guard activeJobCount == 0 else { return }
         }
         do {
-            try await readPhoneState(from: device)
+            let knownIcons = try await readPhoneState(from: device)?.knownIcons ?? []
             fillCertificateSerials()
             var mustSend = isManual
             var certificateProblem: String?
@@ -256,6 +256,9 @@ extension AppModel {
                                                     origins: phoneOrigins(on: udid), sources: phoneSources,
                                                     macID: PhoneClient.macID(), phoneApp: bundledPhoneApp)
                 transfer.certificates = files
+                transfer = await Task.detached(priority: .utility) { [transfer] in
+                    PhoneClient.addingIcons(to: transfer, known: knownIcons)
+                }.value
                 var mark = PhoneClient.SyncMark(records: transfer.records, on: udid, account: transfer.account,
                                                 isSignedIn: hasAppleSession,
                                                 origins: transfer.origins ?? [], sources: transfer.sources ?? [],
@@ -276,20 +279,22 @@ extension AppModel {
         }
     }
 
-    private func readPhoneState(from device: Device) async throws {
-        guard let bundleID = phoneClient(on: device)?.bundleIdentifier else { return }
+    @discardableResult
+    private func readPhoneState(from device: Device) async throws -> PhoneState? {
+        guard let bundleID = phoneClient(on: device)?.bundleIdentifier else { return nil }
         let udid = device.udid
         phoneSync[udid]?.checkedAt = Date()
         let state = try await Task.detached(priority: .utility) {
             try PhoneClientService.pull(udid: udid, bundleID: bundleID)
         }.value
-        guard let state else { return }
+        guard let state else { return nil }
         if phoneSync[udid]?.hasAnswered != true {
             phoneSync[udid]?.hasAnswered = true
             PhoneClient.saveStatus(phoneSync)
         }
         if phoneSync[udid]?.confirmCertificates(state) == true { PhoneClient.saveStatus(phoneSync) }
         adopt(state, from: udid)
+        return state
     }
 
     /// Takes over the phone's renewals, installs, removals and choices about
@@ -302,7 +307,8 @@ extension AppModel {
             Task { await findUpdates() }
         }
         let old = installRecords
-        let merged = PhoneClient.merging(state, into: old, on: udid, sentAt: phoneSync[udid]?.mark?.date)
+        let merged = PhoneClient.storingIcons(state.icons, in: PhoneClient.merging(state, into: old, on: udid,
+                                                                                   sentAt: phoneSync[udid]?.mark?.date))
         guard merged != old else { return }
         let unchanged = Set(merged).intersection(old).map(\.id)
         for record in old where !unchanged.contains(record.id) { refreshFailures[record.id] = nil }

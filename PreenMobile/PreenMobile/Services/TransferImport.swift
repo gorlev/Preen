@@ -19,7 +19,7 @@ extension PhoneStore {
         try prepare()
         let incoming: PhoneTransfer
         do {
-            incoming = try readTransfer()
+            incoming = takingIcons(of: try readTransfer())
         } catch let problem as PhoneProblem {
             // Of no use, and it holds private keys.
             try remove(transfer)
@@ -96,7 +96,8 @@ enum TransferMerge {
         var state = LocalState(deviceUDID: transfer.deviceUDID, deviceName: transfer.deviceName,
                                account: account(transfer.account, known: known?.account),
                                records: records(incoming, installs: installs,
-                                                known: (known?.records ?? []).filter { !dropped.contains($0.bundleIdentifier) }),
+                                                known: (known?.records ?? []).filter { !dropped.contains($0.bundleIdentifier) },
+                                                sharesOptions: transfer.icons != nil),
                                checkedAt: known?.checkedAt, remindersEnabled: known?.remindersEnabled)
         state.origins = origins(transfer.origins, known: known?.origins, installs: installs, for: state.records)
         state.origins = keeping(unsettled(known == nil ? nil : changes.updateChoices, after: transfer), in: state.origins)
@@ -136,13 +137,18 @@ enum TransferMerge {
 
     /// The Mac's records win, except for a later install made here and an
     /// expiry date the phone knows to be later. Records only the phone has
-    /// were installed here or come from another Mac, and stay.
+    /// were installed here or come from another Mac, and stay. An earlier Mac
+    /// does not hear of the options chosen here, so its own do not count.
     static func records(_ incoming: [InstallRecord], installs: [InstallRecord] = [],
-                        known: [InstallRecord]) -> [InstallRecord] {
+                        known: [InstallRecord], sharesOptions: Bool = true) -> [InstallRecord] {
         let merged = incoming.map { record -> InstallRecord in
             var record = record
             if let install = pending(installs, for: record) { record = record.adopting(install) }
             guard let own = known.first(where: { $0.bundleIdentifier == record.bundleIdentifier }) else { return record }
+            if !sharesOptions, own.optionsSetOnPhone == true, own.installedAt.timeIntervalSince(record.installedAt) > -1 {
+                record.options = record.options.takingPhoneOptions(from: own.options)
+                (record.appName, record.optionsSetOnPhone) = (own.appName, true)
+            }
             if let date = record.expiresAt, let ownDate = own.expiresAt, ownDate > date { record.expiresAt = ownDate }
             return record
         }

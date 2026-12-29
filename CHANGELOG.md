@@ -17,6 +17,8 @@ version is 0, minor versions may include breaking changes.
   you about them and updates one app or all of them. A Shortcuts action renews every app.
 - Swipe an app to renew or remove it and a certificate to delete it, and drag your sources
   into the order you like.
+- Change an app's name, icon and version number when you install it, allow older iOS versions
+  and set the other options that need no files from the Mac. Both apps share the choices.
 - Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
 - Both apps welcome you on the first start and show what Preen does.
 - `preen://` links that add a source work on the iPhone too, and in more forms:

@@ -16,12 +16,18 @@ struct InstallSheet: View {
         if app.replaces == nil, app.blocker == nil, let places, places.isFull {
             FullPlaces(app: app, places: places, close: close)
         } else {
-            FittedSheet(icon: AppIcon(incoming: app, size: 92), close: close) {
+            FittedSheet(icon: AppIcon(incoming: app, model: model, size: 92), close: close) {
                 if installed == nil { newText } else if app.blocker != nil { blockedText } else { updateText }
                 if let problem = app.blocker ?? model.installProblem {
                     ProblemNote(problem: problem)
                         .font(.subheadline)
                         .foregroundStyle(Color.warn)
+                        .padding(.top, 14)
+                } else if model.mayNotOpen(app), let minimum = app.minOSVersion {
+                    Text("iOS \(minimum) için yapılmış bir sürüm. Bu iPhone'da açılmayabilir.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
                 }
             } actions: {
@@ -59,12 +65,14 @@ struct InstallSheet: View {
 
     /// Another identity may be able to install it.
     @ViewBuilder private var blockedText: some View {
-        SheetText(title: Text(verbatim: "\(app.name) \(app.version)"))
+        SheetText(title: Text(verbatim: "\(app.title) \(app.version)"))
         if app.refusal == nil { SignerRow(app: app).padding(.top, 14) }
+        // One of them may lift what is in the way.
+        if app.refusal == nil, app.limit != nil { OptionsRow(app: app) }
     }
 
     @ViewBuilder private var updateText: some View {
-        SheetText(title: Text(verbatim: "\(app.name) \(app.version)"),
+        SheetText(title: Text(verbatim: "\(app.title) \(app.version)"),
                   text: installed?.version.map { Text("Sizdeki sürüm \($0). Verileriniz yerinde kalır.") }
                       ?? Text("Verileriniz yerinde kalır."))
         if let changes = app.changes?.trimmingCharacters(in: .whitespacesAndNewlines), !changes.isEmpty {
@@ -75,7 +83,14 @@ struct InstallSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 14)
         }
-        SignerRow(app: app).padding(.top, 14)
+        VStack(spacing: 0) {
+            if SignerRow.isShown(for: app, in: model) {
+                SignerRow(app: app)
+                Divider()
+            }
+            OptionsRow(app: app)
+        }
+        .padding(.top, 14)
     }
 
     /// Whoever does not want the new version can still renew the old one.
@@ -97,7 +112,7 @@ struct InstallSheet: View {
     // MARK: A new app
 
     @ViewBuilder private var newText: some View {
-        SheetText(title: Text(verbatim: app.name))
+        SheetText(title: Text(verbatim: app.title))
         VStack(spacing: 0) {
             FactRow(title: "Sürüm", value: app.version)
             if SignerRow.isShown(for: app, in: model) {
@@ -118,6 +133,10 @@ struct InstallSheet: View {
             if let size = app.sizeBytes, size > 0, places == nil {
                 Divider()
                 FactRow(title: "Boyut", value: size.formatted(.byteCount(style: .file).locale(DayText.locale)))
+            }
+            if app.refusal == nil {
+                Divider()
+                OptionsRow(app: app)
             }
         }
         .padding(.top, 14)

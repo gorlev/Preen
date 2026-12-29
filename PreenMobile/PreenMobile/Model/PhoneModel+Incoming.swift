@@ -21,8 +21,11 @@ extension PhoneModel {
             }.value
             show(IncomingApp(origin: .file(copy), name: contents.metadata.name,
                              bundleIdentifier: contents.metadata.bundleIdentifier, version: contents.metadata.version,
-                             minOSVersion: contents.metadata.minOSVersion, iconData: contents.iconData,
-                             sizeBytes: contents.size, refusal: refusal(of: contents)))
+                             minOSVersion: contents.metadata.minOSVersion,
+                             families: contents.metadata.deviceFamilies, iconData: contents.iconData,
+                             sizeBytes: contents.size,
+                             refusal: InstallRules.refusal(bundleIdentifier: contents.metadata.bundleIdentifier,
+                                                           families: contents.metadata.deviceFamilies, isEncrypted: contents.isEncrypted)))
         } catch {
             installProblem = .from(error)
         }
@@ -44,10 +47,10 @@ extension PhoneModel {
         let name = link.deletingPathExtension().lastPathComponent
         show(IncomingApp(origin: .download(link, source: nil), name: metadata?.name ?? (name.isEmpty ? link.host() ?? "" : name),
                          bundleIdentifier: metadata?.bundleIdentifier ?? "", version: metadata?.version ?? "",
-                         minOSVersion: metadata?.minOSVersion,
-                         refusal: metadata.flatMap { InstallRules.refusal(
-                             bundleIdentifier: $0.bundleIdentifier, minOSVersion: $0.minOSVersion,
-                             families: $0.deviceFamilies, systemVersion: systemVersion, kind: deviceKind) }))
+                         minOSVersion: metadata?.minOSVersion, families: metadata?.deviceFamilies ?? [],
+                         refusal: metadata.flatMap {
+                             InstallRules.refusal(bundleIdentifier: $0.bundleIdentifier, families: $0.deviceFamilies)
+                         }))
     }
 
     /// Shows a version from a source.
@@ -72,9 +75,7 @@ extension PhoneModel {
 
     private func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {
         let refusal = FileDownload.isSecure(version.downloadURL)
-            ? InstallRules.refusal(bundleIdentifier: app.bundleIdentifier, minOSVersion: version.minOSVersion,
-                                   systemVersion: systemVersion, kind: deviceKind)
-            : PhoneProblem(.insecureLink)
+            ? InstallRules.refusal(bundleIdentifier: app.bundleIdentifier) : PhoneProblem(.insecureLink)
         return IncomingApp(origin: .download(version.downloadURL, source: source.sourceURL), name: app.name,
                            bundleIdentifier: app.bundleIdentifier, version: version.version,
                            minOSVersion: version.minOSVersion, iconURL: app.iconURL,
@@ -100,8 +101,13 @@ extension PhoneModel {
         app.signer = signer
         let replaced = installedApp(for: app, signedWith: signer)
         (app.replaces, app.conflict) = (replaced?.id, nil)
+        let start = InstallRules.options(for: app.version, replacing: replaced?.record)
+        app.options = start.applyingPhoneChanges(from: app.startOptions, to: app.options)
+        app.startOptions = start
+        app.limit = InstallRules.limit(minOSVersion: app.minOSVersion, families: app.families, options: app.options,
+                                       systemVersion: systemVersion, kind: deviceKind)
         // A link may not say what is behind it until the download.
-        guard app.refusal == nil, !app.bundleIdentifier.isEmpty else { return app }
+        guard app.refusal == nil, app.limit == nil, !app.bundleIdentifier.isEmpty else { return app }
         do {
             _ = try target(for: app, signedWith: signer, replacing: replaced)
         } catch let problem as PhoneProblem where signer != .appleID && problem.kind != .unknownApplication {
@@ -166,9 +172,9 @@ extension PhoneModel {
         InstallRules.installedApp(for: bundleIdentifier, in: apps, origins: state?.origins ?? [], account: state?.account)
     }
 
-    func refusal(of file: IPAFile) -> PhoneProblem? {
+    func refusal(of file: IPAFile, options: SigningOptions) -> PhoneProblem? {
         InstallRules.refusal(bundleIdentifier: file.metadata.bundleIdentifier, minOSVersion: file.metadata.minOSVersion,
                              families: file.metadata.deviceFamilies, isEncrypted: file.isEncrypted,
-                             systemVersion: systemVersion, kind: deviceKind)
+                             options: options, systemVersion: systemVersion, kind: deviceKind)
     }
 }

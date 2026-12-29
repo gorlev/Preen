@@ -194,6 +194,15 @@ the phones with an older Preen for the badge, the menu bar panel and one notific
 Apps signed with a certificate the phone does not have show their new versions too, but are
 updated on the Mac. `PhoneModel.updateAll` installs the others one after the other.
 
+The options page of the install sheet (`Views/OptionsPage.swift`) changes the name, icon,
+version number and the four switches of `SigningOptions`; `Models/PhoneOptions.swift` lists
+them for both apps. An install made on the phone sets `optionsSetOnPhone`, and only then the
+Mac takes these options over, cleared ones too; its tweaks, entitlements and Info.plist keys
+stay. A custom icon is a file on either side, so records name it by `iconID` while they
+travel. The picture goes along as a 512 px PNG in `icons`: from the Mac unless the phone lists
+it in `knownIcons`, from the phone as long as a Mac has to hear of the install. The Mac keeps
+it in `SigningFileStore`, the phone in its private folder until no record uses it.
+
 A source may list several builds of an app under one bundle id. They are told apart by name,
 in lists, updates (`UpdateRules.candidates`) and downloads.
 

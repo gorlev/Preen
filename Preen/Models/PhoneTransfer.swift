@@ -57,6 +57,9 @@ struct PhoneTransfer: Codable, Sendable {
     var phoneApp: PhoneAppRelease?
     /// The user's own certificates, only when the user chose to send them.
     var certificates: Certificates?
+    /// The pictures of custom icons that the phone does not have yet. Nil from
+    /// Macs that do not take over the options chosen on the phone.
+    var icons: [SharedIcon]?
 
     /// Private keys and their passwords. They travel in `transfer.json`, which
     /// the phone deletes once it has taken them over.
@@ -149,6 +152,10 @@ struct PhoneState: Codable, Sendable {
     var certificateRequest: UUID?
     /// The choices about updates made on the phone that the Mac may not have.
     var updateChoices: [UpdateChoice]?
+    /// The icons of `installs`.
+    var icons: [SharedIcon]?
+    /// The ids of the icons on this phone, which need not be sent again.
+    var knownIcons: [String]?
 }
 
 extension InstallRecord {
@@ -161,6 +168,12 @@ extension InstallRecord {
             // The kept file and a custom version number belong to the old one.
             copy.keptIPAURL = nil
             copy.options.bundleVersion = ""
+        }
+        if install.optionsSetOnPhone == true {
+            // An app that kept its signature has options that were not used.
+            let own = mode == .keepSignature ? .none : options
+            if install.options.displayName != own.displayName { copy.appName = install.appName }
+            copy.options = own.takingPhoneOptions(from: install.options)
         }
         // Ids of certificates mean nothing on another device; serials do.
         let isOtherCertificate = install.mode == .certificate

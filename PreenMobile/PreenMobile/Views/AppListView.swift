@@ -12,9 +12,9 @@ struct AppRow: View {
     var body: some View {
         switch entry {
         case .new(let app):
-            content(icon: AppIcon(incoming: app, size: min(iconSize, 72)), name: app.name) { ProgressView() }
+            content(icon: AppIcon(incoming: app, model: model, size: min(iconSize, 72)), name: app.title) { ProgressView() }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: [app.name, stage].compactMap { $0 }.joined(separator: ", ")))
+                .accessibilityLabel(Text(verbatim: [app.title, stage].compactMap { $0 }.joined(separator: ", ")))
         case .app(let app):
             Button { open(app) } label: {
                 content(icon: AppIcon(app: app, model: model, size: min(iconSize, 72)), name: app.name) { trailing(app) }

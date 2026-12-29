@@ -175,6 +175,7 @@ final class PhoneModel {
             incoming = completed(app)
         }
         phase = .ready
+        tidyIcons()
     }
 
     /// The apps as recorded, before this phone was asked.

@@ -8,6 +8,7 @@ enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, skipped, welcome
+    case options, toonew
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -104,6 +105,16 @@ enum SampleData {
                                          iconURL: SampleIcon.notes.url, changes: changes, replaces: ids[2])
             model.incoming?.requested = ids[2]
         case .install, .full: model.incoming = film
+        case .options:
+            model.incoming = model.completed(film)
+            if let icon = SampleArt.icon("moon.stars.fill", 0.68), let picture = try? Data(contentsOf: icon) {
+                try? await model.chooseIcon(from: picture)
+            }
+            model.changeOptions { ($0.displayName, $0.removeExtensions) = ("Film Gecesi", true) }
+        case .toonew:
+            var app = film
+            app.minOSVersion = "99.0"
+            model.incoming = model.completed(app)
         case .installchoice:
             var app = film
             app.signer = .certificate(model.certificates[0].id)
@@ -137,7 +148,7 @@ enum SampleData {
         let notes = app("Not Defteri", "org.example.notes.TEAM", days: 5, now: now)
         switch screen {
         case .none: return []
-        case .install, .installing: return [preen, podcast]
+        case .install, .installing, .options, .toonew: return [preen, podcast]
         case .later:
             return [preen, podcast, app("Not Defteri", "org.example.notes", days: 320, mode: .certificate, now: now)]
         case .expired:

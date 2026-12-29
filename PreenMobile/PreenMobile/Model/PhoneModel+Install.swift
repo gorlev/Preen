@@ -103,19 +103,24 @@ extension PhoneModel {
         try checkStop()
         installation?.stage = .signing
         let previous = state?.records.first { $0.bundleIdentifier == target.replaces?.bundleIdentifier }
-        let options = InstallRules.options(for: app.version, replacing: previous)
+        let chosen = InstallRules.options(for: app.version, replacing: previous)
+            .applyingPhoneChanges(from: app.startOptions, to: app.options)
+        // Without spaces around what was typed.
+        let options = chosen.takingPhoneOptions(from: chosen)
+        let name = InstallRules.name(of: app, options: options, replacing: previous)
         let signed = folder.appending(path: "signed.ipa")
-        let provision = try await sign(ipa, to: signed, for: target, with: signer, name: previous?.appName ?? app.name,
-                                       options: options, in: folder)
+        let provision = try await sign(ipa, to: signed, for: target, with: signer, name: name, options: options, in: folder)
         // Not needed any more, and the phone may be short of space.
         if case .download = app.origin { InstallFolder.remove(ipa) }
 
         try await requireWiFi()
         try checkStop()
         installation?.stage = .installing
-        let outcome = try await install(signed, provision, with: certificate(for: signer), version: contents.metadata.version, replacing: target.replaces)
+        // What the phone is going to list.
+        let version = options.bundleVersion.isEmpty ? contents.metadata.version : options.bundleVersion
+        let outcome = try await install(signed, provision, with: certificate(for: signer), version: version, replacing: target.replaces)
         if outcome == .missing { throw PhoneProblem(.notInstalled) }
-        try await record(app, provision, target, options: options, previous: previous)
+        try await record(app, name, provision, target, options: options, previous: previous)
         if outcome == .withoutProfile { throw PhoneProblem(.installUnconfirmed) }
     }
 
@@ -150,7 +155,7 @@ extension PhoneModel {
         }
         try checkStop()
         let contents = try await Task.detached(priority: .userInitiated) { try IPAFile(reading: ipa) }.value
-        if let refusal = refusal(of: contents) { throw refusal }
+        if let refusal = refusal(of: contents, options: app.options) { throw refusal }
         let found = contents.metadata.bundleIdentifier
         guard app.bundleIdentifier.isEmpty || app.bundleIdentifier.caseInsensitiveCompare(found) == .orderedSame else {
             throw PhoneProblem(.otherFile, details: "\(found) ≠ \(app.bundleIdentifier)")
@@ -189,7 +194,12 @@ extension PhoneModel {
     }
 
     private func run(_ ipa: URL, _ output: URL, _ provision: AppProvision, _ options: SigningOptions) async throws {
-        try await Task.detached(priority: .userInitiated) { [tools] in
+        var options = options
+        if let id = options.iconID {
+            guard let file = store.iconFile(id) else { throw PhoneProblem(.signing, details: "icon \(id) is missing") }
+            options.iconURL = file
+        }
+        try await Task.detached(priority: .userInitiated) { [tools, options] in
             try tools.sign(ipa, output, provision, options)
         }.value
     }
@@ -216,16 +226,17 @@ extension PhoneModel {
 
     // MARK: Records
 
-    private func record(_ app: IncomingApp, _ provision: AppProvision, _ target: InstallRules.Target,
+    private func record(_ app: IncomingApp, _ name: String, _ provision: AppProvision, _ target: InstallRules.Target,
                         options: SigningOptions, previous: InstallRecord?) async throws {
         guard var state else { return }
         let certificate = certificate(for: app.signer)
         let mode = certificate == nil ? SigningMode.appleID : .certificate
         var record = previous ?? InstallRecord(
-            libraryAppID: UUID(), appName: app.name, bundleIdentifier: provision.bundleIdentifier,
+            libraryAppID: UUID(), appName: name, bundleIdentifier: provision.bundleIdentifier,
             deviceUDID: state.deviceUDID, deviceName: state.deviceName, deviceKind: deviceKind, installedAt: now(),
             mode: mode, options: options, autoRefresh: true)
-        (record.mode, record.options, record.installedAt) = (mode, options, now())
+        (record.mode, record.appName, record.installedAt) = (mode, name, now())
+        (record.options, record.optionsSetOnPhone) = (options, true)
         (record.expiresAt, record.installedVersion, record.deviceOSVersion) = (provision.expiresAt, app.version, systemVersion)
         (record.certificateID, record.certificateName) = (nil, certificate?.name ?? state.account?.email)
         (record.certificateSerial, record.applicationIdentifier) = (provision.certificateSerial, provision.applicationIdentifier)
@@ -252,6 +263,7 @@ extension PhoneModel {
             changes.removed?.removeAll { $0 == id }
             changes.renewals.removeAll { $0.bundleIdentifier == id }
         }
+        tidyIcons()
         // The app is installed whether or not the list can be read now.
         do { try await readPhone() } catch { await updateReminders() }
     }
@@ -299,5 +311,6 @@ extension PhoneModel {
             changes.updateChoices?.removeAll { $0.installedBundleIdentifier == id }
             changes.removed = (changes.removed ?? []).filter { $0 != id } + [id]
         }
+        tidyIcons()
     }
 }

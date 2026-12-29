@@ -32,7 +32,7 @@ struct InstallRulesTests {
         #expect(refusal() == nil)
         #expect(refusal(encrypted: true) == .encryptedApp)
         #expect(refusal("a", nil, [3]) == .otherPlatform)
-        #expect(refusal("a", nil, [2]) == .otherPlatform)
+        #expect(refusal("a", nil, [2]) == .padOnly)
         #expect(refusal("a", nil, [2], kind: .ipad) == nil)
         #expect(refusal("a", nil, []) == nil)
         #expect(refusal("a", "17.4") == nil)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 import Testing
+import UIKit
 @testable import Preen
 
 struct CertificateRulesTests {
@@ -147,5 +148,37 @@ struct SignerTests {
             wrong.p12Password = "wrong"
             try PhoneSigner.sign(ipa, to: output, with: wrong, options: .none)
         }
+    }
+
+    @Test func signsWithANewNameAndIcon() throws {
+        let binary = try Data(contentsOf: #require(Bundle.main.executableURL))
+        let ipa = try SampleArchive.ipa("com.example.app", minimum: "99.0", families: [2], binary: binary)
+        let folder = ipa.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (p12, profile, output) = (folder.appending(path: "a.p12"), folder.appending(path: "a.mobileprovision"),
+                                      folder.appending(path: "signed.ipa"))
+        try CertificateSample.p12.write(to: p12)
+        try CertificateSample.profile("org.example.signed").write(to: profile)
+        let provision = AppProvision(p12URL: p12, p12Password: CertificateSample.password, profileURL: profile,
+                                     bundleIdentifier: "org.example.signed", applicationIdentifier: "TEAM.org.example.signed",
+                                     certificateSerial: "AB12", certificateSerials: ["AB12"])
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 700, height: 600), format: format).pngData { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 700, height: 600))
+        }
+        let icon = folder.appending(path: "icon.png")
+        try #require(SharedIcon.png(from: picture)).write(to: icon)
+        var options = SigningOptions()
+        (options.displayName, options.bundleVersion, options.iconURL) = ("Yeni Ad", "9.9", icon)
+        (options.supportOlderOS, options.removeDeviceLimits, options.enableFileSharing) = (true, true, true)
+        try PhoneSigner.sign(ipa, to: output, with: provision, options: options)
+
+        let signed = try IPAFile(reading: output)
+        #expect(signed.metadata.name == "Yeni Ad" && signed.metadata.version == "9.9")
+        #expect(signed.metadata.minOSVersion == SigningOptions.olderOSVersion && signed.metadata.deviceFamilies == [1, 2])
+        let image = try #require(signed.iconData.flatMap(UIImage.init)?.cgImage)
+        #expect(image.width == 180 && image.height == 180)
     }
 }

@@ -105,12 +105,28 @@ enum InstallRules {
 
     /// Why this phone cannot run an app, as far as it is known.
     static func refusal(bundleIdentifier: String, minOSVersion: String?, families: [Int] = [], isEncrypted: Bool = false,
-                        systemVersion: String, kind: Device.Kind) -> PhoneProblem? {
+                        options: SigningOptions = .none, systemVersion: String, kind: Device.Kind) -> PhoneProblem? {
+        refusal(bundleIdentifier: bundleIdentifier, families: families, isEncrypted: isEncrypted)
+            ?? limit(minOSVersion: minOSVersion, families: families, options: options, systemVersion: systemVersion, kind: kind)
+    }
+
+    /// What no option changes.
+    static func refusal(bundleIdentifier: String, families: [Int] = [], isEncrypted: Bool = false) -> PhoneProblem? {
         if bundleIdentifier == PhoneTransfer.phoneBundleIdentifier { return PhoneProblem(.isPreen) }
         if isEncrypted { return PhoneProblem(.encryptedApp) }
-        let isForPhones = families.isEmpty || families.contains(1) || (families.contains(2) && kind != .iphone)
-        if !isForPhones { return PhoneProblem(.otherPlatform, details: "UIDeviceFamily \(families)") }
-        if let minOSVersion, !SystemVersion.isSupported(minimum: minOSVersion, on: systemVersion) {
+        if !families.isEmpty, !families.contains(1), !families.contains(2) {
+            return PhoneProblem(.otherPlatform, details: "UIDeviceFamily \(families)")
+        }
+        return nil
+    }
+
+    /// What iOS refuses only as long as the app's Info.plist says so.
+    static func limit(minOSVersion: String?, families: [Int], options: SigningOptions, systemVersion: String,
+                      kind: Device.Kind) -> PhoneProblem? {
+        if kind == .iphone, families.contains(2), !families.contains(1), !options.removeDeviceLimits {
+            return PhoneProblem(.padOnly, details: "UIDeviceFamily \(families)")
+        }
+        if !options.supportOlderOS, let minOSVersion, !SystemVersion.isSupported(minimum: minOSVersion, on: systemVersion) {
             return PhoneProblem(.systemTooOld(minOSVersion))
         }
         return nil
@@ -152,9 +168,24 @@ enum InstallRules {
         if record.installedVersion != version { options.bundleVersion = "" }
         return options
     }
+
+    /// The name the user gave an app.
+    static func name(for options: SigningOptions) -> String? {
+        let name = options.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
+    /// What an app is called in the list. The name from the Mac stays until
+    /// the user gives it another one or takes that back.
+    static func name(of app: IncomingApp, options: SigningOptions, replacing record: InstallRecord?) -> String {
+        if let name = name(for: options) { return name }
+        guard let record, name(for: record.options) == nil else { return app.name }
+        return record.appName
+    }
 }
 
 extension SigningOptions {
-    /// Tweaks, an icon or entitlements: those files are on the Mac.
+    /// Tweaks, entitlements or an icon the Mac did not send: those files are
+    /// on the Mac.
     var needsMacFiles: Bool { !injections.isEmpty || iconURL != nil || entitlementsURL != nil }
 }

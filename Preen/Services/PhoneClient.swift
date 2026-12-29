@@ -166,6 +166,8 @@ enum PhoneClient {
                     var copy = record
                     copy.refreshProblem = nil
                     copy.keptIPAURL = nil
+                    // Follows from the file, whose path is in the options.
+                    copy.options.iconID = nil
                     return copy
                 }
                 .sorted { $0.id.uuidString < $1.id.uuidString }

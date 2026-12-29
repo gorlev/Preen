@@ -44,6 +44,9 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     /// An install the phone made with a certificate of its own has a serial,
     /// but no `certificateID`. Nil in records of earlier Preen versions.
     var certificateSerial: String?
+    /// Set on installs made on the phone, whose options are what the user chose
+    /// there. Earlier phone apps could not change them and do not set it.
+    var optionsSetOnPhone: Bool?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

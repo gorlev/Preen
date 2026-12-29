@@ -10,7 +10,7 @@ struct PickedFile: Equatable, Sendable {
     var data: Data
 
     /// Blocking: a file in iCloud is downloaded first.
-    static func read(_ file: URL) throws -> PickedFile {
+    static func read(_ file: URL, limit: Int = sizeLimit) throws -> PickedFile {
         let hasAccess = file.startAccessingSecurityScopedResource()
         defer { if hasAccess { file.stopAccessingSecurityScopedResource() } }
         var coordination: NSError?
@@ -18,7 +18,7 @@ struct PickedFile: Equatable, Sendable {
         NSFileCoordinator().coordinate(readingItemAt: file, options: .withoutChanges, error: &coordination) { source in
             result = Result {
                 let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                guard size <= sizeLimit else { throw CocoaError(.fileReadTooLarge) }
+                guard size <= limit else { throw CocoaError(.fileReadTooLarge) }
                 return try Data(contentsOf: source)
             }
         }

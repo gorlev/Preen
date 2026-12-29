@@ -83,6 +83,9 @@ struct SigningOptions: Hashable, Sendable, Codable {
     var entitlementsURL: URL?
     /// A square PNG or JPEG that replaces the app icon (iOS apps only).
     var iconURL: URL?
+    /// Names the icon where a path means nothing: on the iPhone, and in what
+    /// the Mac and the phone send each other. Not used in this Mac's records.
+    var iconID: String?
     /// Extra Info.plist keys to set or remove.
     var plistOverrides: [InfoPlistOverride] = []
 
@@ -98,7 +101,7 @@ struct SigningOptions: Hashable, Sendable, Codable {
     var changeCount: Int {
         [!displayName.isEmpty, !bundleIdentifier.isEmpty, !bundleVersion.isEmpty,
          supportOlderOS, removeDeviceLimits, enableFileSharing, removeExtensions,
-         entitlementsURL != nil, iconURL != nil].filter { $0 }.count
+         entitlementsURL != nil, iconURL != nil || iconID != nil].filter { $0 }.count
             + injections.count + plistOverrides.filter(\.isValid).count
     }
 }

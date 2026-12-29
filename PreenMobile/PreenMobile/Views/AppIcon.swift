@@ -53,12 +53,13 @@ extension AppIcon {
     init(app: ManagedApp, model: PhoneModel, size: CGFloat = 40) {
         let origin = model.state?.origins?.first { $0.installedBundleIdentifier == app.record.bundleIdentifier }
         self.init(name: app.name,
-                  picture: app.isPreen ? .preen : .remote(origin?.iconURL ?? model.sources.updates[app.id]?.app.iconURL),
+                  picture: app.isPreen ? .preen : .remote(model.iconFile(of: app.record.options) ?? origin?.iconURL ?? model.sources.updates[app.id]?.app.iconURL),
                   size: size)
     }
 
-    init(incoming app: IncomingApp, size: CGFloat = 40) {
-        self.init(name: app.name, picture: app.iconData.map(Picture.data) ?? .remote(app.iconURL), size: size)
+    init(incoming app: IncomingApp, model: PhoneModel, size: CGFloat = 40) {
+        let picture = model.iconFile(of: app.options).map(Picture.remote) ?? app.iconData.map(Picture.data)
+        self.init(name: app.title, picture: picture ?? .remote(app.iconURL), size: size)
     }
 }
 

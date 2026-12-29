@@ -137,8 +137,8 @@ private struct StatusCard: View {
 
     private var text: String {
         if let app = model.installation?.app {
-            return app.replaces == nil ? String(localized: "\(app.name) kuruluyor")
-                : String(localized: "\(app.name) güncelleniyor")
+            return app.replaces == nil ? String(localized: "\(app.title) kuruluyor")
+                : String(localized: "\(app.title) güncelleniyor")
         }
         if model.activity == .renewing { return String(localized: "Yenileniyor") }
         return plan.headline.text

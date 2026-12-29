@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
 import Foundation
 import Testing
 @testable import Preen
@@ -521,5 +522,131 @@ struct PhoneClientTests {
         #expect(mark.isCurrent(records: [], on: "A", account: nil, isSignedIn: false, phoneApp: old))
         #expect(mark.isCurrent(records: [], on: "A", account: nil, isSignedIn: false))
         #expect(!mark.isCurrent(records: [], on: "A", account: nil, isSignedIn: false, phoneApp: new))
+    }
+
+    // MARK: Options and icons
+
+    /// A picture of one color.
+    private func picture(_ shade: CGFloat, width: Int = 600, height: Int = 400) throws -> Data {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(CGColor(red: shade, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        return try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+    }
+
+    private func temporaryStore() -> SigningFileStore {
+        SigningFileStore(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreenTests-\(UUID().uuidString)/Preen/SigningFiles", isDirectory: true))
+    }
+
+    @Test("Options chosen on the phone are taken over, the Mac's own stay")
+    func adoptsOptions() {
+        var mine = record()
+        (mine.installedVersion, mine.appName, mine.options.displayName) = ("1.0", "Old", "Old")
+        mine.options.supportOlderOS = true
+        mine.options.injections = [URL(fileURLWithPath: "/tmp/a.dylib")]
+        mine.options.entitlementsURL = URL(fileURLWithPath: "/tmp/a.plist")
+        mine.options.iconURL = URL(fileURLWithPath: "/tmp/a.png")
+        mine.options.plistOverrides = [InfoPlistOverride(key: "A", value: "B")]
+
+        var update = install(of: mine, version: "2.0")
+        (update.appName, update.options) = ("Alpha", .none)
+        update.options.bundleVersion = "9"
+        // An earlier phone app says nothing about them.
+        let silent = mine.adopting(update)
+        #expect(silent.options == mine.options && silent.appName == "Old")
+
+        update.optionsSetOnPhone = true
+        let taken = mine.adopting(update)
+        #expect(taken.options.displayName.isEmpty && taken.appName == "Alpha" && !taken.options.supportOlderOS)
+        #expect(taken.options.iconURL == nil && taken.options.bundleVersion == "9")
+        #expect(taken.options.injections == mine.options.injections && taken.options.entitlementsURL == mine.options.entitlementsURL)
+        #expect(taken.options.plistOverrides == mine.options.plistOverrides && taken.optionsSetOnPhone == nil)
+        // The next version starts without the version number.
+        #expect(InstallHistory.options(from: taken, installing: "3.0").bundleVersion.isEmpty)
+    }
+
+    @Test("An icon chosen on the phone is stored like the Mac's own, and sent back by its id")
+    func iconFromPhone() throws {
+        let store = temporaryStore()
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        let png = try #require(SharedIcon.png(from: picture(1)))
+        let icon = SharedIcon(id: SharedIcon.id(of: png), png: png)
+        let mine = record()
+        var update = install(of: mine, version: "2.0")
+        (update.options.iconID, update.optionsSetOnPhone) = (icon.id, true)
+        let merged = PhoneClient.merging(PhoneState(renewals: [], installs: [update]), into: [mine], on: Fixtures.udid)
+        let stored = PhoneClient.storingIcons([icon], in: merged, store: store)
+        let url = try #require(stored[0].options.iconURL)
+        #expect(store.contains(url) && stored[0].options.iconID == nil)
+        #expect(try Data(contentsOf: url) == png)
+        // Told again, nothing changes.
+        #expect(PhoneClient.storingIcons([icon], in: [stored[0].adopting(update)], store: store)[0].options == stored[0].options)
+        #expect(PhoneClient.storingIcons(nil, in: [stored[0].adopting(update)], store: store)[0].options == stored[0].options)
+
+        let transfer = PhoneClient.transfer(for: phone, records: stored, account: nil)
+        let known = PhoneClient.addingIcons(to: transfer, known: [icon.id])
+        #expect(known.records[0].options.iconID == icon.id && known.icons == [])
+
+        // Neither a missing nor a broken picture takes the Mac's icon away.
+        var other = update
+        other.options.iconID = String(repeating: "b", count: 32)
+        for icons in [nil, [SharedIcon(id: other.options.iconID!, png: Data("text".utf8))]] {
+            #expect(PhoneClient.storingIcons(icons, in: [stored[0].adopting(other)], store: store)[0].options.iconURL == url)
+        }
+        // Cleared on the phone.
+        other.options.iconID = nil
+        #expect(PhoneClient.storingIcons(nil, in: [stored[0].adopting(other)], store: store)[0].options.iconURL == nil)
+    }
+
+    @Test("An icon of the Mac is sent once, small, and does not make the sync run again")
+    func iconToPhone() throws {
+        let store = temporaryStore()
+        let folder = store.directory.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("a.png")
+        try picture(1, width: 1_500, height: 1_100).write(to: file)
+        var mine = record(), second = record("com.example.beta"), broken = record("com.example.gamma")
+        (mine.options.iconURL, second.options.iconURL) = (file, file)
+        broken.options.iconURL = folder.appendingPathComponent("missing.png")
+        let records = [mine, second, broken]
+
+        let transfer = PhoneClient.addingIcons(to: PhoneClient.transfer(for: phone, records: records, account: nil), known: [])
+        let icon = try #require(transfer.icons?.first)
+        #expect(transfer.icons?.count == 1 && icon.isValid)
+        let image = try #require(NSBitmapImageRep(data: icon.png))
+        #expect(image.pixelsWide == 512 && image.pixelsHigh == 512)
+        #expect(transfer.records.map(\.options.iconID) == [icon.id, icon.id, nil])
+        // Earlier phone apps go by the path.
+        #expect(transfer.records.allSatisfy { $0.options.iconURL != nil })
+
+        let mark = PhoneClient.SyncMark(records: transfer.records, on: Fixtures.udid, account: nil, isSignedIn: false)
+        func isCurrent(_ records: [InstallRecord]) -> Bool {
+            mark.isCurrent(records: records, on: Fixtures.udid, account: nil, isSignedIn: false)
+        }
+        #expect(isCurrent(records))
+        mine.options.iconURL = try store.keeping(mine.options).iconURL
+        #expect(!isCurrent([mine, second, broken]))
+    }
+
+    @Test("A phone's choice reaches the model once")
+    func adoptsIconInModel() throws {
+        let png = try #require(SharedIcon.png(from: picture(0.5)))
+        let mine = record()
+        var update = install(of: mine, version: "2.0")
+        (update.options.iconID, update.options.displayName, update.appName) = (SharedIcon.id(of: png), "New", "New")
+        update.optionsSetOnPhone = true
+        let state = PhoneState(renewals: [], installs: [update], icons: [SharedIcon(id: SharedIcon.id(of: png), png: png)])
+        let model = AppModel(devices: [phone])
+        model.installRecords = [mine]
+        model.adopt(state, from: Fixtures.udid)
+        let taken = try #require(model.installRecords.first)
+        #expect(taken.appName == "New" && taken.options.iconID == nil)
+        #expect(try taken.options.iconURL.map { try Data(contentsOf: $0) } == png)
+        model.adopt(state, from: Fixtures.udid)
+        #expect(model.installRecords == [taken])
     }
 }

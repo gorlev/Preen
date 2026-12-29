@@ -17,6 +17,8 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var bundleIdentifier: String
     var version: String
     var minOSVersion: String?
+    /// `UIDeviceFamily`; empty while it is not known.
+    var families: [Int] = []
     var iconURL: URL?
     var iconData: Data?
     var sizeBytes: Int64?
@@ -28,12 +30,20 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var replaces: ManagedApp.ID?
     /// What it is signed with; nil until the model has looked at it.
     var signer: SigningChoice?
-    /// Why it cannot be installed: encrypted, for another system, too new.
+    /// The changes made while signing. They start as `startOptions`, those of
+    /// the installed app.
+    var options = SigningOptions.none
+    var startOptions = SigningOptions.none
+    /// Why it cannot be installed: encrypted, for another system.
     var refusal: PhoneProblem?
+    /// The same, for what one of the options would allow.
+    var limit: PhoneProblem?
     /// Why it cannot be installed with what it would be signed with.
     var conflict: PhoneProblem?
 
-    var blocker: PhoneProblem? { refusal ?? conflict }
+    var blocker: PhoneProblem? { refusal ?? limit ?? conflict }
+    /// What it is going to be called.
+    var title: String { InstallRules.name(for: options) ?? name }
 }
 
 /// The install in progress.

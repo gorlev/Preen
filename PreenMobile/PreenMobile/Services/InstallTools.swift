@@ -33,7 +33,8 @@ enum PhoneSigner {
         settings.password = provision.p12Password
         settings.provisionPath = provision.profileURL.path
         settings.bundleIdentifier = provision.bundleIdentifier
-        // What the user chose on the Mac, except for what needs files there.
+        // What the user chose here or on the Mac, except for what needs files there.
+        settings.iconPath = options.iconURL?.path
         if !options.displayName.isEmpty { settings.displayName = options.displayName }
         if !options.bundleVersion.isEmpty { settings.bundleVersion = options.bundleVersion }
         settings.minimumOSVersion = options.supportOlderOS ? SigningOptions.olderOSVersion : nil

@@ -40,6 +40,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case encryptedApp
         /// For Apple TV or iPad only.
         case otherPlatform
+        case padOnly
         /// The iOS version the app needs.
         case systemTooOld(String)
         /// Preen cannot replace or remove itself.
@@ -61,6 +62,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case pairing(PairingProblem)
         /// A chosen certificate, profile or pairing file.
         case fileUnreadable
+        case pictureUnreadable
         case noSpace
         case signing
         case installRefused
@@ -167,6 +169,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Bu dosya App Store'un şifrelemesini taşıyor ve yeniden imzalanınca açılmaz. Şifresiz bir .ipa kullanın.")
         case .otherPlatform:
             String(localized: "Bu uygulama iPhone için yapılmamış.")
+        case .padOnly:
+            String(localized: "Bu uygulama yalnızca iPad için yayımlanmış.")
         case .systemTooOld(let minimum):
             String(localized: "Bu uygulama iOS \(minimum) veya üstünü gerektiriyor.")
         case .isPreen:
@@ -189,6 +193,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
             problem.message
         case .fileUnreadable:
             String(localized: "Dosya okunamadı.")
+        case .pictureUnreadable:
+            String(localized: "Bu görsel okunamadı. Başka bir görsel seçin.")
         case .noSpace:
             String(localized: "Bu iPhone'da yeterli boş alan yok.")
         case .signing:

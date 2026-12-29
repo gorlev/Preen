@@ -61,12 +61,13 @@ targetTemplates:
           # A clean environment: SDKROOT and the other variables Xcode exports
           # would break the build scripts that run on the build machine. The
           # home folder is replaced in panic locations and debug paths.
+          # Homebrew keeps rustup's cargo in a folder of its own.
           env -i \
             HOME="$HOME" \
             USER="$USER" \
             TMPDIR="${TMPDIR:-/tmp}" \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
-            PATH="$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin" \
+            PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin" \
             IPHONEOS_DEPLOYMENT_TARGET=17.4 \
             RUSTFLAGS="--remap-path-prefix=$HOME=~" \
             cargo +stable build --release --target "$target" --target-dir target-ios

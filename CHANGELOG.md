@@ -17,7 +17,8 @@ version is 0, minor versions may include breaking changes.
   you about them and updates one app or all of them. A Shortcuts action renews every app.
 - A reminder has a button that renews every app, and so does the menu of Preen's icon on the
   Home Screen.
-- Settings, Automatic Renewal explains how Shortcuts can renew your apps on fixed days.
+- Settings, Automatic Renewal adds a ready-made shortcut that renews your apps every three
+  days (iOS 27), or explains how to make one in Shortcuts.
 - The link `preen://renew` opens Preen on the iPhone and renews every app.
 - My Apps can be searched and sorted by time left or name, from four apps on.
 - Turn the update notifications of a single source off, on its page or in the list of sources.

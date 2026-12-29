@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// How to have Shortcuts run `RenewAppsIntent` on fixed days. An app cannot
-/// make an automation itself, so this names the steps as Shortcuts does.
+/// How to have Shortcuts renew the apps on fixed days. An app cannot make an
+/// automation itself. Since iOS 27 a shared shortcut brings its own along, but
+/// turned off; before, it is made by hand and runs `RenewAppsIntent`.
 struct AutomaticRenewalView: View {
+    /// Opens `preen://renew` every three days at 20:00. Preen's own action would
+    /// not do: its bundle id differs for each Apple account.
+    private static let sharedShortcut = URL(string: "https://www.icloud.com/shortcuts/4d7ca68deeac4019a514d77dc80dbbfc")!
+    private static let addedShortcut = URL(string: "shortcuts://open-shortcut?name=Preen")!
     private static let newAutomation = URL(string: "shortcuts://create-automation")!
     private static let storePage = URL(string: "https://apps.apple.com/app/id915249334")!
     @Environment(\.openURL) private var openURL
@@ -11,11 +16,22 @@ struct AutomaticRenewalView: View {
     var body: some View {
         List {
             Section {
-                step(1, "“Günün belirli bir saati”ni seçin", openingDetail)
-                step(2, "Saati ve günleri belirleyin", daysDetail)
-                step(3, "“Uygulamaları Yenile”yi ekleyin", "Arama alanına Preen yazın.")
+                if hasSharedAutomations {
+                    step(1, "Kestirmeyi ekleyin", "Aşağıdaki düğmeye, sonra “Kestirme Ekle”ye dokunun.")
+                    step(2, "Otomasyonu açın", "Gerekirse “Düzenle”ye dokunun. Saatin yanındaki oka dokunup “Etkin”i açın; saati ve günleri de orada değiştirebilirsiniz.") {
+                        Button("Kestirmeyi Aç") { open(Self.addedShortcut) }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.borderless)
+                            .padding(.top, 8)
+                    }
+                    step(3, "Bir kez çalıştırın", "Oynat düğmesine dokunup Preen'i açmasına izin verin. Bir daha sormaz.")
+                } else {
+                    step(1, "“Günün belirli bir saati”ni seçin", nil)
+                    step(2, "Saati ve günleri belirleyin", "Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin.")
+                    step(3, "“Uygulamaları Yenile”yi ekleyin", "Arama alanına Preen yazın.")
+                }
             } header: {
-                Text("Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir.")
+                Text(introduction)
                     .font(.body)
                     .foregroundStyle(Color.primary)
                     .textCase(nil)
@@ -29,11 +45,8 @@ struct AutomaticRenewalView: View {
         }
         .quietGroups()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button("Kestirmeler'i Aç") {
-                openURL(Self.newAutomation) { isOpen in
-                    // Shortcuts can be deleted.
-                    if !isOpen { openURL(Self.storePage) }
-                }
+            Button(hasSharedAutomations ? "Kestirmeyi Ekle" : "Kestirmeler'i Aç") {
+                open(hasSharedAutomations ? Self.sharedShortcut : Self.newAutomation)
             }
             .buttonStyle(MainButtonStyle())
             .padding(.horizontal, 20)
@@ -44,21 +57,27 @@ struct AutomaticRenewalView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// Since iOS 27 an automation starts as an empty shortcut.
-    private var openingDetail: LocalizedStringKey? {
-        if #available(iOS 27, *) { "Önce “Düzenle”ye, sonra “Otomasyon”a dokunmanız gerekebilir." } else { nil }
+    private var hasSharedAutomations: Bool {
+        if #available(iOS 27, *) { true } else { false }
     }
 
-    /// Before iOS 27 an automation asks each time unless told otherwise.
-    private var daysDetail: LocalizedStringKey {
-        if #available(iOS 27, *) {
-            "Haftada iki gün yeterlidir."
-        } else {
-            "Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin."
+    private var introduction: LocalizedStringKey {
+        hasSharedAutomations
+            ? "Hazır kestirme, üç günde bir saat 20:00'de Preen'i açıp uygulamalarınızı yeniler."
+            : "Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir."
+    }
+
+    private func open(_ url: URL) {
+        openURL(url) { isOpen in
+            // Shortcuts can be deleted.
+            if !isOpen { openURL(Self.storePage) }
         }
     }
 
-    private func step(_ number: Int, _ title: LocalizedStringKey, _ detail: LocalizedStringKey?) -> some View {
+    private func step(
+        _ number: Int, _ title: LocalizedStringKey, _ detail: LocalizedStringKey?,
+        @ViewBuilder link: () -> some View = { EmptyView() }
+    ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text(number, format: .number)
                 .font(.subheadline.weight(.semibold))
@@ -66,12 +85,17 @@ struct AutomaticRenewalView: View {
                 .foregroundStyle(Color.onAccent)
                 .padding(9)
                 .background(Color.accentColor, in: .circle)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(Color.muted) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                    if let detail { Text(detail).font(.subheadline).foregroundStyle(Color.muted) }
+                }
+                .accessibilityElement(children: .combine)
+                link()
             }
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
         .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 }

@@ -297,7 +297,8 @@ final class AppModel {
     // MARK: - Source persistence
 
     private static let sourceURLsKey = "preen.sourceURLs"
-    private static let didSeedKey = "preen.didSeedDefaults"
+    /// Set by the first launch.
+    static let didSeedKey = "preen.didSeedDefaults"
 
     /// Reliable, real AltStore sources seeded on first launch so the app is not
     /// empty out of the box. Users can remove them.

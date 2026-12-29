@@ -951,3 +951,13 @@
 "Sertifikalarımı da gönder" = "Envoyer aussi mes certificats";
 "iPhone'da yeniden eklemeniz gerekmez." = "Vous n’aurez pas à les ajouter de nouveau sur l’iPhone.";
 "Sertifikalar bu Mac'ten okunamadığı için iPhone'a gönderilmedi." = "Les certificats n’ont pas été envoyés à l’iPhone, car ils n’ont pas pu être lus sur ce Mac.";
+"Preen'e Hoş Geldiniz" = "Bienvenue dans Preen";
+"Uygulamaları iPhone ve iPad'inize kurun" = "Installez des apps sur votre iPhone et votre iPad";
+"Bir IPA dosyasını pencereye sürükleyin ya da kaynaklara göz atın." = "Faites glisser un fichier IPA dans la fenêtre ou parcourez les sources.";
+"Kendi hesabınızla imzalayın" = "Signez avec votre propre compte";
+"Ücretsiz bir Apple ID yeter. Kendi sertifikanızı da kullanabilirsiniz." = "Un identifiant Apple gratuit suffit. Vous pouvez aussi utiliser votre propre certificat.";
+"Süreleri Preen izlesin" = "Preen surveille les échéances";
+"Süresi dolmak üzere olan uygulamaları, cihazınıza ulaşabildiğinde kendiliğinden yeniler." = "Il renouvelle de lui-même les apps sur le point d’expirer dès qu’il peut joindre votre appareil.";
+"iPhone'da da yanınızda" = "Aussi sur votre iPhone";
+"Cihazlar sayfasından Preen'i iPhone'unuza kurun; Mac'ten uzaktayken de yenileyin." = "Installez Preen sur votre iPhone depuis la page Appareils et renouvelez vos apps loin de votre Mac.";
+"Daha Sonra" = "Plus tard";

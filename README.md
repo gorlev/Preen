@@ -104,6 +104,7 @@
   app still opens, renews apps over Wi-Fi and reminds you before one stops.
 - Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
   of them when a source has a new version. You can also skip a version or turn updates off.
+- A `preen://source?url=…` link on a web page adds a source there and on the Mac.
 - It signs with a free or paid Apple ID or your own certificate. On the same network, both
   apps keep each other up to date; you can also send your certificates from the Mac.
 - A **Shortcuts** action renews every app.

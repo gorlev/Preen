@@ -7,7 +7,7 @@ import SwiftUI
 enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
-    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, skipped
+    case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, skipped, welcome
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -36,7 +36,7 @@ enum SampleData {
     static func play(_ screen: SampleScreen, on model: PhoneModel) async -> LocalSheet? {
         await model.updateWiFi()
         if screen == .launch { return nil }
-        guard screen != .empty, screen != .pairing else {
+        guard screen != .empty, screen != .pairing, screen != .welcome else {
             model.phase = .notSetUp
             if screen == .pairing { model.problem = PhoneProblem(.pairing(.otherPhone)) }
             return nil
@@ -113,7 +113,7 @@ enum SampleData {
             model.activity = .installing
             model.installation = Installation(app: film, stage: .signing)
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
-        case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch: break
+        case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }
         return nil
     }

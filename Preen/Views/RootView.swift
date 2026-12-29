@@ -40,6 +40,7 @@ struct RootView: View {
         }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
+            case .welcome: WelcomeSheet()
             case .addSource: AddSourceSheet()
             case .importCertificate: ImportCertificateSheet()
             case .addDevice: AddDeviceSheet()
@@ -86,6 +87,7 @@ struct RootView: View {
                                        openSettings: { openSettings() })
                 return
             }
+            if Welcome.isNeeded(), router.sheet == nil { router.present(.welcome) }
             await model.start()
         }
         .onOpenURL { handleIncoming($0) }

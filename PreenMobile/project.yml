@@ -80,6 +80,8 @@ targets:
       # Shared with the Mac app.
       - path: ../Preen/Models/Source.swift
         group: Shared
+      - path: ../Preen/App/IncomingLink.swift
+        group: Shared
       - path: ../Preen/Models/SystemVersion.swift
         group: Shared
       - path: ../Preen/Models/SourceSorting.swift
@@ -202,6 +204,12 @@ targets:
         # .ipa files from Safari, Files and the share sheet. Files shows its
         # button for Preen only when this is on; Preen still works on a copy.
         LSSupportsOpeningDocumentsInPlace: true
+        # Links that add a source. The schemes of AltStore and SideStore stay
+        # theirs: iOS opens any one of the apps that share a scheme.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.preen.source
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [preen]
         CFBundleDocumentTypes:
           - CFBundleTypeName: IPA
             CFBundleTypeRole: Viewer

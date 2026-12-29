@@ -180,6 +180,12 @@ final class SourcesModel {
         save()
     }
 
+    /// The listed source with a given address, as a link writes it.
+    func source(at address: String) -> URL? {
+        guard let url = SourceAddress.parse(address) else { return nil }
+        return sources.first { SourceAddress.isSame($0.sourceURL, url) }?.sourceURL
+    }
+
     func remove(_ url: URL) {
         restore()
         list.remove(url)

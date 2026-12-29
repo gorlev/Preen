@@ -18,6 +18,9 @@ version is 0, minor versions may include breaking changes.
 - Swipe an app to renew or remove it and a certificate to delete it, and drag your sources
   into the order you like.
 - Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
+- Both apps welcome you on the first start and show what Preen does.
+- `preen://` links that add a source work on the iPhone too, and in more forms:
+  `preen://source?url=…`, `preen://altstoresource?url=…` and `preen://source/https://…`.
 - It signs with a free or paid Apple ID or with your own certificate, and can also be set up
   without Preen on a Mac, from a pairing file made on any computer.
 - When both are on the same network, the Mac sends the phone what it needs and takes over what

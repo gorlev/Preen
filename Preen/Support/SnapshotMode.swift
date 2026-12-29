@@ -9,7 +9,7 @@ import AppKit
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
 ///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar|appData|
-///                    phoneClient|phoneClientInstalled|phoneClientUpdate
+///                    phoneClient|phoneClientInstalled|phoneClientUpdate|welcome
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -102,6 +102,7 @@ enum SnapshotMode {
                 }
                 router.sheet = .install(.store(app, sourceName: source.name))
             }
+        case "welcome": router.sheet = .welcome
         case "addSource": router.sheet = .addSource
         case "tweaks", "addTweak", "installTweak":
             guard let repo = model.tweakRepos.first, let tweak = repo.tweaks.first else { break }

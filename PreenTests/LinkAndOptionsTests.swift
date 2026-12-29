@@ -17,9 +17,23 @@ struct IncomingLinkTests {
         "PREEN://SOURCE?url=https://apps.example/source.json",
         "preen://source?url=https%3A%2F%2Fapps.example%2Fsource.json",
         "preen://source?other=1&url=https://apps.example/source.json",
+        "preen://altstoresource?url=https://apps.example/source.json",
+        "preen://AltStoreSource?URL=https://apps.example/source.json",
+        "preen://addsource?url=https://apps.example/source.json",
+        "preen://source/https://apps.example/source.json",
+        "preen://altstoresource/https%3A%2F%2Fapps.example%2Fsource.json",
     ])
     func sourceLinks(_ string: String) {
         #expect(link(string) == .addSource("https://apps.example/source.json"))
+    }
+
+    @Test("Addresses with a query of their own", arguments: [
+        "preen://source?url=https://apps.example/get?id=1&kind=2",
+        "preen://source?url=https%3A%2F%2Fapps.example%2Fget%3Fid%3D1%26kind%3D2",
+        "preen://source/https://apps.example/get?id=1&kind=2",
+    ])
+    func addressesWithQueries(_ string: String) {
+        #expect(link(string) == .addSource("https://apps.example/get?id=1&kind=2"))
     }
 
     @Test("The widget's Library link")
@@ -34,6 +48,8 @@ struct IncomingLinkTests {
         "preen://source",
         "preen://source?url=",
         "preen://source?link=https://apps.example",
+        "preen://source/",
+        "preen://source/library",
         "preen://other?url=https://apps.example",
         "file:///tmp/app.ipa",
     ])

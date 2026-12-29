@@ -78,6 +78,7 @@ enum SigningSelection: Hashable {
 
 /// A sheet shown over the main window.
 enum MainSheet: Identifiable {
+    case welcome
     case addSource
     case importCertificate
     case addDevice
@@ -92,6 +93,7 @@ enum MainSheet: Identifiable {
 
     var id: String {
         switch self {
+        case .welcome: return "welcome"
         case .addSource: return "addSource"
         case .importCertificate: return "importCertificate"
         case .addDevice: return "addDevice"

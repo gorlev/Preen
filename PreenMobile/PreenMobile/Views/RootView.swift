@@ -30,7 +30,10 @@ struct RootView: View {
     @State private var tab = AppTab.apps
     @State private var shown: Screen?
     @State private var sourcesPath: [StorePlace] = []
+    /// From a link, until the user answered.
+    @State private var linkedSource: String?
     @State private var background = BackgroundTime()
+    @State private var isWelcoming = RootView.welcomes
 
     var body: some View {
         Group {
@@ -42,6 +45,9 @@ struct RootView: View {
         }
         .background(Color(.systemBackground))
         .overlay { LaunchView(isDone: model.phase != .starting) }
+        .overlay {
+            if isWelcoming { WelcomeView(start: endWelcome).transition(.opacity) }
+        }
         .sheet(item: Binding(get: { shown }, set: { if $0 == nil { closeByHand() } })) { screen in
             content(of: screen).environment(model)
         }
@@ -56,10 +62,19 @@ struct RootView: View {
         }
         .onChange(of: model.route, initial: true) { _, route in follow(route) }
         .onChange(of: model.phase == .ready) { _, _ in follow(model.route) }
-        .onOpenURL { file in
-            (local, tab) = (nil, .apps)
-            Task { await model.open(file: file) }
+        .onOpenURL { url in
+            switch IncomingLink(url) {
+            case .addSource(let address): (local, linkedSource) = (nil, address)
+            case .library: (local, tab) = (nil, .apps)
+            case nil:
+                guard url.isFileURL else { return }
+                (local, tab) = (nil, .apps)
+                Task { await model.open(file: url) }
+            }
         }
+        .modifier(SourceLink(address: $linkedSource, isFree: shown == nil && model.phase == .ready && !isWelcoming) { url in
+            (tab, sourcesPath) = (.sources, [.source(url)])
+        })
         .task {
             #if DEBUG
             if SampleData.isPlaying { return }
@@ -137,6 +152,21 @@ struct RootView: View {
         Task { await model.installIncoming() }
     }
 
+    // MARK: The first start
+
+    private static var welcomes: Bool {
+        #if DEBUG
+        if let sample = SampleScreen.requested { return sample == .welcome }
+        #endif
+        return Welcome.isNeeded()
+    }
+
+    private func endWelcome() {
+        UserDefaults.standard.set(true, forKey: Welcome.key)
+        withAnimation(.easeOut(duration: 0.35)) { isWelcoming = false }
+        Task { await activate() }
+    }
+
     // MARK: Coming to the front
 
     /// What a notification asked for.
@@ -151,6 +181,8 @@ struct RootView: View {
     }
 
     private func activate() async {
+        // Reading this phone makes iOS ask for the local network.
+        guard !isWelcoming else { return }
         #if DEBUG
         if let sample = SampleScreen.requested {
             sourcesPath = SampleData.path(for: sample)

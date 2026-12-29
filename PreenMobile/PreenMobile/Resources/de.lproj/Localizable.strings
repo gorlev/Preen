@@ -371,3 +371,14 @@
 "Bu Sürüme Dön" = "Zu dieser Version zurück";
 "Sizdeki sürüm %@. Verileriniz silinmez ama eski sürüm onları okuyamayabilir." = "Sie haben Version %@. Ihre Daten werden nicht gelöscht, die ältere Version kann sie aber eventuell nicht lesen.";
 "Kaynaktaki sayfasını açar." = "Öffnet die Seite der App in der Quelle.";
+"Otomatik Yenileme" = "Automatisch erneuern";
+"Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir." = "Die App „Kurzbefehle“ kann Ihre Apps an festgelegten Tagen von Preen erneuern lassen.";
+"“Günün belirli bir saati”ni seçin" = "Wählen Sie „Tageszeit“";
+"Önce “Düzenle”ye, sonra “Otomasyon”a dokunmanız gerekebilir." = "Eventuell müssen Sie zuerst auf „Bearbeiten“ und dann auf „Automation“ tippen.";
+"Saati ve günleri belirleyin" = "Legen Sie Uhrzeit und Tage fest";
+"Haftada iki gün yeterlidir." = "Zwei Tage pro Woche genügen.";
+"Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin." = "Zwei Tage pro Woche genügen. Wählen Sie auch „Sofort ausführen“.";
+"“Uygulamaları Yenile”yi ekleyin" = "Fügen Sie „Apps erneuern“ hinzu";
+"Arama alanına Preen yazın." = "Geben Sie Preen in das Suchfeld ein.";
+"O saatte Preen açılır ve yenilemeye başlar. Ekran kilidi açık, Wi-Fi bağlı olmalıdır." = "Zu dieser Zeit öffnet sich Preen und beginnt mit dem Erneuern. Der Bildschirm muss entsperrt und das WLAN verbunden sein.";
+"Kestirmeler'i Aç" = "Kurzbefehle öffnen";

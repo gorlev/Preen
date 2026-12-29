@@ -371,3 +371,14 @@
 "Bu Sürüme Dön" = "Go Back to This Version";
 "Sizdeki sürüm %@. Verileriniz silinmez ama eski sürüm onları okuyamayabilir." = "You have version %@. Your data isn’t deleted, but the older version may not be able to read it.";
 "Kaynaktaki sayfasını açar." = "Opens its page in the source.";
+"Otomatik Yenileme" = "Automatic Renewal";
+"Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir." = "The Shortcuts app can have Preen renew your apps on the days you choose.";
+"“Günün belirli bir saati”ni seçin" = "Choose “Time of Day”";
+"Önce “Düzenle”ye, sonra “Otomasyon”a dokunmanız gerekebilir." = "You may need to tap “Edit” first, then “Automation”.";
+"Saati ve günleri belirleyin" = "Set the time and days";
+"Haftada iki gün yeterlidir." = "Two days a week are enough.";
+"Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin." = "Two days a week are enough. Also choose “Run Immediately”.";
+"“Uygulamaları Yenile”yi ekleyin" = "Add “Renew Apps”";
+"Arama alanına Preen yazın." = "Type Preen in the search field.";
+"O saatte Preen açılır ve yenilemeye başlar. Ekran kilidi açık, Wi-Fi bağlı olmalıdır." = "Preen opens at that time and starts renewing. The screen must be unlocked and Wi-Fi connected.";
+"Kestirmeler'i Aç" = "Open Shortcuts";

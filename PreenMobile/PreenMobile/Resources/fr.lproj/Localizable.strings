@@ -371,3 +371,14 @@
 "Bu Sürüme Dön" = "Revenir à cette version";
 "Sizdeki sürüm %@. Verileriniz silinmez ama eski sürüm onları okuyamayabilir." = "Vous avez la version %@. Vos données ne sont pas supprimées, mais l’ancienne version pourrait ne pas réussir à les lire.";
 "Kaynaktaki sayfasını açar." = "Ouvre sa page dans la source.";
+"Otomatik Yenileme" = "Renouvellement automatique";
+"Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir." = "L’app Raccourcis peut demander à Preen de renouveler vos apps les jours de votre choix.";
+"“Günün belirli bir saati”ni seçin" = "Choisissez « Heure de la journée »";
+"Önce “Düzenle”ye, sonra “Otomasyon”a dokunmanız gerekebilir." = "Vous devrez peut-être d’abord toucher « Modifier », puis « Automatisation ».";
+"Saati ve günleri belirleyin" = "Définissez l’heure et les jours";
+"Haftada iki gün yeterlidir." = "Deux jours par semaine suffisent.";
+"Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin." = "Deux jours par semaine suffisent. Choisissez aussi « Exécuter immédiatement ».";
+"“Uygulamaları Yenile”yi ekleyin" = "Ajoutez « Renouveler les apps »";
+"Arama alanına Preen yazın." = "Saisissez Preen dans le champ de recherche.";
+"O saatte Preen açılır ve yenilemeye başlar. Ekran kilidi açık, Wi-Fi bağlı olmalıdır." = "À cette heure, Preen s’ouvre et commence le renouvellement. L’écran doit être déverrouillé et le Wi-Fi connecté.";
+"Kestirmeler'i Aç" = "Ouvrir Raccourcis";

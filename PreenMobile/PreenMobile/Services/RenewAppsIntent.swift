@@ -10,7 +10,9 @@ struct RenewAppsIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let model = AppEvents.model else { return .result() }
+        guard let model = QuickActions.model else { return .result() }
+        // The list shows the progress.
+        model.route = .apps
         try await model.renewWhenReady()
         return .result()
     }

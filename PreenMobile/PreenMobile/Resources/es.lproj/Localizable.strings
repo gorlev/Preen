@@ -371,3 +371,14 @@
 "Bu Sürüme Dön" = "Volver a esta versión";
 "Sizdeki sürüm %@. Verileriniz silinmez ama eski sürüm onları okuyamayabilir." = "Tienes la versión %@. Tus datos no se borran, pero es posible que la versión anterior no pueda leerlos.";
 "Kaynaktaki sayfasını açar." = "Abre su página en la fuente.";
+"Otomatik Yenileme" = "Renovación automática";
+"Kestirmeler uygulaması, seçtiğiniz günlerde Preen'i açıp uygulamalarınızı yenileyebilir." = "La app Atajos puede hacer que Preen renueve tus apps los días que elijas.";
+"“Günün belirli bir saati”ni seçin" = "Elige «Momento del día»";
+"Önce “Düzenle”ye, sonra “Otomasyon”a dokunmanız gerekebilir." = "Puede que antes tengas que tocar «Editar» y luego «Automatización».";
+"Saati ve günleri belirleyin" = "Define la hora y los días";
+"Haftada iki gün yeterlidir." = "Con dos días a la semana basta.";
+"Haftada iki gün yeterlidir. “Hemen Çalıştır”ı da seçin." = "Con dos días a la semana basta. Elige también «Ejecutar inmediatamente».";
+"“Uygulamaları Yenile”yi ekleyin" = "Añade «Renovar apps»";
+"Arama alanına Preen yazın." = "Escribe Preen en el campo de búsqueda.";
+"O saatte Preen açılır ve yenilemeye başlar. Ekran kilidi açık, Wi-Fi bağlı olmalıdır." = "A esa hora se abre Preen y empieza a renovar. La pantalla debe estar desbloqueada y el Wi-Fi conectado.";
+"Kestirmeler'i Aç" = "Abrir Atajos";

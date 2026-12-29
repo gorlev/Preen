@@ -191,7 +191,7 @@ struct RootView: View {
         // Reading this phone makes iOS ask for the local network.
         guard !isWelcoming else { return }
         #if DEBUG
-        if let sample = SampleScreen.requested {
+        if let sample = SampleScreen.requested, model.phase == .starting {
             sourcesPath = SampleData.path(for: sample)
             tab = SampleData.tab(for: sample)
             local = await SampleData.play(sample, on: model)

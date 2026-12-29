@@ -21,6 +21,9 @@ struct SettingsView: View {
                             SettingRow(symbol: "signature", title: "Sertifikalar",
                                        value: model.certificates.isEmpty ? "" : "\(model.certificates.count)")
                         }
+                        NavigationLink { AutomaticRenewalView() } label: {
+                            SettingRow(symbol: "clock.arrow.2.circlepath", title: "Otomatik Yenileme", value: "")
+                        }
                         ConnectionRow()
                     }
                     Section { notifications } header: {

@@ -26,7 +26,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 SRC = os.path.join(SITE, "src")
-BASE_URL = "https://gorlev.github.io/Preen/"
+BASE_URL = "https://getpreen.app/"
 
 # Same languages as the app, each named in its own language.
 LANGUAGES = [

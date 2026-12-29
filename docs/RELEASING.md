@@ -68,7 +68,7 @@ A Mac with an older copy leaves the newer Preen on the phone alone. If that one 
 installed again, the Mac downloads the published file and checks it the same way.
 
 `site/source.json` is an AltStore source as well: once it is published, people without a Mac
-can add `https://gorlev.github.io/Preen/source.json` to another sideloading tool for the first
+can add `https://getpreen.app/source.json` to another sideloading tool for the first
 install. The signature is in the extra field `edSignature`, which other tools ignore. Its
 public key is in `Preen/Services/PhoneAppFeed.swift` and is the one below.
 
@@ -77,6 +77,10 @@ public key is in `Preen/Services/PhoneAppFeed.swift` and is the one below.
 Preen updates itself with [Sparkle](https://sparkle-project.org). It reads the appcast at
 `https://gorlev.github.io/Preen/appcast.xml` (`SUFeedURL`), which is `site/appcast.xml`
 deployed with the website.
+
+The website's own address is `https://getpreen.app/`. Released copies still ask at
+`gorlev.github.io/Preen`, which GitHub redirects there, so the domain has to stay registered
+and connected in the repository's Pages settings: without it no copy finds updates.
 
 Preen is ad-hoc signed and not notarized. Sparkle accepts an update when either its EdDSA
 signature matches the public key in the installed app (`SUPublicEDKey`) or both apps carry

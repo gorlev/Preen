@@ -107,7 +107,7 @@ Turn on Developer Mode (iOS 16 and later) in **Settings â†’ Privacy & Security â
 
 ## Links
 
-- [Website](https://gorlev.github.io/Preen/): overview, screenshots and FAQ
+- [Website](https://getpreen.app/): overview, screenshots and FAQ
 - [Download](https://github.com/gorlev/Preen/releases/latest): the latest release as a disk image
 - [README](https://raw.githubusercontent.com/gorlev/Preen/main/README.md): features, quick start and troubleshooting
 - [Changelog](https://raw.githubusercontent.com/gorlev/Preen/main/CHANGELOG.md): what changed in each version

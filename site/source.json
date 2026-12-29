@@ -2,8 +2,8 @@
   "name": "Preen",
   "identifier": "com.preen.source",
   "subtitle": "Preen for iPhone and iPad",
-  "website": "https://gorlev.github.io/Preen/",
-  "iconURL": "https://gorlev.github.io/Preen/assets/icon-512.png",
+  "website": "https://getpreen.app/",
+  "iconURL": "https://getpreen.app/assets/icon-512.png",
   "tintColor": "#5A6CF2",
   "apps": [
     {
@@ -12,7 +12,7 @@
       "developerName": "Gorlev",
       "subtitle": "Renew and install your apps on the iPhone",
       "localizedDescription": "Signs, installs and renews your own apps on the iPhone or iPad over Wi-Fi, with a free or paid Apple ID or your own certificate. Free and open source.",
-      "iconURL": "https://gorlev.github.io/Preen/assets/icon-512.png",
+      "iconURL": "https://getpreen.app/assets/icon-512.png",
       "tintColor": "#5A6CF2",
       "versions": [
         {

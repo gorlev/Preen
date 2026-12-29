@@ -81,7 +81,7 @@ import datetime, json, os, re, sys
 
 env = os.environ
 path = env["SOURCE"]
-site = "https://gorlev.github.io/Preen/"
+site = "https://getpreen.app/"
 bundle = "com.preen.mobile"
 
 

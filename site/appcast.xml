@@ -7,6 +7,69 @@
     <language>en</language>
     <!-- Releases, newest first. Entries are added by scripts/release-appcast.sh; see docs/RELEASING.md. -->
     <item>
+      <title>Preen 0.6.0</title>
+      <pubDate>Tue, 29 Dec 2026 18:08:07 +0000</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:fullReleaseNotesLink>https://github.com/gorlev/Preen/releases/tag/v0.6.0</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[
+### Added
+- **Preen for iPhone:** the Mac app can install a small Preen on your iPhone that renews your
+  apps there over Wi-Fi, without the Mac. It shows how long each app still opens, reminds you
+  before one stops, and installs apps from sources, files and links. An .ipa in the Files app
+  has a button that opens it in Preen.
+- It looks for new versions in your sources, also in the background when iOS allows it, tells
+  you about them and updates one app or all of them. A Shortcuts action renews every app.
+- A reminder has a button that renews every app, and so does the menu of Preen's icon on the
+  Home Screen.
+- Settings, Automatic Renewal adds a ready-made shortcut that renews your apps every three
+  days and leads through the steps (iOS 27), or explains how to make one in Shortcuts.
+- The link `preen://renew` opens Preen on the iPhone and renews every app.
+- My Apps can be searched and sorted by time left or name, from four apps on.
+- Turn the update notifications of a single source off, on its page or in the list of sources.
+  The first row there moves aside for a moment to show that it can be swiped.
+- Swipe an app to renew or remove it and a certificate to delete it, and drag your sources
+  into the order you like.
+- Change an app's name, icon and version number when you install it, allow older iOS versions
+  and set the other options that need no files from the Mac. Both apps share the choices.
+- Open, update or remove an installed app right from its page in the sources. Apps signed from
+  now on can always be opened there; earlier ones when they have a link of their own.
+- Go back to an older version of an installed app from the list of all its versions. The app
+  keeps its data, and Preen offers only versions newer than those known then.
+- The card of an installed app leads to its page in the source.
+- Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
+- **On the iPad (experimental):** the same app with a layout for wide screens, both
+  orientations and resized windows. It has not been tried on a real iPad yet.
+- Both apps welcome you on the first start and show what Preen does. On the iPhone and iPad three
+  moving pages show renewing, installing and reminders; Settings, About plays them again.
+- `preen://` links that add a source work on the iPhone too, and in more forms:
+  `preen://source?url=…`, `preen://altstoresource?url=…` and `preen://source/https://…`.
+- It signs with a free or paid Apple ID or with your own certificate, and can also be set up
+  without Preen on a Mac, from a pairing file made on any computer.
+- When both are on the same network, the Mac sends the phone what it needs and takes over what
+  the phone renewed or installed. The Apple ID password never leaves the Mac.
+- If you choose to, the Mac also sends your own certificates with their keys and passwords to
+  the phone, so that you need not add them there again.
+- The Mac shows when Preen on an iPhone can be updated: in the sidebar, on the device, in the
+  menu bar panel and with a notification.
+- When an iPhone does not trust this Mac yet, Preen asks for the cable before it installs itself
+  there. The hint goes away once the iPhone trusts the Mac.
+- Preen on the iPhone can update itself, without the Mac: it downloads the new version, accepts
+  it only with Preen's signature, and closes while iOS puts it in place. The Mac never replaces
+  it with an older copy.
+
+### Fixed
+- With a free Apple ID, apps you had installed with another account no longer take up its three
+  places on the device page. The iPhone no longer tries to renew them either and says why.
+- Two builds of an app that a source lists under one bundle ID were mixed up: Preen could
+  install the file of the one downloaded before, or offer the other one as an update.
+- Permissions that a source lists by their Info.plist names were missing.
+]]></description>
+      <enclosure url="https://github.com/gorlev/Preen/releases/download/v0.6.0/Preen-0.6.0.dmg" type="application/octet-stream" sparkle:edSignature="o4VItjtzkojqq2g3NEa2mQ8j5azCFB+vJy5Llr6znHpX69A6RGDwL+DXY9b7ljC3pmOKQJkHRmZteSXST4SwDQ==" length="21429090"/>
+    </item>
+    <item>
       <title>Preen 0.5.1</title>
       <pubDate>Mon, 28 Dec 2026 14:51:56 +0000</pubDate>
       <sparkle:version>6</sparkle:version>

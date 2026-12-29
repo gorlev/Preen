@@ -169,10 +169,14 @@ struct RootView: View {
 
     // MARK: Coming to the front
 
-    /// What a notification asked for.
+    /// What a notification or a page asked for.
     private func follow(_ route: Route?) {
         guard let route, model.phase == .ready else { return }
         model.route = nil
+        if case .store(let place) = route {
+            (local, tab, sourcesPath) = (nil, .sources, [place])
+            return
+        }
         (local, tab) = (nil, .apps)
         guard case .update(let id) = route else { return }
         model.offerUpdate(for: id)

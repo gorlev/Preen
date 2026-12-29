@@ -21,6 +21,9 @@ version is 0, minor versions may include breaking changes.
   and set the other options that need no files from the Mac. Both apps share the choices.
 - Open, update or remove an installed app right from its page in the sources. Apps signed from
   now on can always be opened there; earlier ones when they have a link of their own.
+- Go back to an older version of an installed app from the list of all its versions. The app
+  keeps its data, and Preen offers only versions newer than those known then.
+- The card of an installed app leads to its page in the source.
 - Skip a version of an app, or turn its updates off. The choice also applies on the Mac.
 - **On the iPad (experimental):** the same app with a layout for wide screens, both
   orientations and resized windows. It has not been tried on a real iPad yet.

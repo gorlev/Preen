@@ -8,7 +8,6 @@ struct StoreAppPage: View {
     @Environment(PhoneModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var viewed: ViewedScreenshot?
-    @State private var showsVersions = false
 
     private var listing: SourcesModel.Listing? {
         guard let source = model.sources.sources.first(where: { $0.sourceURL == source }),
@@ -59,7 +58,7 @@ struct StoreAppPage: View {
                 }
             }
             details(listing)
-            if app.versions.count > 1 { versions(listing) }
+            if app.versions.count > 1 { VersionList(listing: listing) }
         }
         .padding(.horizontal, 20)
         .padding(.top, 28)
@@ -135,32 +134,6 @@ struct StoreAppPage: View {
         var seen = Set<String>()
         return app.permissions.map { permissionTitle($0.name) }.filter { seen.insert($0).inserted }
             .prefix(8).formatted(.list(type: .and))
-    }
-
-    private func versions(_ listing: SourcesModel.Listing) -> some View {
-        DisclosureGroup(isExpanded: $showsVersions) {
-            ForEach(listing.app.versions.dropFirst().prefix(20)) { version in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: version.version).monospacedDigit()
-                        if version.date > .distantPast {
-                            Text(version.date, format: .dateTime.day().month().year()).font(.subheadline).foregroundStyle(Color.muted)
-                        }
-                    }
-                    Spacer()
-                    if model.installed(listing) == nil {
-                        Button("Kur") { model.offer(listing.app, version: version, from: listing.source) }
-                            .buttonStyle(PillButtonStyle())
-                            .accessibilityLabel(Text("\(listing.app.name) \(version.version), kur"))
-                            .disabled(!model.canOfferApps)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-        } label: {
-            SectionTitle(title: Text("Eski Sürümler")).foregroundStyle(Color.primary).frame(minHeight: 44)
-        }
-        .tint(Color.muted)
     }
 }
 

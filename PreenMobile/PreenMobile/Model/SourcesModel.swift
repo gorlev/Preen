@@ -258,7 +258,7 @@ final class SourcesModel {
     /// The later of what the record and the app itself say: sources often name
     /// versions in more detail than the app's Info.plist. A version number the
     /// user made up counts for nothing.
-    static func installedVersion(of app: ManagedApp) -> String? {
+    nonisolated static func installedVersion(of app: ManagedApp) -> String? {
         let recorded = app.record.installedVersion
         guard app.record.options.bundleVersion.isEmpty, let own = app.version, !own.isEmpty else { return recorded }
         guard let recorded else { return own }

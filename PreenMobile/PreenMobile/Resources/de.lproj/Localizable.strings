@@ -273,7 +273,6 @@
 "Yenilikler" = "Neuheiten";
 "Güncellendi" = "Aktualisiert";
 "En düşük iOS" = "Mindestens iOS";
-"Eski Sürümler" = "Ältere Versionen";
 "%@ %@, kur" = "%1$@ %2$@ installieren";
 "%@ sürümü daha yeni bir iOS istiyor. %@ kurulur." = "Version %1$@ benötigt ein neueres iOS. Installiert wird %2$@.";
 "Tüm Uygulamalar" = "Alle Apps";
@@ -361,3 +360,8 @@
 "%@, aç" = "%@ öffnen";
 "Uygulama açılamadı" = "Die App konnte nicht geöffnet werden";
 "Ana ekrandan açmayı deneyin." = "Versuchen Sie, sie vom Home-Bildschirm aus zu öffnen.";
+"Tüm Sürümler" = "Alle Versionen";
+"Tümünü Göster" = "Alle anzeigen";
+"Bu Sürüme Dön" = "Zu dieser Version zurück";
+"Sizdeki sürüm %@. Verileriniz silinmez ama eski sürüm onları okuyamayabilir." = "Sie haben Version %@. Ihre Daten werden nicht gelöscht, die ältere Version kann sie aber eventuell nicht lesen.";
+"Kaynaktaki sayfasını açar." = "Öffnet die Seite der App in der Quelle.";

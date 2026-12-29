@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// A page inside the sources tab.
-enum StorePlace: Hashable {
+enum StorePlace: Hashable, Sendable {
     case source(URL)
     /// By id: a source may list several builds under one bundle id.
     case app(source: URL, id: StoreApp.ID)

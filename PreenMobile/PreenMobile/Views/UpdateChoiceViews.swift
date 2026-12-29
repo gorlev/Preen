@@ -20,7 +20,7 @@ struct SkipVersionButton: View {
 }
 
 /// On the page of an installed app: whether its new versions show, and the one
-/// that is out or was skipped.
+/// that is out or was skipped. Then the way to its page in the source.
 struct UpdateChoiceRows: View {
     let app: ManagedApp
     let close: () -> Void
@@ -50,6 +50,22 @@ struct UpdateChoiceRows: View {
                     row("Atlanan sürüm", version: skipped) {
                         Button("Geri Al") { model.unskipUpdate(for: app.id) }
                     }
+                }
+                if let listing = model.storeListing(of: app) {
+                    Divider()
+                    Button {
+                        close()
+                        model.route = .store(listing.place)
+                    } label: {
+                        HStack(spacing: 8) {
+                            FactRow(title: "Kaynak", value: listing.source.name)
+                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(PressedStyle())
+                    .accessibilityHint(Text("Kaynaktaki sayfasını açar."))
                 }
             }
             .multilineTextAlignment(.leading)

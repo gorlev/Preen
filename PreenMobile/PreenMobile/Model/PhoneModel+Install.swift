@@ -102,6 +102,7 @@ extension PhoneModel {
 
         try checkStop()
         installation?.stage = .signing
+        let old = apps.first { $0.record.bundleIdentifier == target.replaces?.bundleIdentifier }
         let previous = state?.records.first { $0.bundleIdentifier == target.replaces?.bundleIdentifier }
         let chosen = InstallRules.options(for: app.version, replacing: previous)
             .applyingPhoneChanges(from: app.startOptions, to: app.options)
@@ -121,6 +122,7 @@ extension PhoneModel {
         let outcome = try await install(signed, provision, with: certificate(for: signer), version: version, replacing: target.replaces)
         if outcome == .missing { throw PhoneProblem(.notInstalled) }
         try await record(app, name, provision, target, options: options, previous: previous)
+        if let old, old.goesBack(to: app.version) { skipKnownVersions(after: old) }
         if outcome == .withoutProfile { throw PhoneProblem(.installUnconfirmed) }
     }
 

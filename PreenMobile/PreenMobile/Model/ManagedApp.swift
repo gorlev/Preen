@@ -44,6 +44,19 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
     /// Whether a new version can be signed on this phone in its place.
     var isSignedHere: Bool { record.mode == .appleID || certificate != nil }
 
+    /// Whether `version` is the installed one, also when one of the two is
+    /// written "1.0" and the other "1.0.0".
+    func hasVersion(_ version: String) -> Bool {
+        guard let own = SourcesModel.installedVersion(of: self) else { return false }
+        return !UpdateRules.isDowngrade(to: version, from: own) && !UpdateRules.isDowngrade(to: own, from: version)
+    }
+
+    /// Whether `version` is older than the installed one.
+    func goesBack(to version: String) -> Bool {
+        guard !version.isEmpty, let own = SourcesModel.installedVersion(of: self) else { return false }
+        return UpdateRules.isDowngrade(to: version, from: own)
+    }
+
     func signed(by certificates: [PhoneCertificate]) -> ManagedApp {
         var app = self
         app.certificate = certificates.first { $0.signed(self) }

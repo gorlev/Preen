@@ -113,6 +113,36 @@ struct InstallTests {
         return model
     }
 
+    @Test func goesBackToAnOlderVersionAndStopsOfferingTheOneItLeft() async throws {
+        let model = try await makeModel(tools: Self.tools(download: { _, to in
+            try FileManager.default.copyItem(at: SampleArchive.ipa(version: "0.9"), to: to)
+        }))
+        backend.installedVersion = "0.9"
+        let source = try SourceLoader.parse(Data("""
+        {"name": "S", "apps": [{"name": "A", "bundleIdentifier": "com.example.app", "versions": [
+          {"version": "4", "downloadURL": "\(link)"}, {"version": "1.0", "downloadURL": "\(link)"},
+          {"version": "0.9", "downloadURL": "\(link)"}]}]}
+        """.utf8), sourceURL: link)
+        model.sources.show(sources: [source], updates: [:])
+        model.findUpdates()
+        let old = try #require(model.apps.first { !$0.isPreen })
+        #expect(model.sources.updates[old.id]?.version.version == "4")
+        #expect(old.hasVersion("1.0") && old.goesBack(to: "0.9") && !old.goesBack(to: "1.0") && !old.goesBack(to: ""))
+        #expect(model.storeListing(of: old)?.app.id == source.apps[0].id)
+
+        model.offer(source.apps[0], version: source.apps[0].versions[2], from: source, replacing: old)
+        #expect(model.incoming?.replaces == old.id && model.incoming?.blocker == nil)
+        await model.installIncoming()
+
+        #expect(model.installProblem == nil && model.incoming == nil)
+        let app = try #require(model.apps.first { !$0.isPreen })
+        #expect(app.id == old.id && app.version == "0.9" && app.record.installedVersion == "0.9")
+        #expect(model.sources.updates.isEmpty && model.skippedVersion(of: app) == "4")
+        #expect(try store.loadPhoneState().updateChoices?.first?.skippedVersion == "4")
+        model.unskipUpdate(for: app.id)
+        #expect(model.sources.updates[app.id]?.version.version == "4")
+    }
+
     @Test func updatesAllAndShowsTheOneThatFailed() async throws {
         // Both links lead to the first app.
         let model = try await modelWithUpdates()

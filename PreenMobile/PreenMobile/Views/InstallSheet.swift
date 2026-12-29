@@ -35,6 +35,8 @@ struct InstallSheet: View {
                     Button(action: install) {
                         if model.installProblem != nil {
                             Text("Yeniden Dene")
+                        } else if goesBack {
+                            Text("Bu Sürüme Dön")
                         } else if installed != nil {
                             Text("Güncelle")
                         } else {
@@ -71,10 +73,16 @@ struct InstallSheet: View {
         if app.refusal == nil, app.limit != nil { OptionsRow(app: app) }
     }
 
+    private var goesBack: Bool { installed?.goesBack(to: app.version) == true }
+
+    private var dataText: Text {
+        guard let version = installed?.version else { return Text("Verileriniz yerinde kalır.") }
+        return goesBack ? Text("Sizdeki sürüm \(version). Verileriniz silinmez ama eski sürüm onları okuyamayabilir.")
+            : Text("Sizdeki sürüm \(version). Verileriniz yerinde kalır.")
+    }
+
     @ViewBuilder private var updateText: some View {
-        SheetText(title: Text(verbatim: "\(app.title) \(app.version)"),
-                  text: installed?.version.map { Text("Sizdeki sürüm \($0). Verileriniz yerinde kalır.") }
-                      ?? Text("Verileriniz yerinde kalır."))
+        SheetText(title: Text(verbatim: "\(app.title) \(app.version)"), text: dataText)
         if let changes = app.changes?.trimmingCharacters(in: .whitespacesAndNewlines), !changes.isEmpty {
             Text(verbatim: changes)
                 .foregroundStyle(Color.muted)

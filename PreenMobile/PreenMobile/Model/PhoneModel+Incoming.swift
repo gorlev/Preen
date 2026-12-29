@@ -53,9 +53,12 @@ extension PhoneModel {
                          }))
     }
 
-    /// Shows a version from a source.
-    func offer(_ app: StoreApp, version: AppVersion, from source: Source) {
-        show(incoming(app, version, source))
+    /// Shows a version from a source, to install it in place of `installed` if
+    /// that is given.
+    func offer(_ app: StoreApp, version: AppVersion, from source: Source, replacing installed: ManagedApp? = nil) {
+        var app = incoming(app, version, source)
+        app.requested = installed?.id
+        show(app)
     }
 
     /// Shows the new version of an installed app that can be signed here.

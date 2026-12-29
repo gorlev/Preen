@@ -6,7 +6,8 @@ Preen is a native SwiftUI app for sideloading: it takes an IPA file or an app fr
 
 Good to know:
 
-- Preen is a Mac app. It does not run on Windows, Linux or Intel Macs, and it is not an app store on the device.
+- Preen is a Mac app. It does not run on Windows, Linux or Intel Macs.
+- Preen for iPhone and iPad (iOS 17.4 or later) is installed from the Mac app. It renews, installs and updates apps on the device itself, over Wi-Fi and without the Mac. The iPad layout is experimental.
 - Free Apple ID: apps are valid for 7 days and Preen renews them automatically. Apple allows 3 apps per device and 10 new App IDs per 7 days.
 - Paid Apple Developer Program membership: sign in with the Apple ID (1 year), or import a `.p12` certificate and a `.mobileprovision` profile.
 - Preen is not notarized. The first time, macOS asks to allow it in System Settings → Privacy & Security → Open Anyway.
@@ -32,6 +33,14 @@ Good to know:
 - Shortcuts and widget: Install an IPA, check for updates or refresh expiring apps from Shortcuts and Siri. A desktop widget shows what expires next.
 - Backup and restore: Save your sources, certificates and settings to one encrypted file, protected by a password you choose, and restore them on another Mac.
 
+## On iPhone and iPad
+
+- Renew in one tap: You see how many days each app has left and renew them all together. A Shortcuts automation can do it for you every few days.
+- Browse your sources: The same sources as on your Mac, with their featured apps, news and updates.
+- Install on the spot: Pick an app from a source, paste a link or open an IPA file. Preen signs it on the iPhone and installs it.
+- Connection: A Wi-Fi network; mobile data alone is not enough
+- Free account: Preen takes up one of the 3 app slots
+
 ## First install
 
 1. Set up signing: Open **Signing** in the sidebar and choose **Sign In with Apple ID…**, or import your certificate with **Import Certificate…**
@@ -55,6 +64,10 @@ That is Apple's limit for free accounts. Preen renews installs automatically bef
 ### What are the limits of a free account?
 
 Apple allows 3 sideloaded apps per device at a time and 10 new App IDs per 7 days. If you reach the App ID limit, wait, or reinstall an app you signed before.
+
+### Can I renew apps without the Mac?
+
+Yes. Connect your iPhone or iPad to the Mac, open Devices in Preen and choose **Install Preen on iPhone…** After that, the iPhone renews its own apps, including Preen itself. It has to be on a Wi-Fi network and needs iOS 17.4 or later.
 
 ### Can I install apps over Wi-Fi?
 

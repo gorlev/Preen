@@ -30,7 +30,7 @@
 
   <link rel="icon" type="image/png" sizes="32x32" href="{{base}}assets/favicon-32.png">
   <link rel="apple-touch-icon" href="{{base}}assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="{{base}}styles.css?v=10">
+  <link rel="stylesheet" href="{{base}}styles.css?v=11">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -45,6 +45,7 @@
       <nav aria-label="{{header.03}}">
         <ul class="nav-links">
           <li>{{header.05}}</li>
+          <li>{{header.phone}}</li>
           <li>{{header.07}}</li>
           <li>{{header.09}}</li>
           <li>{{header.11}}</li>
@@ -87,13 +88,23 @@
         </div>
         <p class="fine-print" data-download-meta>{{hero.11}}</p>
         <div class="hero-visual">
-          <img class="hero-shot"
-               src="{{shots}}shot-sources-dark.webp"
-               srcset="{{shots}}shot-sources-dark-960.webp 960w, {{shots}}shot-sources-dark.webp 1600w"
-               sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-               width="1600" height="964"
-               fetchpriority="high"
-               alt="{{hero.12}}">
+          <div class="device mac">
+            <div class="mac-lid"><div class="mac-screen">
+              <img src="{{shots}}shot-sources-dark.webp"
+                   srcset="{{shots}}shot-sources-dark-960.webp 960w, {{shots}}shot-sources-dark.webp 1600w"
+                   sizes="(min-width: 1180px) 830px, 82vw"
+                   width="1600" height="1000"
+                   fetchpriority="high"
+                   alt="{{hero.12}}">
+            </div></div>
+            <div class="mac-base"></div>
+          </div>
+          <div class="device pad"><div class="pad-body">
+            <img src="{{shots}}ipad-source.webp" width="720" height="960" alt="{{hero.pad}}">
+          </div></div>
+          <div class="device phone"><div class="phone-body">
+            <img src="{{shots}}iphone-list.webp" width="640" height="1391" alt="{{hero.phone}}">
+          </div></div>
         </div>
       </div>
     </section>
@@ -155,6 +166,58 @@
             </dl>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- On iPhone and iPad -->
+    <section id="iphone" class="section" aria-labelledby="iphone-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">{{phone.eyebrow}}</p>
+          <h2 id="iphone-title">{{phone.title}}</h2>
+          <p class="section-sub">{{phone.sub}}</p>
+        </header>
+
+        <ul class="phones reveal">
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="{{shots}}iphone-renewing.webp" width="640" height="1391" loading="lazy" decoding="async" alt="{{phone.1.alt}}">
+            </div></div>
+            <h3>{{phone.1.title}}</h3>
+            <p>{{phone.1.text}}</p>
+          </li>
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="{{shots}}iphone-sources.webp" width="640" height="1391" loading="lazy" decoding="async" alt="{{phone.2.alt}}">
+            </div></div>
+            <h3>{{phone.2.title}}</h3>
+            <p>{{phone.2.text}}</p>
+          </li>
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="{{shots}}iphone-install.webp" width="640" height="1391" loading="lazy" decoding="async" alt="{{phone.3.alt}}">
+            </div></div>
+            <h3>{{phone.3.title}}</h3>
+            <p>{{phone.3.text}}</p>
+          </li>
+        </ul>
+
+        <div class="tablet reveal">
+          <div class="tablet-text">
+            <h3>{{phone.pad.title}}</h3>
+            <p>{{phone.pad.text}}</p>
+          </div>
+          <div class="device pad"><div class="pad-body">
+            <img src="{{shots}}ipad-sources.webp" width="1200" height="1600" loading="lazy" decoding="async" alt="{{phone.pad.alt}}">
+          </div></div>
+        </div>
+
+        <dl class="phone-facts reveal">
+          <div><dt>{{phone.need.k}}</dt><dd>{{phone.need.v}}</dd></div>
+          <div><dt>{{phone.net.k}}</dt><dd>{{phone.net.v}}</dd></div>
+          <div><dt>{{phone.free.k}}</dt><dd>{{phone.free.v}}</dd></div>
+          <div><dt>{{phone.update.k}}</dt><dd>{{phone.update.v}}</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -304,35 +367,55 @@
 
           <div class="shots">
             <figure class="shot" id="shot-sources" role="tabpanel" aria-labelledby="tab-sources">
-              <img src="{{shots}}shot-sources.webp"
-                   srcset="{{shots}}shot-sources-960.webp 960w, {{shots}}shot-sources.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="{{screenshots.12}}">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="{{shots}}shot-sources.webp"
+                     srcset="{{shots}}shot-sources-960.webp 960w, {{shots}}shot-sources.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="{{screenshots.12}}">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>{{screenshots.14}}</figcaption>
             </figure>
             <figure class="shot" id="shot-library" role="tabpanel" aria-labelledby="tab-library">
-              <img src="{{shots}}shot-library.webp"
-                   srcset="{{shots}}shot-library-960.webp 960w, {{shots}}shot-library.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="{{screenshots.15}}">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="{{shots}}shot-library.webp"
+                     srcset="{{shots}}shot-library-960.webp 960w, {{shots}}shot-library.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="{{screenshots.15}}">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>{{screenshots.17}}</figcaption>
             </figure>
             <figure class="shot" id="shot-devices" role="tabpanel" aria-labelledby="tab-devices">
-              <img src="{{shots}}shot-devices.webp"
-                   srcset="{{shots}}shot-devices-960.webp 960w, {{shots}}shot-devices.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="{{screenshots.18}}">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="{{shots}}shot-devices.webp"
+                     srcset="{{shots}}shot-devices-960.webp 960w, {{shots}}shot-devices.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="{{screenshots.18}}">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>{{screenshots.20}}</figcaption>
             </figure>
             <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
-              <img src="{{shots}}shot-signing.webp"
-                   srcset="{{shots}}shot-signing-960.webp 960w, {{shots}}shot-signing.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="{{screenshots.21}}">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="{{shots}}shot-signing.webp"
+                     srcset="{{shots}}shot-signing-960.webp 960w, {{shots}}shot-signing.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="{{screenshots.21}}">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>{{screenshots.23}}</figcaption>
             </figure>
           </div>
@@ -428,6 +511,10 @@
           <details>
             <summary>{{faq.22}}</summary>
             <div class="answer"><p>{{faq.24}}</p></div>
+          </details>
+          <details>
+            <summary>{{faq.phone.q}}</summary>
+            <div class="answer"><p>{{faq.phone.a}}</p></div>
           </details>
           <details>
             <summary>{{faq.wifi.q}}</summary>

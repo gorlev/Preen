@@ -18,10 +18,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
-    <img alt="Preen's main window: sources in the sidebar, apps in the middle, app details on the right" src="docs/images/main-window-light.png" width="860">
-  </picture>
+  <img alt="Preen on a Mac, an iPad and an iPhone: a source with its apps, and the installed apps with the days each one has left" src="docs/images/devices.png" width="860">
 </p>
 
 ---

@@ -25,17 +25,17 @@
   <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="L’icône de l’app Preen et sa fenêtre principale">
+  <meta property="og:image:alt" content="L’icône de Preen à côté de l’app sur un Mac, un iPad et un iPhone">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Preen : signez et installez des apps iOS, iPadOS et tvOS depuis votre Mac">
   <meta name="twitter:description" content="Gratuit et open source. Installez des apps hors App Store avec un Apple ID gratuit ou votre propre certificat de développeur. Les signatures se renouvellent toutes seules.">
   <meta name="twitter:image" content="https://gorlev.github.io/Preen/assets/og-image.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://gorlev.github.io/Preen/#app", "name": "Preen", "description": "Preen est une app macOS gratuite et open source qui signe et installe des apps iOS, iPadOS et tvOS avec un Apple ID gratuit ou votre propre certificat de développeur, et renouvelle les signatures automatiquement.", "url": "https://gorlev.github.io/Preen/fr/", "image": "https://gorlev.github.io/Preen/assets/icon-512.png", "screenshot": ["https://gorlev.github.io/Preen/assets/fr/shot-sources.webp", "https://gorlev.github.io/Preen/assets/fr/shot-library.webp", "https://gorlev.github.io/Preen/assets/fr/shot-devices.webp", "https://gorlev.github.io/Preen/assets/fr/shot-signing.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "processorRequirements": "Apple Silicon", "inLanguage": ["en", "tr", "de", "es", "fr"], "downloadUrl": "https://github.com/gorlev/Preen/releases/latest", "releaseNotes": "https://github.com/gorlev/Preen/blob/main/CHANGELOG.md", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/gorlev/Preen"}, {"@type": "FAQPage", "@id": "https://gorlev.github.io/Preen/fr/#faq", "url": "https://gorlev.github.io/Preen/fr/", "inLanguage": "fr", "about": {"@id": "https://gorlev.github.io/Preen/#app"}, "mainEntity": [{"@type": "Question", "name": "Preen est-il gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Preen est un logiciel libre sous licence GNU General Public License v3.0, et un Apple ID gratuit suffit pour signer des apps avec lui."}}, {"@type": "Question", "name": "Me faut-il un compte développeur Apple ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Connectez-vous avec n’importe quel Apple ID : Preen enregistre votre appareil et crée pour vous le certificat, l’App ID et le profil de provisionnement. Si vous faites partie de l’Apple Developer Program, vous pouvez importer votre .p12 et votre .mobileprovision à la place."}}, {"@type": "Question", "name": "Pourquoi les apps signées avec un compte gratuit ne durent-elles que 7 jours ?", "acceptedAnswer": {"@type": "Answer", "text": "C’est la limite fixée par Apple pour les comptes gratuits. Preen renouvelle les installations automatiquement avant l’expiration de la signature ; laissez-le tourner dans la barre des menus, et faites-le s’ouvrir à l’ouverture de session si vous le souhaitez. Avec un compte développeur payant, les signatures durent un an."}}, {"@type": "Question", "name": "Quelles sont les limites d’un compte gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Apple autorise 3 apps installées hors App Store par appareil à la fois, et 10 nouveaux App ID par période de 7 jours. Si vous atteignez la limite d’App ID, patientez ou réinstallez une app que vous aviez déjà signée."}}, {"@type": "Question", "name": "Puis-je installer des apps en Wi-Fi ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Sur iOS 27 et ultérieur, choisissez Ajouter un appareil… puis cliquez sur Jumeler sans fil. Sur les versions antérieures à iOS 26.4, branchez l’appareil une fois en USB et cliquez sur Activer la connexion Wi-Fi dans Appareils. Sur les versions intermédiaires, installez en USB."}}, {"@type": "Question", "name": "J’ai ouvert mon émulateur avec JIT, mais il est redevenu lent. Pourquoi ?", "acceptedAnswer": {"@type": "Answer", "text": "JIT ne vaut que pour un lancement. Depuis l’écran d’accueil, l’app démarre sans JIT : ouvrez-la à chaque fois depuis Preen avec Ouvrir avec JIT. Sur les appareils dotés d’une puce A15, M2 ou ultérieure sous iOS 26 ou ultérieur, l’app elle-même doit aussi prendre en charge JIT."}}, {"@type": "Question", "name": "Puis-je ajouter des tweaks à une app sans jailbreak ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Preen intègre le tweak à l’app avant de la signer. Ajoutez un dépôt Cydia ou Sileo et choisissez Ajouter à une app…, ou utilisez votre propre fichier .deb ou .dylib. Seuls les tweaks qui modifient l’app elle-même peuvent fonctionner ainsi, pas ceux qui touchent au système ou à l’écran d’accueil. Les paquets payants et les IPA encore protégés par le chiffrement de l’App Store ne sont pas pris en charge."}}, {"@type": "Question", "name": "macOS refuse d’ouvrir Preen. Que faire ?", "acceptedAnswer": {"@type": "Answer", "text": "macOS bloque la première ouverture, car Preen n’a pas été vérifié (notarisé) par Apple. Ouvrez-le une première fois, puis allez dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même. Cette étape n’est nécessaire que la première fois."}}, {"@type": "Question", "name": "Comment obtenir les nouvelles versions de Preen ?", "acceptedAnswer": {"@type": "Answer", "text": "Preen cherche une nouvelle version une fois par jour et vous demande avant de l’installer ; la signature de chaque mise à jour est vérifiée au préalable. Vous pouvez aussi choisir Preen → Rechercher des mises à jour de Preen…, ou désactiver la recherche quotidienne dans les réglages."}}, {"@type": "Question", "name": "Preen fonctionne-t-il sur les Mac Intel ?", "acceptedAnswer": {"@type": "Answer", "text": "Les versions publiées fonctionnent sur les Mac Apple Silicon avec macOS 14 ou ultérieur."}}, {"@type": "Question", "name": "L’app s’ouvre sur mon appareil puis se ferme aussitôt. Pourquoi ?", "acceptedAnswer": {"@type": "Answer", "text": "Activez le mode développeur (iOS 16 et ultérieur) dans Réglages → Confidentialité et sécurité → Mode développeur, puis redémarrez. Avec un compte gratuit, la signature a peut-être aussi expiré : actualisez-la dans la bibliothèque."}}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://gorlev.github.io/Preen/#app", "name": "Preen", "description": "Preen est une app macOS gratuite et open source qui signe et installe des apps iOS, iPadOS et tvOS avec un Apple ID gratuit ou votre propre certificat de développeur, et renouvelle les signatures automatiquement.", "url": "https://gorlev.github.io/Preen/fr/", "image": "https://gorlev.github.io/Preen/assets/icon-512.png", "screenshot": ["https://gorlev.github.io/Preen/assets/fr/shot-sources.webp", "https://gorlev.github.io/Preen/assets/fr/shot-library.webp", "https://gorlev.github.io/Preen/assets/fr/shot-devices.webp", "https://gorlev.github.io/Preen/assets/fr/shot-signing.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "processorRequirements": "Apple Silicon", "inLanguage": ["en", "tr", "de", "es", "fr"], "downloadUrl": "https://github.com/gorlev/Preen/releases/latest", "releaseNotes": "https://github.com/gorlev/Preen/blob/main/CHANGELOG.md", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/gorlev/Preen"}, {"@type": "FAQPage", "@id": "https://gorlev.github.io/Preen/fr/#faq", "url": "https://gorlev.github.io/Preen/fr/", "inLanguage": "fr", "about": {"@id": "https://gorlev.github.io/Preen/#app"}, "mainEntity": [{"@type": "Question", "name": "Preen est-il gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Preen est un logiciel libre sous licence GNU General Public License v3.0, et un Apple ID gratuit suffit pour signer des apps avec lui."}}, {"@type": "Question", "name": "Me faut-il un compte développeur Apple ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Connectez-vous avec n’importe quel Apple ID : Preen enregistre votre appareil et crée pour vous le certificat, l’App ID et le profil de provisionnement. Si vous faites partie de l’Apple Developer Program, vous pouvez importer votre .p12 et votre .mobileprovision à la place."}}, {"@type": "Question", "name": "Pourquoi les apps signées avec un compte gratuit ne durent-elles que 7 jours ?", "acceptedAnswer": {"@type": "Answer", "text": "C’est la limite fixée par Apple pour les comptes gratuits. Preen renouvelle les installations automatiquement avant l’expiration de la signature ; laissez-le tourner dans la barre des menus, et faites-le s’ouvrir à l’ouverture de session si vous le souhaitez. Avec un compte développeur payant, les signatures durent un an."}}, {"@type": "Question", "name": "Quelles sont les limites d’un compte gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Apple autorise 3 apps installées hors App Store par appareil à la fois, et 10 nouveaux App ID par période de 7 jours. Si vous atteignez la limite d’App ID, patientez ou réinstallez une app que vous aviez déjà signée."}}, {"@type": "Question", "name": "Puis-je renouveler mes apps sans le Mac ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Connectez votre iPhone ou iPad au Mac, ouvrez Appareils dans Preen et choisissez Installer Preen sur l’iPhone… Ensuite, l’iPhone renouvelle lui-même ses apps, Preen compris. Il doit être connecté à un réseau Wi-Fi et utiliser iOS 17.4 ou ultérieur."}}, {"@type": "Question", "name": "Puis-je installer des apps en Wi-Fi ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Sur iOS 27 et ultérieur, choisissez Ajouter un appareil… puis cliquez sur Jumeler sans fil. Sur les versions antérieures à iOS 26.4, branchez l’appareil une fois en USB et cliquez sur Activer la connexion Wi-Fi dans Appareils. Sur les versions intermédiaires, installez en USB."}}, {"@type": "Question", "name": "J’ai ouvert mon émulateur avec JIT, mais il est redevenu lent. Pourquoi ?", "acceptedAnswer": {"@type": "Answer", "text": "JIT ne vaut que pour un lancement. Depuis l’écran d’accueil, l’app démarre sans JIT : ouvrez-la à chaque fois depuis Preen avec Ouvrir avec JIT. Sur les appareils dotés d’une puce A15, M2 ou ultérieure sous iOS 26 ou ultérieur, l’app elle-même doit aussi prendre en charge JIT."}}, {"@type": "Question", "name": "Puis-je ajouter des tweaks à une app sans jailbreak ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Preen intègre le tweak à l’app avant de la signer. Ajoutez un dépôt Cydia ou Sileo et choisissez Ajouter à une app…, ou utilisez votre propre fichier .deb ou .dylib. Seuls les tweaks qui modifient l’app elle-même peuvent fonctionner ainsi, pas ceux qui touchent au système ou à l’écran d’accueil. Les paquets payants et les IPA encore protégés par le chiffrement de l’App Store ne sont pas pris en charge."}}, {"@type": "Question", "name": "macOS refuse d’ouvrir Preen. Que faire ?", "acceptedAnswer": {"@type": "Answer", "text": "macOS bloque la première ouverture, car Preen n’a pas été vérifié (notarisé) par Apple. Ouvrez-le une première fois, puis allez dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même. Cette étape n’est nécessaire que la première fois."}}, {"@type": "Question", "name": "Comment obtenir les nouvelles versions de Preen ?", "acceptedAnswer": {"@type": "Answer", "text": "Preen cherche une nouvelle version une fois par jour et vous demande avant de l’installer ; la signature de chaque mise à jour est vérifiée au préalable. Vous pouvez aussi choisir Preen → Rechercher des mises à jour de Preen…, ou désactiver la recherche quotidienne dans les réglages."}}, {"@type": "Question", "name": "Preen fonctionne-t-il sur les Mac Intel ?", "acceptedAnswer": {"@type": "Answer", "text": "Les versions publiées fonctionnent sur les Mac Apple Silicon avec macOS 14 ou ultérieur."}}, {"@type": "Question", "name": "L’app s’ouvre sur mon appareil puis se ferme aussitôt. Pourquoi ?", "acceptedAnswer": {"@type": "Answer", "text": "Activez le mode développeur (iOS 16 et ultérieur) dans Réglages → Confidentialité et sécurité → Mode développeur, puis redémarrez. Avec un compte gratuit, la signature a peut-être aussi expiré : actualisez-la dans la bibliothèque."}}]}]}</script>
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="../styles.css?v=10">
+  <link rel="stylesheet" href="../styles.css?v=11">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -50,6 +50,7 @@
       <nav aria-label="Sections">
         <ul class="nav-links">
           <li><a href="#signing">Signature</a></li>
+          <li><a href="#iphone">iPhone</a></li>
           <li><a href="#features">Fonctionnalités</a></li>
           <li><a href="#how">Mode d’emploi</a></li>
           <li><a href="#privacy">Confidentialité</a></li>
@@ -92,13 +93,23 @@
         </div>
         <p class="fine-print" data-download-meta>Gratuit et open source · macOS 14 ou ultérieur · Apple Silicon</p>
         <div class="hero-visual">
-          <img class="hero-shot"
-               src="../assets/fr/shot-sources-dark.webp"
-               srcset="../assets/fr/shot-sources-dark-960.webp 960w, ../assets/fr/shot-sources-dark.webp 1600w"
-               sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-               width="1600" height="964"
-               fetchpriority="high"
-               alt="Preen affichant une source avec ses apps à la une et ses actualités, et la fiche d’une app avec ses captures d’écran">
+          <div class="device mac">
+            <div class="mac-lid"><div class="mac-screen">
+              <img src="../assets/fr/shot-sources-dark.webp"
+                   srcset="../assets/fr/shot-sources-dark-960.webp 960w, ../assets/fr/shot-sources-dark.webp 1600w"
+                   sizes="(min-width: 1180px) 830px, 82vw"
+                   width="1600" height="1000"
+                   fetchpriority="high"
+                   alt="Preen affichant une source avec ses apps à la une et ses actualités, et la fiche d’une app avec ses captures d’écran">
+            </div></div>
+            <div class="mac-base"></div>
+          </div>
+          <div class="device pad"><div class="pad-body">
+            <img src="../assets/fr/ipad-source.webp" width="720" height="960" alt="Preen sur iPad affichant une source : bannière, apps à la une et actualités">
+          </div></div>
+          <div class="device phone"><div class="phone-body">
+            <img src="../assets/fr/iphone-list.webp" width="640" height="1391" alt="Preen sur iPhone avec les apps et les jours restants pour chacune">
+          </div></div>
         </div>
       </div>
     </section>
@@ -160,6 +171,58 @@
             </dl>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- On iPhone and iPad -->
+    <section id="iphone" class="section" aria-labelledby="iphone-title">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">iPhone et iPad</p>
+          <h2 id="iphone-title">Le Mac peut rester à la maison</h2>
+          <p class="section-sub">Installez Preen une seule fois sur votre iPhone depuis l’app Mac. Ensuite, l’iPhone renouvelle, installe et met à jour vos apps lui-même, même quand le Mac est éteint.</p>
+        </header>
+
+        <ul class="phones reveal">
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="../assets/fr/iphone-renewing.webp" width="640" height="1391" loading="lazy" decoding="async" alt="Preen renouvelant trois apps sur iPhone, dont une déjà terminée">
+            </div></div>
+            <h3>Renouvelez d’un geste</h3>
+            <p>Vous voyez combien de jours il reste à chaque app et vous les renouvelez toutes ensemble. Une automatisation Raccourcis peut s’en charger tous les quelques jours.</p>
+          </li>
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="../assets/fr/iphone-sources.webp" width="640" height="1391" loading="lazy" decoding="async" alt="La page Sources sur iPhone avec les apps à la une, les sources ajoutées et toutes les apps">
+            </div></div>
+            <h3>Parcourez vos sources</h3>
+            <p>Les mêmes sources que sur votre Mac, avec leurs apps à la une, leurs actualités et leurs mises à jour.</p>
+          </li>
+          <li>
+            <div class="device phone"><div class="phone-body">
+              <img src="../assets/fr/iphone-install.webp" width="640" height="1391" loading="lazy" decoding="async" alt="Une app sur le point d’être installée sur iPhone, avec sa version, sa durée de validité et les emplacements libres">
+            </div></div>
+            <h3>Installez sur place</h3>
+            <p>Choisissez une app dans une source, collez un lien ou ouvrez un fichier IPA. Preen la signe et l’installe directement sur l’iPhone.</p>
+          </li>
+        </ul>
+
+        <div class="tablet reveal">
+          <div class="tablet-text">
+            <h3>Plus d’espace sur iPad</h3>
+            <p>Sur iPad, les mêmes pages profitent du grand écran. Cette présentation est nouvelle et encore expérimentale.</p>
+          </div>
+          <div class="device pad"><div class="pad-body">
+            <img src="../assets/fr/ipad-sources.webp" width="1200" height="1600" loading="lazy" decoding="async" alt="La page Sources sur iPad avec les apps sur deux colonnes">
+          </div></div>
+        </div>
+
+        <dl class="phone-facts reveal">
+          <div><dt>Configuration requise</dt><dd>iOS ou iPadOS 17.4 ou ultérieur</dd></div>
+          <div><dt>Connexion</dt><dd>Un réseau Wi-Fi ; les données mobiles seules ne suffisent pas</dd></div>
+          <div><dt>Compte gratuit</dt><dd>Preen occupe l’un des 3 emplacements</dd></div>
+          <div><dt>Mises à jour</dt><dd>Preen sur iPhone se met aussi à jour tout seul</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -309,35 +372,55 @@
 
           <div class="shots">
             <figure class="shot" id="shot-sources" role="tabpanel" aria-labelledby="tab-sources">
-              <img src="../assets/fr/shot-sources.webp"
-                   srcset="../assets/fr/shot-sources-960.webp 960w, ../assets/fr/shot-sources.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="Preen en apparence claire, avec une source, ses apps à la une, ses actualités et les captures d’écran d’une app">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="../assets/fr/shot-sources.webp"
+                     srcset="../assets/fr/shot-sources-960.webp 960w, ../assets/fr/shot-sources.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="Preen en apparence claire, avec une source, ses apps à la une, ses actualités et les captures d’écran d’une app">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>La page d’une source, avec ses actualités et ses apps à la une.</figcaption>
             </figure>
             <figure class="shot" id="shot-library" role="tabpanel" aria-labelledby="tab-library">
-              <img src="../assets/fr/shot-library.webp"
-                   srcset="../assets/fr/shot-library-960.webp 960w, ../assets/fr/shot-library.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="La bibliothèque en apparence sombre, avec les installations, leur expiration et les mises à jour disponibles">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="../assets/fr/shot-library.webp"
+                     srcset="../assets/fr/shot-library-960.webp 960w, ../assets/fr/shot-library.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="La bibliothèque en apparence sombre, avec les installations, leur expiration et les mises à jour disponibles">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>La bibliothèque : chaque téléchargement, où il est installé et quand il expire.</figcaption>
             </figure>
             <figure class="shot" id="shot-devices" role="tabpanel" aria-labelledby="tab-devices">
-              <img src="../assets/fr/shot-devices.webp"
-                   srcset="../assets/fr/shot-devices-960.webp 960w, ../assets/fr/shot-devices.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="La page Appareils listant un iPhone, une Apple TV et un iPad, avec les apps installées sur l’iPhone">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="../assets/fr/shot-devices.webp"
+                     srcset="../assets/fr/shot-devices-960.webp 960w, ../assets/fr/shot-devices.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="La page Appareils listant un iPhone, une Apple TV et un iPad, avec les apps installées sur l’iPhone">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>Les appareils, avec les apps de chacun et les emplacements du compte gratuit.</figcaption>
             </figure>
             <figure class="shot" id="shot-signing" role="tabpanel" aria-labelledby="tab-signing">
-              <img src="../assets/fr/shot-signing.webp"
-                   srcset="../assets/fr/shot-signing-960.webp 960w, ../assets/fr/shot-signing.webp 1600w"
-                   sizes="(min-width: 1180px) 1080px, calc(100vw - 40px)"
-                   width="1600" height="964" loading="lazy" decoding="async"
-                   alt="La page Signature en apparence sombre, avec un Apple ID connecté et des certificats importés">
+              <div class="device mac">
+                <div class="mac-lid"><div class="mac-screen">
+                <img src="../assets/fr/shot-signing.webp"
+                     srcset="../assets/fr/shot-signing-960.webp 960w, ../assets/fr/shot-signing.webp 1600w"
+                     sizes="(min-width: 1180px) 860px, 80vw"
+                     width="1600" height="1000" loading="lazy" decoding="async"
+                     alt="La page Signature en apparence sombre, avec un Apple ID connecté et des certificats importés">
+                </div></div>
+                <div class="mac-base"></div>
+              </div>
               <figcaption>Une seule page Signature pour les Apple ID et les certificats importés.</figcaption>
             </figure>
           </div>
@@ -398,7 +481,7 @@
           <li>
             <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M8.5 3.5h10l6 6v17a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2Z"/><path d="M18.5 3.5v6h6"/><circle cx="16" cy="18" r="3.5"/><path d="M13.8 20.8 12.5 25l3.5-1.5 3.5 1.5-1.3-4.2"/></svg>
             <h3>Les certificats restent sur votre Mac</h3>
-            <p>Les certificats importés sont conservés dans le dossier Application Support de Preen, et leurs mots de passe dans le trousseau.</p>
+            <p>Les certificats importés sont conservés dans le dossier Application Support de Preen, et leurs mots de passe dans le trousseau. Ils n’arrivent sur votre iPhone que si vous les envoyez vous-même à Preen sur l’iPhone.</p>
           </li>
           <li>
             <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3.5 16S8 7.5 16 7.5 28.5 16 28.5 16 24 24.5 16 24.5 3.5 16 3.5 16Z"/><circle cx="16" cy="16" r="4"/><path d="M5.5 26.5l21-21"/></svg>
@@ -433,6 +516,10 @@
           <details>
             <summary>Quelles sont les limites d’un compte gratuit ?</summary>
             <div class="answer"><p>Apple autorise 3 apps installées hors App Store par appareil à la fois, et 10 nouveaux App ID par période de 7 jours. Si vous atteignez la limite d’App ID, patientez ou réinstallez une app que vous aviez déjà signée.</p></div>
+          </details>
+          <details>
+            <summary>Puis-je renouveler mes apps sans le Mac ?</summary>
+            <div class="answer"><p>Oui. Connectez votre iPhone ou iPad au Mac, ouvrez Appareils dans Preen et choisissez <strong>Installer Preen sur l’iPhone…</strong> Ensuite, l’iPhone renouvelle lui-même ses apps, Preen compris. Il doit être connecté à un réseau Wi-Fi et utiliser iOS 17.4 ou ultérieur.</p></div>
           </details>
           <details>
             <summary>Puis-je installer des apps en Wi-Fi ?</summary>

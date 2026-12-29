@@ -23,109 +23,39 @@
 
 ---
 
-## Contents
-
-- [Features](#features)
-- [Two ways to sign](#two-ways-to-sign)
-- [Installation](#installation)
-- [Quick start](#quick-start)
-- [Privacy and security](#privacy-and-security)
-- [Troubleshooting](#troubleshooting)
-- [Building from source](#building-from-source)
-- [Project layout](#project-layout)
-- [Contributing](#contributing)
-- [Acknowledgements](#acknowledgements)
-- [License](#license)
-
 ## Features
 
-**Signing**
-- **Apple ID signing** — no developer membership needed. Preen registers the device and
-  creates the certificate, App ID and provisioning profile for you.
-- **Your own certificate** — import a `.p12` and `.mobileprovision` from a developer account.
-- **Ad hoc signing** for jailbroken or TrollStore devices, or install an already-signed IPA
-  as it is.
-- **Install or export** — install straight to a device, or save the signed `.ipa` to a file.
+**Sign and install**
+- With a free or paid **Apple ID**: Preen registers the device and creates the certificate,
+  App ID and profile for you. Or with **your own certificate** (`.p12` and `.mobileprovision`).
+- Install straight to a device, to several at once, or save the signed `.ipa`. Ad hoc signing
+  covers jailbroken and TrollStore devices.
+- Change an app's name, icon, bundle ID, version, entitlements and `Info.plist`, and add tweaks
+  (`.deb`, `.dylib`, `.framework`, `.bundle`).
 
-**Advanced options**
-- Change the app name, bundle ID, version and icon.
-- Allow older system versions, remove iPhone/iPad restrictions, turn on file sharing,
-  remove app extensions and the Watch app.
-- Use a custom entitlements file and edit any `Info.plist` key.
-- Inject `.dylib`, `.framework`, `.bundle` and `.deb` tweaks; the hooking library
-  most tweaks need (ElleKit) is added automatically.
+**Find apps**
+- Browse AltStore-compatible sources, and Cydia and Sileo repositories for free tweaks.
+- Open or drop any `.ipa`. Preen offers only the devices and versions that fit the app.
+- Get notified about new versions, update everything at once, or skip a version.
 
-**Apps and sources**
-- Add Cydia and Sileo repositories and put their free tweaks into an app you have, together
-  with the packages they depend on. Paid packages are not supported.
-- Browse AltStore-compatible sources with their news, featured apps, screenshots and the
-  permissions each app declares.
-- Open any `.ipa` from Finder (Open With, the Dock icon or Services > Install with Preen),
-  or drag it onto the window.
-- Preen reads each app's platform (iOS or tvOS) from the IPA before downloading it and
-  only offers matching devices and certificates.
-- Downloads are kept in the Library, so reinstalling never downloads the same file twice.
-- **Update notifications** when a source publishes a newer version of a Library app, with
-  **Update All**, and a way to skip a version or turn updates off for an app.
-- Preen checks which system version an app needs and picks the newest one your device runs.
-- Sort a source by name, last update or size, and filter it by category.
+**Keep them working**
+- Preen renews installs before their signature expires, from the menu bar if you like.
+- With an Apple ID, updates keep an app's data. You can also back it up and restore it
+  (development-signed apps, without Keychain items).
+- See and remove what is installed, open apps with **JIT**, and read a live **device log**.
 
-**Devices**
-- iPhone and iPad over USB or Wi-Fi; Apple TV over the network with native pairing
-  (no Apple Configurator needed).
-- See and remove the apps installed on a device, with Preen's installs marked and the
-  free account's 3-app limit shown.
-- Install an app on several connected devices in one go.
-- **Update without losing data:** with an Apple ID, Preen updates the copy that is on the device
-  even if it was signed another way, as long as it belongs to the same developer team.
-- **Back up and restore an app's data** (development-signed apps; Keychain items are not
-  included), also when an existing copy has to be removed first.
-- **Open with JIT** — start a development-signed app with just-in-time compilation
-  allowed (emulators and similar apps need it). Requires iOS, iPadOS or tvOS 17.4 or later,
-  Developer Mode and Xcode on the Mac, whose Developer Disk Image Preen mounts when
-  needed. On A15, M2 and later chips with iOS 26 or later, the app itself has to support
-  JIT there; Preen serves the requests of apps that do.
-- A live **device log** window with filtering and saving.
-
-**Staying signed**
-- **Automatic refresh** renews installs before their signature expires — fully automatic
-  with an Apple ID, and with a newer certificate or profile otherwise. Your tweaks, icon and
-  other options are kept.
-- **Lives in the menu bar:** waiting updates, running jobs and upcoming refreshes are one click
-  away, without a Dock icon while no window is open; it can open at login.
-- A desktop **widget** shows the next refreshes and available updates.
-- Jobs run one after another in a queue you can stop at any time.
-
-**On the iPhone, without the Mac**
-- Preen can install a small **Preen for iPhone** from the device's page, by cable or over Wi-Fi.
-  It shows how long each app still opens, renews apps over Wi-Fi and reminds you before one
-  stops.
-- Install apps there from your sources, a link or an `.ipa` in Files, and update one app or all
-  of them when a source has a new version. You can also skip a version, turn updates off or go
-  back to an older version.
-- Change an app's name, icon and other signing options before it is installed.
-- It also runs on the iPad with a layout of its own. This is experimental: it has not been
-  tried on a real iPad yet.
-- A `preen://source?url=…` link on a web page adds a source there and on the Mac.
-- It signs with a free or paid Apple ID or your own certificate. On the same network, both
-  apps keep each other up to date; you can also send your certificates from the Mac.
-- It updates itself without the Mac, and accepts a new version only with Preen's signature.
-- Renew every app from a reminder, from the menu of Preen's icon or with a **Shortcuts** action.
-- Renewing and installing need Wi-Fi and do not work over mobile data. With a free account,
-  Preen for iPhone takes one of the three app places and has to be renewed every 7 days too.
-  Requires iOS 17.4 or later.
-- Without a Mac, you need a computer only once, for the setup: install it with AltStore, SideStore
-  or a similar tool. It then asks for a pairing file of the phone (the lockdown kind), which you
-  can make on any computer, for example with [idevice_pair](https://github.com/jkcoxson/idevice_pair).
-  After that it renews your apps on the phone over Wi-Fi, without a computer or a VPN.
+**On the iPhone and iPad**
+- Install **Preen for iPhone** from the device's page. It renews, installs and updates apps over
+  Wi-Fi without the Mac, and reminds you before one stops opening.
+- It works with the same Apple ID or certificate, stays in step with the Mac and updates itself.
+- It needs iOS 17.4 or later and Wi-Fi; mobile data does not work. With a free account it takes
+  one of the three app places. The iPad layout is experimental: no real iPad has tried it yet.
 
 **A real Mac app**
-- Native SwiftUI, light and dark appearance, menu commands with keyboard shortcuts,
-  in English, Turkish, German, Spanish and French.
-- **Shortcuts** actions to install an IPA, check for updates, refresh expiring apps and
-  list your Library.
-- Updates itself (Sparkle, with signed updates), **encrypted backup and restore** of your
-  sources, certificates and settings, and a privacy-safe diagnostics report for bug reports.
+- Native SwiftUI in English, Turkish, German, Spanish and French, with a widget, Shortcuts
+  actions, encrypted backups of your setup and signed updates.
+
+[CHANGELOG.md](CHANGELOG.md) describes every feature in detail.
 
 ## Two ways to sign
 
@@ -149,6 +79,10 @@
    **System Settings → Privacy & Security** and click **Open Anyway**.
 
 Released builds run on Apple Silicon Macs with macOS 14 or later.
+
+**Without a Mac**, a computer is needed once: install `Preen-iOS-x.y.z.ipa` with AltStore,
+SideStore or a similar tool, then give Preen a lockdown pairing file of the phone, for example
+from [idevice_pair](https://github.com/jkcoxson/idevice_pair).
 
 ## Quick start
 
@@ -215,30 +149,13 @@ xcodebuild -project Preen.xcodeproj -scheme Preen build
 Or open `Preen.xcodeproj` in Xcode. The Xcode project is generated from `project.yml` and
 is not checked in. To build a disk image, run `scripts/build-dmg.sh`.
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for localization rules and the screenshot
-mode, and [docs/RELEASING.md](docs/RELEASING.md) for the release checklist.
-
-## Project layout
-
-```
-Preen/
-  App/         App entry point and scenes
-  Views/       SwiftUI views: one file per page, sheets, Settings, Signing Guide
-  Services/    Sources, downloads, signing, auto-refresh, Apple ID, device access
-  Intents/     Shortcuts actions (App Intents)
-  Models/      Plain data types
-  Resources/   App icon (Icon Composer), localizations, Info.plist
-  Vendor/      zsign (code signing), ElleKit (tweaks) and preen-idevice (Rust: devices, Apple ID)
-PreenMobile/   Preen for iPhone; shares models and device code with the Mac app
-docs/          Design notes, development and release guides, screenshots
-scripts/       Disk image, iPhone app and check scripts
-```
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the project layout, localization
+rules and the screenshot mode, and [docs/RELEASING.md](docs/RELEASING.md) for the release checklist.
 
 ## Contributing
 
 Bug reports and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
 first, and report security issues privately as described in [SECURITY.md](SECURITY.md).
-Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements
 

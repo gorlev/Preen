@@ -63,7 +63,7 @@ Good to know:
 
 - [Website](https://gorlev.github.io/Preen/): overview, screenshots and FAQ
 - [Download](https://github.com/gorlev/Preen/releases/latest): the latest release as a disk image
-- [README](https://raw.githubusercontent.com/gorlev/Preen/main/README.md): full feature list, quick start and troubleshooting
+- [README](https://raw.githubusercontent.com/gorlev/Preen/main/README.md): features, quick start and troubleshooting
 - [Changelog](https://raw.githubusercontent.com/gorlev/Preen/main/CHANGELOG.md): what changed in each version
 - [Source code](https://github.com/gorlev/Preen): Swift, with a Rust library for device communication
 

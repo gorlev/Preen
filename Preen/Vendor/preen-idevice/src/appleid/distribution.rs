@@ -148,11 +148,11 @@ fn listed(item: &Value) -> Option<Listed> {
 
 /// The certificate that lasts longest among those one of the keys belongs to
 /// and that are still valid at `now`.
-fn best<'a>(
+fn best(
     certificates: Vec<Listed>,
-    keys: &'a [RsaPrivateKey],
+    keys: &[RsaPrivateKey],
     now: f64,
-) -> Option<(Listed, &'a RsaPrivateKey)> {
+) -> Option<(Listed, &RsaPrivateKey)> {
     certificates
         .into_iter()
         .filter(|listed| listed.expires_at() > now)

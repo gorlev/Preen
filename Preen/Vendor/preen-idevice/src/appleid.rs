@@ -2039,8 +2039,9 @@ fn serial_of(certificate: &Certificate) -> String {
 /// The stored certificate keys, none if there are none yet. A key file that
 /// cannot be read is an error: its certificate may be the one to use.
 fn readable_keys(directory: &Path) -> Result<Vec<RsaPrivateKey>, Failure> {
-    let unreadable =
-        |error: std::io::Error| Failure::other(format!("the stored keys could not be read: {error}"));
+    let unreadable = |error: std::io::Error| {
+        Failure::other(format!("the stored keys could not be read: {error}"))
+    };
     let prefix = certificate_storage(directory).prefix;
     let entries = match std::fs::read_dir(directory) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -2271,8 +2272,7 @@ async fn profile_allowing(
         Ok(false) => return Ok((profile, missing)),
         // An app can do without the name of the Wi-Fi network.
         Err(report)
-            if missing.iter().all(|name| name == WIFI_INFO)
-                && !is_session_expired(&report) =>
+            if missing.iter().all(|name| name == WIFI_INFO) && !is_session_expired(&report) =>
         {
             note(format!(
                 "provisioning: capability refused: {}",
@@ -3349,8 +3349,11 @@ mod tests {
             key.to_pkcs8_der().unwrap().as_bytes(),
         )
         .unwrap();
-        assert_eq!(readable_keys(&directory).unwrap(), [key.clone()]);
-        assert_eq!(stored_keys(&directory).unwrap(), [key.clone()]);
+        assert_eq!(
+            readable_keys(&directory).unwrap(),
+            std::slice::from_ref(&key)
+        );
+        assert_eq!(stored_keys(&directory).unwrap(), std::slice::from_ref(&key));
         let made = certificate(&key);
         assert!(!serial_of(&made).is_empty());
         assert!(!serial_of(&made).starts_with('0'));

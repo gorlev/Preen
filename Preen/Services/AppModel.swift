@@ -225,6 +225,10 @@ final class AppModel {
     var appleTeamID: String? = AppModel.storedString(forKey: AppleIDSettings.teamKey) {
         didSet { if persistsRecords { UserDefaults.standard.set(appleTeamID, forKey: AppleIDSettings.teamKey) } }
     }
+    /// The account's paid teams at the last sign-in.
+    var applePaidTeamIDs: [String]? = AppModel.storedStrings(forKey: AppleIDSettings.paidTeamsKey) {
+        didSet { if persistsRecords { UserDefaults.standard.set(applePaidTeamIDs, forKey: AppleIDSettings.paidTeamsKey) } }
+    }
     var appleUsage: AppleAccountUsage?
     /// Why the account's details could not be loaded, until they are.
     var appleUsageProblem: String?
@@ -252,6 +256,10 @@ final class AppModel {
     /// preferences, so they never see the user's values.
     private static func storedString(forKey key: String) -> String? {
         TestEnvironment.isActive ? nil : UserDefaults.standard.string(forKey: key)
+    }
+
+    private static func storedStrings(forKey key: String) -> [String]? {
+        TestEnvironment.isActive ? nil : UserDefaults.standard.stringArray(forKey: key)
     }
 
     var defaultCertificate: SigningCertificate? {
@@ -1085,9 +1093,6 @@ final class AppModel {
                 guard let device = request.device else {
                     job.fail(String(localized: "Kurulum için bir cihaz seçin.")); return
                 }
-                if options.signsForNotifications, appleTeam?.isFree ?? true {
-                    job.fail(String(localized: "Bildirimler için imzalamak ücretli bir Apple Developer hesabı gerektirir.")); return
-                }
                 job.stage = .signing
                 job.message = String(localized: "Apple'dan sertifika ve profil alınıyor")
                 job.progress = max(job.progress, 0.42)
@@ -1105,6 +1110,12 @@ final class AppModel {
                     AppCapabilities.needed(by: ipaURL, options: chosen)
                 }.value
                 do {
+                    if options.signsForNotifications {
+                        _ = try await ensureAppleSession()
+                        if appleTeamIsFree ?? true {
+                            job.fail(String(localized: "Bildirimler için imzalamak ücretli bir Apple Developer hesabı gerektirir.")); return
+                        }
+                    }
                     let provisioning = try await appleProvisioning(
                         for: device,
                         bundleIdentifier: request.inPlace?.bundleIdentifier
@@ -1114,7 +1125,7 @@ final class AppModel {
                         capabilities: needed)
                     appleFolder = provisioning.p12URL.deletingLastPathComponent()
                     let needsNetwork = needed.contains { $0.entitlements.contains(AppCapabilities.networkExtension) }
-                    if appleTeam?.isFree ?? true {
+                    if appleTeamIsFree ?? true {
                         if needsNetwork { note = Self.freeAccountVPNText }
                     } else {
                         capabilities = needed

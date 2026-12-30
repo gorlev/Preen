@@ -5,6 +5,7 @@ import Foundation
 enum AppleIDSettings {
     static let emailKey = "preen.appleID.email"
     static let teamKey = "preen.appleID.team"
+    static let paidTeamsKey = "preen.appleID.paidTeams"
     static let anisetteKey = "preen.appleID.anisetteServer"
 
     /// Remote anisette servers tried in order when the Mac cannot produce
@@ -48,6 +49,14 @@ extension AppModel {
     /// this launch has signed in, unlike the rest of `appleTeam`.
     var appleSigningTeamID: String? {
         appleTeam?.id ?? (isSignedInWithAppleID ? appleTeamID : nil)
+    }
+
+    /// Whether that team is a free one, also known before this launch has
+    /// signed in. Nil until a sign-in has told.
+    var appleTeamIsFree: Bool? {
+        if let team = appleTeam { return team.isFree }
+        guard let id = appleSigningTeamID, let paid = applePaidTeamIDs else { return nil }
+        return !paid.contains(id)
     }
 
     /// Call once at launch.
@@ -101,6 +110,7 @@ extension AppModel {
         appleLoginWatcher = nil
         appleEmail = nil
         appleTeamID = nil
+        applePaidTeamIDs = nil
         appleTeams = []
         appleUsage = nil
         appleUsageProblem = nil
@@ -145,6 +155,7 @@ extension AppModel {
         appleCodeNeeded = false
         appleEmail = email
         appleTeams = teams
+        applePaidTeamIDs = teams.filter { !$0.isFree }.map(\.id)
         if appleTeamID == nil || !teams.contains(where: { $0.id == appleTeamID }) {
             appleTeamID = teams.first?.id
         }

@@ -247,7 +247,7 @@ struct InstallSheet: View {
 
     /// Apple allows push notifications only a paid team.
     private var offersNotifications: Bool {
-        mode == .appleID && model.isSignedInWithAppleID && model.appleTeam?.isFree == false && profileKind != .appletv
+        mode == .appleID && model.isSignedInWithAppleID && model.appleTeamIsFree == false && profileKind != .appletv
     }
 
     /// The app gets a distribution certificate and keeps its own bundle id.
@@ -460,7 +460,7 @@ struct InstallSheet: View {
 
     private var lacksVPN: Bool {
         mode == .appleID && hasNetworkExtension && !options.removeExtensions && model.isSignedInWithAppleID
-            && model.appleTeam?.isFree ?? true
+            && model.appleTeamIsFree == true
     }
 
     private func detectPlatform() async {
@@ -935,7 +935,7 @@ struct InstallSheet: View {
                 return Note(String(localized: "Developer hesabı gerekmez: ücretsiz bir Apple ID yeterlidir. Preen sertifikayı ve profili sizin için oluşturur."),
                         "info.circle", .secondary)
             }
-            if model.appleTeam?.isFree ?? true {
+            if model.appleTeamIsFree ?? true {
                 return Note(String(localized: "Ücretsiz hesapla imza 7 gün geçerlidir; Preen süresi dolmadan yeniler. Bundle ID'nin sonuna takım kimliği eklenir."),
                         "info.circle", .secondary)
             }

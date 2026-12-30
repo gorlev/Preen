@@ -77,6 +77,22 @@ struct DeviceAppTests {
         model.appleTeams = [AppleTeam(id: Fixtures.teamID, name: "Paid", isFree: false)]
         #expect(model.freeAccountApps(on: device) == nil)
     }
+
+    @Test("The kind of the team is known before this launch has signed in")
+    func teamKindBeforeSigningIn() {
+        let model = AppModel()
+        #expect(model.appleTeamIsFree == nil)
+        model.appleEmail = "user@example.com"
+        model.appleTeamID = Fixtures.teamID
+        #expect(model.appleTeamIsFree == nil)
+        model.applePaidTeamIDs = [Fixtures.teamID]
+        #expect(model.appleTeamIsFree == false)
+        model.applePaidTeamIDs = []
+        #expect(model.appleTeamIsFree == true)
+
+        model.appleTeams = [AppleTeam(id: Fixtures.teamID, name: "Paid", isFree: false)]
+        #expect(model.appleTeamIsFree == false)
+    }
 }
 
 @Suite("Opening with JIT")

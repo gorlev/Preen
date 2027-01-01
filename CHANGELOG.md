@@ -9,6 +9,13 @@ version is 0, minor versions may include breaking changes.
 ## [Unreleased]
 
 ### Added
+- **Installing on the iPhone without Wi-Fi:** Preen for iPhone can install or update a single app
+  over mobile data when it is signed with your own certificate or a paid Apple ID. iOS asks you to
+  confirm, and Preen checks the result the next time the phone is on Wi-Fi. For this the app's
+  name, bundle ID and version are sent to `install.getpreen.app`, which does not store them.
+- **Extension profiles:** a certificate of your own can have further profiles for app extensions
+  with an App ID of their own. Preen picks the one that fits each extension, on the Mac and on the
+  iPhone, and keeps them in backups.
 - Apps with a VPN can be signed with a **paid Apple ID**. When an app or one of its extensions
   asks for Network Extensions or Access Wi-Fi Information, Preen turns these on for its App ID,
   and an app with a VPN gets an App ID and a profile for each of its extensions. Renewing on the

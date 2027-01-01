@@ -52,8 +52,9 @@
 - Install **Preen for iPhone** from the device's page. It renews, installs and updates apps over
   Wi-Fi without the Mac, and reminds you before one stops opening.
 - It works with the same Apple ID or certificate, stays in step with the Mac and updates itself.
-- It needs iOS 17.4 or later and Wi-Fi; mobile data does not work. With a free account it takes
-  one of the three app places. The iPad layout is experimental: no real iPad has tried it yet.
+- It needs iOS 17.4 or later and Wi-Fi. Without Wi-Fi it can still install or update a single app
+  that is signed with your own certificate or a paid Apple ID. With a free account it takes one
+  of the three app places. The iPad layout is experimental: no real iPad has tried it yet.
 
 **A real Mac app**
 - Native SwiftUI in English, Turkish, German, Spanish and French, with a widget, Shortcuts
@@ -118,6 +119,9 @@ certificate with Xcode or the developer portal.
 - **Preen for iPhone** gets your Apple ID session, its signing certificate, the pairing record
   and the list of installs from the Mac, never the password. Your own certificates are sent only
   when you choose it, together with their private keys and passwords.
+- **Installing on the iPhone without Wi-Fi** goes through iOS's web install, which needs a small
+  file from `install.getpreen.app`. That service receives the app's name, bundle ID and version
+  and stores nothing; the app itself never leaves the phone. Its code is in `server/manifest`.
 - Preen has no analytics, no telemetry and no accounts of its own.
 
 ## Troubleshooting

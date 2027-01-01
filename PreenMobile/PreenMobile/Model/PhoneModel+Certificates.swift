@@ -207,10 +207,13 @@ extension PhoneModel {
     func defaultChoice(for app: IncomingApp, among choices: [SigningChoice]) -> SigningChoice {
         let last = state?.lastSigner
         let ordered = choices.filter { $0 == last } + choices.filter { $0 != last }
-        if let fitting = ordered.first(where: { choice in
+        let fitting = ordered.filter { choice in
             guard let installed = installedApp(for: app, signedWith: choice) else { return false }
             return (try? target(for: app, signedWith: choice, replacing: installed))?.replaces != nil
-        }) { return fitting }
+        }
+        // An Apple ID and a certificate can share a wildcard App ID.
+        let same = fitting.first { installedApp(for: app, signedWith: $0)?.record.mode == ($0 == .appleID ? .appleID : .certificate) }
+        if let choice = same ?? fitting.first { return choice }
         let isFull = places?.isFull == true
         return ordered.first { !isFull || $0 != .appleID } ?? ordered.first ?? .appleID
     }

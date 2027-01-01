@@ -176,6 +176,18 @@ struct CertificateInstallTests {
     private let paid = PhoneTransfer.Account(email: "ad@ornek.com", teamID: "TEAM",
                                              teams: [AppleTeam(id: "TEAM", name: "Ad", isFree: false)], hasSession: true)
 
+    @Test func anAppleIDAppStaysOneUnderASharedWildcard() async throws {
+        var record = Sample.record("com.example.app", days: 100)
+        (record.applicationIdentifier, record.inPlaceAppID) = ("TEAM.*", "*")
+        let model = try await makeModel(records: [record, CertificateSample.record("com.c", days: 100)], account: paid)
+        try await add(to: model)
+        // Makes the certificate the last choice.
+        await model.open(file: try SampleArchive.ipa("com.new"))
+        model.choose(.certificate(try #require(model.certificates.first).id))
+        await model.open(file: try SampleArchive.ipa())
+        #expect(model.incoming?.signer == .appleID && model.incoming?.replaces != nil && model.incoming?.conflict == nil)
+    }
+
     @Test func anUpdateKeepsItsIdentityAndTheChoiceIsRemembered() async throws {
         let model = try await makeModel(records: [CertificateSample.record("com.example.app", days: 100),
                                                   Sample.record("com.b.TEAM", days: 3)], account: paid)

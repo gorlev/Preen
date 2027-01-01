@@ -8,6 +8,13 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-02
+
+### Fixed
+- Signing in with an Apple ID works again, on the Mac and on the iPhone. Since 1 January 2027
+  Apple had refused it with "The Apple ID email address or password is wrong", also when both
+  were right.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
@@ -338,7 +345,8 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.6.0...HEAD
+[Unreleased]: ../../compare/v0.6.1...HEAD
+[0.6.1]: ../../compare/v0.6.0...v0.6.1
 [0.6.0]: ../../compare/v0.5.1...v0.6.0
 [0.5.1]: ../../compare/v0.5.0...v0.5.1
 [0.5.0]: ../../compare/v0.4.0...v0.5.0

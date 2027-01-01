@@ -66,9 +66,10 @@ enum InstallRules {
         let made = Set(origins.filter { $0.bundleIdentifier == bundleIdentifier }.map(\.installedBundleIdentifier))
         let replaceable = apps.filter { app in
             guard let team = app.applicationIdentifier?.split(separator: ".").first else { return true }
-            // Signed with a wildcard profile, which an Apple ID never gets.
-            if app.applicationIdentifier?.hasSuffix("*") == true { return false }
-            return account?.teams.contains { $0.id == team } ?? true
+            // Only a paid team has one, and it cannot have notifications.
+            let isWildcard = app.applicationIdentifier?.hasSuffix("*") == true
+            guard let account else { return !isWildcard }
+            return account.teams.contains { $0.id == team && !(isWildcard && ($0.isFree || keepsIdentifier)) }
         }
         if keepsIdentifier {
             // The Mac may have given it another id.
@@ -83,12 +84,12 @@ enum InstallRules {
     /// How to sign an app with this bundle id. `replaced` is the app the user
     /// was shown as the one being updated. Only a release of Preen may take
     /// Preen's own place. For notifications the app keeps its bundle id, so what
-    /// has that id now has to make room (`keepsIdentifier`). The Mac signs with a
-    /// paid team's wildcard App ID when the copy has it; `allowsWildcard` does too.
+    /// has that id now has to make room (`keepsIdentifier`). A copy under a paid
+    /// team's wildcard App ID is signed under it again, as on the Mac, but never
+    /// for notifications, which a wildcard cannot have.
     static func target(for bundleIdentifier: String, replacing replaced: ManagedApp?, copies: [Copy],
                        account: PhoneTransfer.Account, ownBundleIdentifier preen: String, isPreenRelease: Bool = false,
-                       keepsIdentifier: Bool = false, allowsWildcard: Bool = false,
-                       deviceApps: [DeviceApp] = []) throws -> Target {
+                       keepsIdentifier: Bool = false, deviceApps: [DeviceApp] = []) throws -> Target {
         let own = ownBundleIdentifier(for: bundleIdentifier, team: account.teamID)
         let copy = if let replaced {
             copies.first { $0.bundleIdentifier == replaced.record.bundleIdentifier }
@@ -112,7 +113,7 @@ enum InstallRules {
         guard (copy.bundleIdentifier == preen) == isPreenRelease else { throw PhoneProblem(.isPreen) }
         guard let team = copy.teamID, let appID = copy.appID, !appID.isEmpty else { throw PhoneProblem(.unknownApplication) }
         guard account.teams.contains(where: { $0.id == team }) else { throw PhoneProblem(keepsIdentifier && replaced == nil ? .signedDifferently : .otherTeam) }
-        guard !appID.hasSuffix("*") || allowsWildcard && !isFree(team, in: account) else { throw PhoneProblem(.signedDifferently) }
+        guard !appID.hasSuffix("*") || !keepsIdentifier && !isFree(team, in: account) else { throw PhoneProblem(.signedDifferently) }
         if let options = replaced?.record.options, options.needsMacFiles { throw PhoneProblem(.macFilesNeeded) }
         let hasOwnAppID = appID == copy.bundleIdentifier && appID.hasSuffix(".\(team)")
         return Target(teamID: team, bundleIdentifier: copy.bundleIdentifier, existingAppID: hasOwnAppID ? nil : appID,

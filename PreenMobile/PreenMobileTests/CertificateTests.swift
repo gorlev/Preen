@@ -87,7 +87,7 @@ struct CertificateRulesTests {
         #expect(kind { try target("com.a", "org.b", replacing: shown) } == .signedDifferently)
     }
 
-    @Test func anAppleIDDoesNotTouchWildcardCopies() throws {
+    @Test func aFreeAppleIDDoesNotTouchWildcardCopies() throws {
         var app = Sample.app("com.a", days: 1)
         app.applicationIdentifier = "TEAM.*"
         #expect(InstallRules.installedApp(for: "com.a", in: [app], origins: [], account: Sample.account) == nil)

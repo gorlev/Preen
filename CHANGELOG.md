@@ -35,6 +35,8 @@ version is 0, minor versions may include breaking changes.
 - Preen for iPhone no longer takes the tvOS build of an app in a source for the iOS app with the
   same bundle ID on your iPhone. It had offered to open the iOS app, or to update it with the tvOS
   build. Apps for Apple TV are now labeled.
+- Preen for iPhone can update apps signed under the wildcard App ID of your paid Apple ID. It had
+  said that they were signed with another identity, or had put a second copy next to them.
 
 ## [0.6.1] - 2027-01-02
 

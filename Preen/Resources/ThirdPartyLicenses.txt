@@ -1292,7 +1292,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
 END OF TERMS AND CONDITIONS
 
-Used by: apple-codesign-quick 0.2.0
+Used by: apple-codesign-quick 0.2.1
 ------------------------------------------------------------------------------
 
 Copyright the apple-codesign-quick authors. Source code: https://tangled.org/dadoum.zone/apple-crates

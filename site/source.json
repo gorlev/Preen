@@ -16,6 +16,16 @@
       "tintColor": "#5A6CF2",
       "versions": [
         {
+          "version": "0.6.1",
+          "buildVersion": "202701012140",
+          "date": "2027-01-01T21:41:51Z",
+          "downloadURL": "https://github.com/gorlev/Preen/releases/download/v0.6.1/Preen-iOS-0.6.1.ipa",
+          "size": 10982006,
+          "minOSVersion": "17.4",
+          "edSignature": "bZhZotyyWwTqd4tPPfp1AafdgA+L96ZKZYrdnZ9XYpVNMYF0GbZkcJGIEj8+1PUF9UsqFMK6hlD1mk+kYLGGDA==",
+          "localizedDescription": "Signing in with an Apple ID works again. Since 1 January 2027 Apple had refused it, also when the password was right."
+        },
+        {
           "version": "0.6.0",
           "buildVersion": "202612291802",
           "date": "2026-12-29T18:08:08Z",

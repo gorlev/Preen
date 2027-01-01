@@ -147,6 +147,7 @@ extension PhoneModel {
         try appleTVs.change { $0.add(new) }
         appleTVs.statuses[new.id] = nil
         if incoming?.id == app.id { incoming?.installedOnAppleTV = new }
+        await updateReminders()
     }
 
     /// How to sign an app for this Apple TV, by what is on it.
@@ -209,6 +210,7 @@ extension PhoneModel {
         for tv in appleTVs.list.tvs where !appleTVs.list.apps(on: tv.id).isEmpty {
             do { try await readAppleTV(tv.id) } catch { problem = await explained(error) }
         }
+        await updateReminders()
         return problem
     }
 
@@ -216,6 +218,7 @@ extension PhoneModel {
         guard !isBusy else { return PhoneProblem(.busy) }
         do { try await appleTVs.forget(id) } catch { return .from(error) }
         updateIncoming()
+        await updateReminders()
         return nil
     }
 }

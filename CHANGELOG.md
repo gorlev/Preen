@@ -16,7 +16,8 @@ version is 0, minor versions may include breaking changes.
 - **Apple TV from the iPhone:** Preen for iPhone pairs with an Apple TV on the same Wi-Fi, signs
   tvOS apps and installs them there, without the Mac. The name, the version and the extensions of
   an app can be changed on the way, and Preen remembers this for the next version. Apps signed
-  with an Apple ID can be renewed from the phone without installing them again.
+  with an Apple ID can be renewed from the phone without installing them again, and Preen reminds
+  you before one runs out.
 - **Extension profiles:** a certificate of your own can have further profiles for app extensions
   with an App ID of their own. Preen picks the one that fits each extension, on the Mac and on the
   iPhone, and keeps them in backups.

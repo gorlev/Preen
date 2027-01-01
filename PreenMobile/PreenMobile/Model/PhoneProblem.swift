@@ -250,7 +250,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case .webInstallCut:
             String(localized: "iOS uygulamanın tamamını almadı. Yeniden deneyin.")
         case .webInstallUnconfirmed:
-            String(localized: "iOS sonucu Preen'e bildirmez. Ana Ekran'dan bakabilirsiniz; Preen de Wi-Fi'ye bağlandığınızda kontrol eder.")
+            String(localized: "Uygulama birazdan Ana Ekran'da görünür. iOS sonucu bildirmediği için Preen bunu Wi-Fi'ye bağlandığınızda kontrol eder.")
         default:
             ""
         }

@@ -509,6 +509,22 @@ struct AppleTVTests {
         #expect(store.loadAppleTVs().apps.allSatisfy { $0.expiresAt == Sample.days(7) })
     }
 
+    @Test func remindsOfTheNextToRunOut() async throws {
+        var old = record("old")
+        old.expiresAt = Sample.days(-1)
+        let plan = ExpiryReminders.plan(for: [record(), old], account: Sample.account, now: Sample.now)
+        #expect(plan.map(\.id) == ["expiry.tv.1"] && plan.first?.date == Sample.days(1))
+        #expect(plan.first?.subject == .appleTV(name: "app", renewal: .here) && plan.first?.isRenewable == false)
+        #expect(plan.allSatisfy { ExpiryReminders.allIDs.contains($0.id) && $0.id.hasPrefix(ExpiryReminders.appleTVPrefix) })
+
+        // Renewing moves them.
+        let model = try await makeRenewal([record()])
+        model.state?.remindersEnabled = true
+        #expect(await model.renewOnAppleTV("TV1") == nil)
+        let scheduled = try #require(model.reminders as? RecordingReminders).scheduled
+        #expect(scheduled.filter { $0.id.hasPrefix(ExpiryReminders.appleTVPrefix) }.map(\.date) == [Sample.days(4), Sample.days(6)])
+    }
+
     @Test func renewsExtensionsFirst() async throws {
         let app = record()
         let model = try await makeRenewal([app])

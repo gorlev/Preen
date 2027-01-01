@@ -490,5 +490,21 @@
 			<string>Diese Version ist für iOS %@ gemacht. Auf diesem iPhone öffnet sie sich möglicherweise nicht.</string>
 		</dict>
 	</dict>
+	<key>Apple TV'deki “%@” uygulamasının süresi %lld gün sonra doluyor</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>„%1$@“ auf dem Apple TV läuft in %2$#@n@ ab</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tag</string>
+			<key>other</key>
+			<string>%lld Tagen</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

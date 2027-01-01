@@ -328,7 +328,8 @@ pairing, the RemotePairing link and its userspace TCP stack, so no VPN is involv
   RemotePairing link, and the app counts as renewed once the Apple TV lists that profile. The
   Apple TV does not tell which certificate signed an app, so the one noted at the install is
   compared; apps without that note have to be installed once more. Apps signed with the user's own
-  certificate are not renewed, and nothing is renewed on an Apple TV automatically.
+  certificate are not renewed, and nothing is renewed on an Apple TV automatically; reminders
+  (`expiry.tv.*`) announce the next app that runs out.
 - Sources do not say what a build is for, and the tvOS build of an app often has the bundle id of
   the iOS one. `SourcesModel.identify` reads it from the Info.plist behind the download address,
   only for entries that share a bundle id with an installed app and for an app's page that is

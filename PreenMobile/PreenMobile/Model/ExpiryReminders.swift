@@ -10,6 +10,7 @@ struct ExpiryReminder: Equatable, Sendable {
         case ownCertificate(name: String)
         /// Waits for the user to sign in with the Apple ID it was signed with.
         case otherAccount(name: String)
+        case appleTV(name: String, renewal: AppleTVApp.Renewal)
     }
 
     var id: String
@@ -21,8 +22,9 @@ struct ExpiryReminder: Equatable, Sendable {
 enum ExpiryReminders {
     static let leadDays = [3, 1]
     static let idPrefix = "expiry."
+    static let appleTVPrefix = idPrefix + "tv."
     /// Every id a reminder can have, to replace the ones scheduled before.
-    static let allIDs = ["preen", "app", "mac"].flatMap { key in leadDays.map { id(key, $0) } }
+    static let allIDs = ["preen", "app", "mac", "tv"].flatMap { key in leadDays.map { id(key, $0) } }
 
     private static func id(_ key: String, _ days: Int) -> String { "\(idPrefix)\(key).\(days)" }
 
@@ -41,12 +43,22 @@ enum ExpiryReminders {
 
         return [("preen", preen), ("app", renewable), ("mac", macOnly)].flatMap { key, app -> [ExpiryReminder] in
             guard let app, let expiry = app.expiresAt else { return [] }
-            return leadDays.compactMap { days in
-                let date = expiry.addingTimeInterval(-Double(days) * day)
-                guard date > now else { return nil }
-                return ExpiryReminder(id: id(key, days), date: date, daysBefore: days,
-                                      subject: subject(for: app))
-            }
+            return reminders(key, before: expiry, about: subject(for: app), now: now)
+        }
+    }
+
+    /// The same for the apps on Apple TVs, which nothing renews by itself. One
+    /// that has run out does not hide the next.
+    static func plan(for apps: [AppleTVApp], account: PhoneTransfer.Account?, now: Date) -> [ExpiryReminder] {
+        let next = apps.filter { ($0.expiresAt ?? .distantPast) > now }.min { ($0.expiresAt ?? .distantFuture) < ($1.expiresAt ?? .distantFuture) }
+        guard let next, let expiry = next.expiresAt else { return [] }
+        return reminders("tv", before: expiry, about: .appleTV(name: next.name, renewal: next.renewal(for: account)), now: now)
+    }
+
+    private static func reminders(_ key: String, before expiry: Date, about subject: ExpiryReminder.Subject, now: Date) -> [ExpiryReminder] {
+        leadDays.compactMap { days in
+            let date = expiry.addingTimeInterval(-Double(days) * day)
+            return date > now ? ExpiryReminder(id: id(key, days), date: date, daysBefore: days, subject: subject) : nil
         }
     }
 

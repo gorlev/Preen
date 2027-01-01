@@ -34,8 +34,11 @@ extension PhoneModel {
                 }
             }
         } catch {
-            return await explained(error)
+            let problem = await explained(error)
+            await updateReminders()
+            return problem
         }
+        await updateReminders()
         return nil
     }
 

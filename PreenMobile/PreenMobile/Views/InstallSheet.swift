@@ -237,7 +237,7 @@ struct ProblemSheet: View {
 
     var body: some View {
         FittedSheet(alignment: .leading, close: close) {
-            SheetText(title: problem.kind == .webInstallUnconfirmed ? Text("iOS uygulamayı aldı") : Text("Bir sorun oldu"), text: Text(problem.message))
+            SheetText(title: problem.kind == .webInstallUnconfirmed ? Text("Kurulumu iOS tamamlıyor") : Text("Bir sorun oldu"), text: Text(problem.message))
                 .padding(.trailing, 36)
             if let details = problem.details, !details.isEmpty { TechnicalDetails(text: details).padding(.top, 8) }
         } actions: {

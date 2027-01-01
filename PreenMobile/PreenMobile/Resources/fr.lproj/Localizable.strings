@@ -418,11 +418,11 @@
 "Kurulum iOS'a iletilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin." = "L’installation n’a pas pu être transmise à iOS. Vérifiez votre connexion Internet et réessayez.";
 "iOS kurulumu başlatmadı. Yeniden deneyin ve iOS sorduğunda onaylayın." = "iOS n’a pas lancé l’installation. Réessayez et acceptez lorsque iOS vous le demande.";
 "iOS uygulamanın tamamını almadı. Yeniden deneyin." = "iOS n’a pas reçu l’app en entier. Réessayez.";
-"iOS sonucu Preen'e bildirmez. Ana Ekran'dan bakabilirsiniz; Preen de Wi-Fi'ye bağlandığınızda kontrol eder." = "iOS ne communique pas le résultat à Preen. Vous pouvez regarder sur l’écran d’accueil ; Preen vérifiera aussi dès que vous serez connecté au Wi-Fi.";
+"Uygulama birazdan Ana Ekran'da görünür. iOS sonucu bildirmediği için Preen bunu Wi-Fi'ye bağlandığınızda kontrol eder." = "L’app apparaîtra bientôt sur l’écran d’accueil. iOS ne communique pas le résultat ; Preen le vérifiera dès que vous serez connecté au Wi-Fi.";
 "Onayınız bekleniyor" = "En attente de votre confirmation";
 "Kurulum doğrulanmadı" = "Installation non confirmée";
 "Doğrulanmadı" = "Non confirmée";
-"iOS uygulamayı aldı" = "iOS a reçu l’app";
+"Kurulumu iOS tamamlıyor" = "iOS termine l’installation";
 "Wi-Fi olmadığı için iOS sizden onay ister. Bunun için uygulamanın adı, kimliği ve sürümü getpreen.app'e gönderilir." = "Sans Wi-Fi, iOS vous demandera de confirmer. Pour cela, le nom, l’identifiant et la version de l’app sont envoyés à getpreen.app.";
 "Apple TV" = "Apple TV";
 "Apple TV yok" = "Aucune Apple TV";
@@ -436,6 +436,7 @@
 "Bir tvOS uygulaması açtığınızda Preen onu buraya kurar." = "Quand vous ouvrez une app tvOS, Preen l’installe ici.";
 "Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır." = "Pour pouvoir actualiser l’app, réinstallez-la une fois. Ses données sont conservées.";
 "Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun." = "L’Apple TV n’a pas accepté le nouveau profil. Pour prolonger la durée, réinstallez l’app.";
+"Apple TV'yi açın ve Preen'de Ayarlar › Apple TV ekranından yenileyin." = "Allumez l’Apple TV et actualisez l’app dans Preen, sous Réglages › Apple TV.";
 "Uygulama artık Apple TV'de yok." = "L’app n’est plus sur l’Apple TV.";
 "Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin." = "Le nouveau profil a été envoyé, mais n’a pas pu être confirmé sur l’Apple TV. Réessayez.";
 "Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin." = "Le nouveau profil a été installé, mais la date d’expiration n’a pas changé. Réessayez un peu plus tard.";

@@ -186,7 +186,7 @@ struct RootView: View {
             (local, tab, sourcesPath) = (nil, .sources, [place])
             return
         }
-        (local, tab) = (nil, .apps)
+        (local, tab) = (nil, route == .settings ? .settings : .apps)
         guard case .update(let id) = route else { return }
         model.offerUpdate(for: id)
         // One that is signed on the Mac.

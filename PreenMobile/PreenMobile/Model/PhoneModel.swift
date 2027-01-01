@@ -360,7 +360,8 @@ final class PhoneModel {
             }
         }
         let isOn = state?.remindersEnabled == true
-        await reminders.schedule(isOn ? ExpiryReminders.plan(for: apps, now: now()) : [])
+        await reminders.schedule(isOn ? ExpiryReminders.plan(for: apps, now: now())
+            + ExpiryReminders.plan(for: appleTVs.list.apps, account: account, now: now()) : [])
     }
 
     // MARK: Removing

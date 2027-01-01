@@ -83,6 +83,7 @@ struct AppPlaces: Equatable, Sendable {
 
 enum Route: Equatable, Sendable {
     case apps
+    case settings
     case update(ManagedApp.ID)
     case store(StorePlace)
 }

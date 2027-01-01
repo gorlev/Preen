@@ -102,7 +102,7 @@ extension ExpiryReminder {
         switch subject {
         case .preen: true
         case .app(_, let renewable): renewable
-        case .ownCertificate, .otherAccount: false
+        case .ownCertificate, .otherAccount, .appleTV: false
         }
     }
 
@@ -111,6 +111,8 @@ extension ExpiryReminder {
         case .preen: String(localized: "Preen'in süresi \(daysBefore) gün sonra doluyor")
         case .app(let name, _), .ownCertificate(let name), .otherAccount(let name):
             String(localized: "“\(name)” uygulamasının süresi \(daysBefore) gün sonra doluyor")
+        case .appleTV(let name, _):
+            String(localized: "Apple TV'deki “\(name)” uygulamasının süresi \(daysBefore) gün sonra doluyor")
         }
     }
 
@@ -126,6 +128,13 @@ extension ExpiryReminder {
             String(localized: "Sertifikanız için yeni bir profil indirip Preen'in ayarlarında ekleyin.")
         case .otherAccount:
             String(localized: "Preen'in ayarlarında imzalandığı Apple ID ile giriş yapıp yenileyin.")
+        case .appleTV(_, let renewal):
+            switch renewal {
+            case .here: String(localized: "Apple TV'yi açın ve Preen'de Ayarlar › Apple TV ekranından yenileyin.")
+            case .ownCertificate: String(localized: "Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun.")
+            case .otherAccount: PhoneProblem(.appleTV(.otherAccount)).message
+            case .needsInstall: PhoneProblem(.appleTV(.needsInstall)).message
+            }
         }
     }
 }

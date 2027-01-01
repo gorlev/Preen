@@ -122,7 +122,7 @@ final class AppEvents: NSObject {
             tappedApp = app
             openTappedApp(isFinal: !isChecking && UIApplication.shared.applicationState == .active)
         } else {
-            model.route = .apps
+            model.route = id.hasPrefix(ExpiryReminders.appleTVPrefix) ? .settings : .apps
         }
     }
 

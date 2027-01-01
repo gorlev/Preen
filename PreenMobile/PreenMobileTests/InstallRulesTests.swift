@@ -73,13 +73,21 @@ struct InstallRulesTests {
     }
 
     @Test func onlyAPaidTeamSignsUnderItsWildcard() throws {
-        func target(_ account: PhoneTransfer.Account, _ team: String, allowed: Bool = true) throws -> InstallRules.Target {
+        func target(_ account: PhoneTransfer.Account, _ team: String, notified: Bool = false) throws -> InstallRules.Target {
             try InstallRules.target(for: "a", replacing: nil, copies: [copy("a", "\(team).*")], account: account,
-                                    ownBundleIdentifier: Sample.ownID, allowsWildcard: allowed)
+                                    ownBundleIdentifier: Sample.ownID, keepsIdentifier: notified)
         }
         #expect(try target(paid, "PAID").existingAppID == "*")
-        #expect(kind { try target(paid, "PAID", allowed: false) } == .signedDifferently)
+        #expect(kind { try target(paid, "PAID", notified: true) } == .signedDifferently)
         #expect(kind { try target(Sample.account, "TEAM") } == .signedDifferently)
+        // The app is found as the one to update, too.
+        func finds(_ account: PhoneTransfer.Account?, _ team: String, notified: Bool = false) -> Bool {
+            var app = Sample.app("a", days: 1)
+            app.applicationIdentifier = "\(team).*"
+            return InstallRules.installedApp(for: "a", in: [app], origins: [], account: account, keepsIdentifier: notified) != nil
+        }
+        #expect(finds(paid, "PAID") && !finds(paid, "PAID", notified: true))
+        #expect(!finds(paid, "TEAM") && !finds(paid, "OTHER") && !finds(nil, "PAID"))
         // Another team's copy stays, next to the new one.
         #expect(try target(paid, "OTHER") == .init(teamID: "PAID", bundleIdentifier: "a.PAID"))
     }

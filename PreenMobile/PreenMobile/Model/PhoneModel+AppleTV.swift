@@ -139,7 +139,7 @@ extension PhoneModel {
             }
             guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
             return try InstallRules.target(for: bundleIdentifier, replacing: nil, copies: copies, account: account,
-                                           ownBundleIdentifier: ownBundleIdentifier, allowsWildcard: true, deviceApps: installed)
+                                           ownBundleIdentifier: ownBundleIdentifier, deviceApps: installed)
         } catch let problem as PhoneProblem {
             switch problem.kind {
             case .noPlace: throw PhoneProblem(.appleTV(.noPlace))

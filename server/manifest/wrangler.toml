@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name = "preen-manifest"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+logpush = false
+routes = [{ pattern = "install.getpreen.app", custom_domain = true }]
+
+[observability]
+enabled = false

@@ -233,6 +233,22 @@ over and deletes the file; it keeps what it has unless the new profile lasts lon
 or hash them. The Mac recognizes
 an app the phone signed by the certificate's serial, and renews it only with the same one.
 
+The phone's own services answer only on Wi-Fi. Without it the install sheet can still install a
+new app or one update through iOS's web install (`Model/PhoneModel+WebInstall.swift`), if it is
+signed with the user's certificate or by a paid team:
+
+1. `InstallServer` serves the signed `.ipa` on 127.0.0.1, under a random port and token.
+2. iOS takes the manifest only over https, so `WebInstallRules.service` returns it. It is sent the
+   app's name, bundle id, version and that loopback address; the install sheet says so first.
+   Preen reads the manifest itself before it opens the `itms-services` link.
+3. iOS asks the user and fetches the file. Once all of it was sent, the install is noted as a
+   `WebInstall` in `phone.json`, together with the record it replaces.
+
+iOS reports no result, so the next time Preen reads the phone it confirms the install or puts the
+old record back (`WebInstallRules.settle`), after ten minutes at the earliest if the app is not
+there. Until then the list says that it is not confirmed and the Mac is not told. Renewing,
+"Tümünü Güncelle", removing apps and Preen's own update need Wi-Fi.
+
 Every build of the phone app has its own build number. The transfer names the version and
 build in the Mac app, so the phone can say that a newer one is ready there; it also looks for
 new releases in the appcast. Only the Mac installs them. `PhoneSync.findPhoneUpdates` finds

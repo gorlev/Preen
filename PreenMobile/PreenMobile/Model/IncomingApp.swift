@@ -56,6 +56,8 @@ struct Installation: Equatable, Sendable {
         /// 0...1, or nil while the size is unknown.
         case downloading(Double?)
         case signing
+        /// Without Wi-Fi: iOS asks the user first.
+        case confirming
         case installing
         /// Only for Preen itself.
         case closing

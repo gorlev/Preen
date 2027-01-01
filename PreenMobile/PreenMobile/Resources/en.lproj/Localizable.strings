@@ -410,3 +410,13 @@
 "Anlık bildirimler dağıtım sertifikası ister; hesabınızda yoksa Preen bir tane oluşturur. Uygulama kendi bundle ID'siyle kurulur, bu yüzden App Store sürümüyle yan yana duramaz. Bazı uygulamalar yine de bildirim alamaz." = "Push notifications need a distribution certificate; Preen creates one if your account has none. The app is installed under its own bundle ID, so it can’t sit next to the App Store version. Some apps still can’t receive notifications.";
 "Apple bu hesap için yeni bir dağıtım sertifikası vermiyor. developer.apple.com adresinde kullanmadığınız bir dağıtım sertifikasını iptal edip yeniden deneyin." = "Apple won’t issue another distribution certificate for this account. Revoke a distribution certificate you don’t use at developer.apple.com and try again.";
 "Apple bu uygulamanın App ID'sinde Push Notifications'a izin vermedi; bildirimler gelmezdi. Hiçbir şey kurulmadı." = "Apple didn’t allow Push Notifications for this app’s App ID, so notifications wouldn’t arrive. Nothing was installed.";
+"Bu uygulamanın kimliği veya sürüm numarası Wi-Fi olmadan kurmaya uygun değil. Bir Wi-Fi ağına bağlanıp yeniden deneyin." = "This app’s ID or version number doesn’t allow installing without Wi-Fi. Connect to a Wi-Fi network and try again.";
+"Kurulum iOS'a iletilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin." = "The installation couldn’t be passed to iOS. Check your internet connection and try again.";
+"iOS kurulumu başlatmadı. Yeniden deneyin ve iOS sorduğunda onaylayın." = "iOS didn’t start the installation. Try again and confirm when iOS asks.";
+"iOS uygulamanın tamamını almadı. Yeniden deneyin." = "iOS didn’t receive the whole app. Try again.";
+"iOS sonucu Preen'e bildirmez. Ana Ekran'dan bakabilirsiniz; Preen de Wi-Fi'ye bağlandığınızda kontrol eder." = "iOS doesn’t tell Preen how it went. You can look on the Home Screen, and Preen will check once you’re on Wi-Fi.";
+"Onayınız bekleniyor" = "Waiting for your confirmation";
+"Kurulum doğrulanmadı" = "Installation not confirmed";
+"Doğrulanmadı" = "Not confirmed";
+"iOS uygulamayı aldı" = "iOS Has the App";
+"Wi-Fi olmadığı için iOS sizden onay ister. Bunun için uygulamanın adı, kimliği ve sürümü getpreen.app'e gönderilir." = "Without Wi-Fi, iOS will ask you to confirm. The app’s name, ID, and version are sent to getpreen.app for this.";

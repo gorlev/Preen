@@ -36,6 +36,13 @@ struct InstallSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
                 }
+                if app.blocker == nil, model.installsFromWeb(app) {
+                    Text("Wi-Fi olmadığı için iOS sizden onay ister. Bunun için uygulamanın adı, kimliği ve sürümü getpreen.app'e gönderilir.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 14)
+                }
             } actions: {
                 if app.blocker == nil {
                     Button(action: install) {
@@ -230,7 +237,7 @@ struct ProblemSheet: View {
 
     var body: some View {
         FittedSheet(alignment: .leading, close: close) {
-            SheetText(title: Text("Bir sorun oldu"), text: Text(problem.message))
+            SheetText(title: problem.kind == .webInstallUnconfirmed ? Text("iOS uygulamayı aldı") : Text("Bir sorun oldu"), text: Text(problem.message))
                 .padding(.trailing, 36)
             if let details = problem.details, !details.isEmpty { TechnicalDetails(text: details).padding(.top, 8) }
         } actions: {

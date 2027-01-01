@@ -16,6 +16,8 @@ struct InstallTools: Sendable {
     /// Whether the app behind a link has a VPN or another network extension.
     /// False also when that cannot be told.
     var hasNetworkExtension: @Sendable (_ link: URL) async -> Bool = { _ in false }
+    /// For installs without Wi-Fi.
+    var web = WebInstallTools.live
 
     static let live = InstallTools(
         download: { try await FileDownload(to: $1, progress: $2).run($0) },

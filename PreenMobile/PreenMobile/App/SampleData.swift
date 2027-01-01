@@ -8,7 +8,7 @@ enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
-    case options, toonew
+    case options, toonew, webinstall, webinstalled
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -25,7 +25,7 @@ enum SampleData {
     static func model(for screen: SampleScreen) -> PhoneModel {
         isPlaying = true
         let backend = FakePhoneBackend()
-        if screen == .nowifi {
+        if [.nowifi, .webinstall].contains(screen) {
             backend.interfaceList = [NetworkInterface(name: "pdp_ip0", address: "10.20.30.40", up: true)]
         }
         let store = PhoneStore(root: FileManager.default.temporaryDirectory
@@ -52,7 +52,7 @@ enum SampleData {
                                  remindersEnabled: screen == .list ? nil : true,
                                  origins: origins(of: apps))
         model.remindersAllowed = true
-        if [.settings, .certificates, .addcertificate, .installchoice].contains(screen) { model.certificates = certificates(now: now) }
+        if [.settings, .certificates, .addcertificate, .installchoice, .webinstall].contains(screen) { model.certificates = certificates(now: now) }
         if screen != .nosources { showSources(on: model, withUpdate: [.update, .sources, .source, .many, .skipped].contains(screen)) }
         model.phase = .ready
         return await finish(screen, on: model, now: now)
@@ -124,7 +124,7 @@ enum SampleData {
             var app = film
             app.minOSVersion = "99.0"
             model.incoming = model.completed(app)
-        case .installchoice:
+        case .installchoice, .webinstall:
             var app = film
             app.signer = .certificate(model.certificates[0].id)
             model.incoming = app
@@ -132,6 +132,7 @@ enum SampleData {
         case .installing:
             model.activity = .installing
             model.installation = Installation(app: film, stage: .signing)
+        case .webinstalled: model.installProblem = PhoneProblem(.webInstallUnconfirmed)
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
         case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }

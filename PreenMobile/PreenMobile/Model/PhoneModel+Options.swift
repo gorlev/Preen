@@ -29,7 +29,8 @@ extension PhoneModel {
 
     /// Deletes the icons nothing uses any more.
     func tidyIcons() {
-        let options = (state?.records.map(\.options) ?? []) + [incoming, installation?.app].compactMap { $0?.options }
+        let options = (state?.records.map(\.options) ?? []) + (state?.webInstalls ?? []).compactMap { $0.previous?.options }
+            + [incoming, installation?.app].compactMap { $0?.options }
         try? store.tidyIcons(used: Set(options.compactMap(\.iconID)), state: state)
     }
 

@@ -73,7 +73,7 @@ struct StoreAction: View {
         } else if OpenButton.isShown(for: app, at: model.now()) {
             OpenButton(app: app, look: .pill)
         } else {
-            Text("Kurulu").font(.subheadline).foregroundStyle(Color.muted).frame(minHeight: 44)
+            Text(model.isUnconfirmed(app) ? "Doğrulanmadı" : "Kurulu").font(.subheadline).foregroundStyle(Color.muted).frame(minHeight: 44)
         }
     }
 
@@ -88,7 +88,7 @@ struct StoreAction: View {
             } else if opens {
                 OpenButton(app: app, look: .main)
             } else {
-                Text("Kurulu").font(.headline).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 54)
+                Text(model.isUnconfirmed(app) ? "Doğrulanmadı" : "Kurulu").font(.headline).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 54)
             }
             RemoveButton(app: app) {}
         }

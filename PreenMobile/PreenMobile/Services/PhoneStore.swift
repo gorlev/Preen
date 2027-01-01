@@ -30,6 +30,8 @@ struct LocalState: Codable, Equatable, Sendable {
     var publishedApp: SignedPhoneApp?
     /// Set while Preen replaces itself, for the start after it.
     var preenInstall: PreenInstall?
+    /// Made without Wi-Fi and not seen on this phone yet.
+    var webInstalls: [WebInstall]?
 }
 
 /// A new Preen that was handed to iOS.

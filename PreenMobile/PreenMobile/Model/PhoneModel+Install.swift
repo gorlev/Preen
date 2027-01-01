@@ -17,12 +17,12 @@ extension PhoneModel {
         activity = .installing
         isStopping = false
         installProblem = nil
-        let problem = await run(app)
+        let problem = await run(app, mayUseWeb: installsFromWeb(app))
         activity = .idle
         isStopping = false
         // Stopping is what the user wanted, not a problem.
         installProblem = problem?.kind == .cancelled ? nil : problem
-        let isInstalled = problem == nil || problem?.kind == .installUnconfirmed
+        let isInstalled = [nil, .installUnconfirmed, .webInstallUnconfirmed].contains(problem?.kind)
         if incoming?.id != app.id {
             // Closed meanwhile.
             discardFile(of: app)
@@ -61,11 +61,12 @@ extension PhoneModel {
         }
     }
 
-    private func run(_ app: IncomingApp) async -> PhoneProblem? {
+    /// `mayUseWeb` when the user was told how it works without Wi-Fi.
+    private func run(_ app: IncomingApp, mayUseWeb: Bool = false) async -> PhoneProblem? {
         let needsDownload = if case .download = app.origin { true } else { false }
         installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
         var problem: PhoneProblem?
-        do { try await install(app) } catch { problem = await explained(error) }
+        do { try await install(app, mayUseWeb: mayUseWeb) } catch { problem = await explained(error) }
         if app.preen != nil, problem == nil {
             installation?.stage = .closing
             await quit()
@@ -85,15 +86,20 @@ extension PhoneModel {
 
     // MARK: Steps
 
-    private func install(_ app: IncomingApp) async throws {
+    private func install(_ app: IncomingApp, mayUseWeb: Bool) async throws {
         guard phase == .ready else { throw PhoneProblem(.notSetUp) }
         if let blocker = app.blocker { throw blocker }
         let signer = app.signer ?? .appleID
         // Before the user is asked for anything. A link may not say what is
         // behind it until the download.
         if signer != .appleID || state?.account != nil, !app.bundleIdentifier.isEmpty { _ = try target(for: app) }
-        try await requireWiFi()
-        try await readPhone()
+        if mayUseWeb { await updateWiFi() }
+        let usesWeb = mayUseWeb && installsFromWeb(app)
+        // Without Wi-Fi this phone cannot be read: its last known list has to do.
+        if !usesWeb {
+            try await requireWiFi()
+            try await readPhone()
+        }
         problem = nil
         if signer == .appleID { try await requireSession() }
         if !app.bundleIdentifier.isEmpty { _ = try target(for: app) }
@@ -117,6 +123,11 @@ extension PhoneModel {
         // The archive as it is, and the app signed, uploaded and installed.
         if let free = tools.freeSpace(), free / 3 < contents.unpackedSize { throw PhoneProblem(.noSpace) }
 
+        // Only the download, or signing in, may have told who signs it.
+        if usesWeb, !WebInstallRules.isAllowed(signer: signer, teamID: target.teamID, account: state?.account, isPreen: app.preen != nil) {
+            throw PhoneProblem(.noWiFi)
+        }
+
         try checkStop()
         installation?.stage = .signing
         let old = apps.first { $0.record.bundleIdentifier == target.replaces?.bundleIdentifier }
@@ -129,11 +140,21 @@ extension PhoneModel {
         // The next start knows the new Preen by its version.
         if app.preen != nil { options.bundleVersion = "" }
         let name = InstallRules.name(of: app, options: options, replacing: previous)
+        // What the phone is going to list.
+        let version = options.bundleVersion.isEmpty ? contents.metadata.version : options.bundleVersion
+        if usesWeb { try WebInstallRules.check(bundleIdentifier: target.bundleIdentifier, version: version) }
         let signed = folder.appending(path: "signed.ipa")
         let provision = try await sign(ipa, to: signed, for: target, with: signer, name: name, options: options, in: folder)
         // Not needed any more, and the phone may be short of space.
         if case .download = app.origin { InstallFolder.remove(ipa) }
 
+        if usesWeb {
+            try await handToiOS(signed, bundleIdentifier: provision.bundleIdentifier, version: version, name: name)
+            guard let (record, origin) = made(app, name, provision, target, options: options, previous: previous) else { return }
+            try await noteWebInstall(record, origin, version: app.version, listed: version, replacing: target.replaces)
+            if let old, old.goesBack(to: app.version) { skipKnownVersions(after: old) }
+            throw PhoneProblem(.webInstallUnconfirmed)
+        }
         try await requireWiFi()
         try checkStop()
         installation?.stage = .installing
@@ -141,8 +162,6 @@ extension PhoneModel {
             guard let (record, _) = made(app, name, provision, target, options: options, previous: previous) else { return }
             return try await replacePreen(with: signed, preen.release, record)
         }
-        // What the phone is going to list.
-        let version = options.bundleVersion.isEmpty ? contents.metadata.version : options.bundleVersion
         let outcome = try await install(signed, provision, with: certificate(for: signer), version: version, replacing: target.replaces)
         if outcome == .missing { throw PhoneProblem(.notInstalled) }
         try await record(app, name, provision, target, options: options, previous: previous)
@@ -150,7 +169,7 @@ extension PhoneModel {
         if outcome == .withoutProfile { throw PhoneProblem(.installUnconfirmed) }
     }
 
-    private func checkStop() throws {
+    func checkStop() throws {
         if isStopping { throw PhoneProblem(.cancelled) }
     }
 
@@ -305,12 +324,14 @@ extension PhoneModel {
         return (record, origin)
     }
 
-    /// Notes an install here and for the Mac.
-    func save(_ record: InstallRecord, _ origin: AppOrigin? = nil, version: String) throws {
+    /// Notes an install here and, unless it is `unconfirmed`, for the Mac.
+    func save(_ record: InstallRecord, _ origin: AppOrigin? = nil, version: String, unconfirmed: WebInstall? = nil) throws {
         guard var state else { return }
         let id = record.bundleIdentifier
         state.records = state.records.filter { $0.bundleIdentifier != id } + [record]
         if let origin { state.origins = (state.origins ?? []).filter { $0.installedBundleIdentifier != id } + [origin] }
+        let others = (state.webInstalls ?? []).filter { $0.record.bundleIdentifier != id } + [unconfirmed].compactMap { $0 }
+        state.webInstalls = others.isEmpty ? nil : others
         self.state = state
         apps = apps.filter { $0.record.bundleIdentifier != id } + [
             ManagedApp(record: record, applicationIdentifier: record.applicationIdentifier, version: version,
@@ -318,10 +339,16 @@ extension PhoneModel {
                 .signed(by: certificates).compared(with: state.account),
         ]
         try store.save(state)
+        if unconfirmed == nil { try tellMac(of: [record]) }
+    }
+
+    /// Notes installs for the Mac.
+    func tellMac(of records: [InstallRecord]) throws {
+        let ids = Set(records.map(\.bundleIdentifier))
         try store.updatePhoneState { changes in
-            changes.installs = (changes.installs ?? []).filter { $0.bundleIdentifier != id } + [record]
-            changes.removed?.removeAll { $0 == id }
-            changes.renewals.removeAll { $0.bundleIdentifier == id }
+            changes.installs = (changes.installs ?? []).filter { !ids.contains($0.bundleIdentifier) } + records
+            changes.removed?.removeAll(where: ids.contains)
+            changes.renewals.removeAll { ids.contains($0.bundleIdentifier) }
         }
     }
 
@@ -359,6 +386,7 @@ extension PhoneModel {
         statuses[app.id] = nil
         state?.records.removeAll { $0.bundleIdentifier == id }
         state?.origins?.removeAll { $0.installedBundleIdentifier == id }
+        state?.webInstalls?.removeAll { $0.record.bundleIdentifier == id }
         updateIncoming()
         await updateReminders()
         if let state { try store.save(state) }

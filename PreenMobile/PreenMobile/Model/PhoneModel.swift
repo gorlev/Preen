@@ -235,12 +235,19 @@ final class PhoneModel {
         guard var state else { return }
         deviceApps = installed
         if let preen = recordOfPreen(in: installed, profiles, state) { state.records.append(preen) }
+        let confirmed = WebInstallRules.settle(&state, installed: installed, profiles: profiles,
+                                               ownBundleIdentifier: ownBundleIdentifier, now: now())
         apps = RenewalRules.apps(from: state.records, installed: installed, profiles: profiles,
                                  certificates: certificates, account: state.account,
                                  ownBundleIdentifier: ownBundleIdentifier)
+        // iOS may still be installing it.
+        let coming = Set((state.webInstalls ?? []).map(\.record.bundleIdentifier)).subtracting(apps.map(\.record.bundleIdentifier))
+        apps += managedApps(from: state.records.filter { coming.contains($0.bundleIdentifier) })
         state.records = apps.map(\.record)
         state.checkedAt = now()
         self.state = state
+        // First, so that no confirmed install is forgotten before the Mac can hear of it.
+        if !confirmed.isEmpty { try tellMac(of: state.records.filter { confirmed.contains($0.bundleIdentifier) }) }
         try store.save(state)
         updateIncoming()
         await updateReminders()

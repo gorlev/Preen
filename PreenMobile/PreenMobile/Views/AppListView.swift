@@ -60,6 +60,8 @@ struct AppRow: View {
                     Text("\(version) sürümüne güncellendi").foregroundStyle(Color.accentColor)
                 } else if app.isPreen, let update = model.preenUpdate {
                     Text(verbatim: update.summary).foregroundStyle(Color.accentColor)
+                } else if model.isUnconfirmed(app) {
+                    Text("Kurulum doğrulanmadı").foregroundStyle(Color.muted)
                 } else if let update = model.sources.updates[app.id] {
                     Text("\(update.version.version) sürümü çıktı").foregroundStyle(Color.accentColor)
                     // The button takes the place of the time left.
@@ -142,6 +144,7 @@ struct AppRow: View {
         default: parts.append(String(localized: "Tarih yok"))
         }
         if let source = app.renewal.source(isUrgent: isUrgent(app)) { parts.append(source) }
+        if model.isUnconfirmed(app) { parts.append(String(localized: "Kurulum doğrulanmadı")) }
         if let update = model.sources.updates[app.id] {
             parts.append(String(localized: "\(update.version.version) sürümü çıktı"))
         }
@@ -195,6 +198,7 @@ extension Installation.Stage {
             String(localized: "İndiriliyor, \(part.formatted(.percent.precision(.fractionLength(0)).locale(DayText.locale)))")
         case .downloading(nil): String(localized: "İndiriliyor")
         case .signing: String(localized: "İmzalanıyor")
+        case .confirming: String(localized: "Onayınız bekleniyor")
         case .installing: String(localized: "Kuruluyor")
         case .closing: String(localized: "Preen kapanıyor")
         }

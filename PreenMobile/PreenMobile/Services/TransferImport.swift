@@ -90,7 +90,8 @@ enum TransferMerge {
         // A restored backup of another phone would bring records of that phone.
         let known = known?.deviceUDID == transfer.deviceUDID ? known : nil
         let incoming = transfer.records.filter { $0.deviceUDID == transfer.deviceUDID }
-        let installs = known == nil ? [] : changes.installs ?? []
+        // One that is not confirmed yet counts here, though the Mac is not told.
+        let installs = known.map { ($0.webInstalls ?? []).map(\.record) + (changes.installs ?? []) } ?? []
         let dropped = removedOnMac(transfer, known: known, installs: installs)
 
         var state = LocalState(deviceUDID: transfer.deviceUDID, deviceName: transfer.deviceName,
@@ -113,6 +114,7 @@ enum TransferMerge {
         state.publishedCheckedAt = known?.publishedCheckedAt
         state.publishedApp = known?.publishedApp
         state.preenInstall = known?.preenInstall
+        state.webInstalls = known?.webInstalls
         return state
     }
 

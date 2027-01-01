@@ -81,6 +81,17 @@ struct PhoneProblem: Error, Equatable, Sendable {
         /// The app was installed, but could not be checked.
         case installUnconfirmed
         case notRemoved
+
+        // Installing without Wi-Fi
+        /// The app's id or version does not fit into the manifest.
+        case webInstallNotPossible
+        /// There was no manifest, or iOS did not take the link to it.
+        case webInstallFailed
+        /// The user declined, or iOS did not fetch anything.
+        case webInstallNotBegun
+        case webInstallCut
+        /// iOS has the whole app and does not say what became of it.
+        case webInstallUnconfirmed
     }
 
     var kind: Kind
@@ -227,6 +238,16 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Uygulama kuruldu, ama bitiş tarihi doğrulanamadı. Listeyi aşağı çekerek kontrol edin.")
         case .notRemoved:
             String(localized: "Uygulama kaldırılamadı.")
+        case .webInstallNotPossible:
+            String(localized: "Bu uygulamanın kimliği veya sürüm numarası Wi-Fi olmadan kurmaya uygun değil. Bir Wi-Fi ağına bağlanıp yeniden deneyin.")
+        case .webInstallFailed:
+            String(localized: "Kurulum iOS'a iletilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.")
+        case .webInstallNotBegun:
+            String(localized: "iOS kurulumu başlatmadı. Yeniden deneyin ve iOS sorduğunda onaylayın.")
+        case .webInstallCut:
+            String(localized: "iOS uygulamanın tamamını almadı. Yeniden deneyin.")
+        case .webInstallUnconfirmed:
+            String(localized: "iOS sonucu Preen'e bildirmez. Ana Ekran'dan bakabilirsiniz; Preen de Wi-Fi'ye bağlandığınızda kontrol eder.")
         default:
             ""
         }

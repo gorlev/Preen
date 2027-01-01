@@ -235,6 +235,27 @@ struct AppleTVTests {
         #expect(store.load()?.records.count == 1 && store.load()?.origins == nil && (try? Data(contentsOf: store.phoneState)) == phoneState)
     }
 
+    /// As the Mac signs an app again that had been signed so before.
+    @Test func replacesACopyUnderAWildcardOfThePaidTeam() async throws {
+        var paid = Sample.account
+        paid.teams[0].isFree = false
+        backend.session = AppleSession(email: "ad@ornek.com", teams: paid.teams)
+        let model = try await makeModel(tvs: [salon], account: paid)
+        var copy = Sample.deviceApp("com.example.app")
+        copy.applicationIdentifier = "TEAM.*"
+        tvBackend.installed["TV1"] = [copy]
+        tvBackend.nextApp = copy
+        backend.provisioned = AppProvision(
+            p12URL: store.root, p12Password: "", profileURL: store.root, bundleIdentifier: "com.example.app",
+            applicationIdentifier: "TEAM.*", certificateSerial: "AB12", certificateSerials: ["AB12"], expiresAt: Sample.days(300))
+        await model.open(file: try SampleArchive.ipa(families: [3]))
+        await model.installIncoming()
+        #expect(model.installProblem == nil)
+        #expect(tvBackend.installs == ["TV1"])
+        let request = try #require(backend.provisionRequests.first)
+        #expect(request.bundleIdentifier == "com.example.app" && request.existingAppID == "*")
+    }
+
     @Test func asksWhichOfSeveral() async throws {
         let model = try await makeModel(tvs: [salon, bedroom])
         await model.open(file: try SampleArchive.ipa(families: [3]))

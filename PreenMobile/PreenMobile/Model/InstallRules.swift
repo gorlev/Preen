@@ -83,10 +83,12 @@ enum InstallRules {
     /// How to sign an app with this bundle id. `replaced` is the app the user
     /// was shown as the one being updated. Only a release of Preen may take
     /// Preen's own place. For notifications the app keeps its bundle id, so what
-    /// has that id now has to make room (`keepsIdentifier`).
+    /// has that id now has to make room (`keepsIdentifier`). The Mac signs with a
+    /// paid team's wildcard App ID when the copy has it; `allowsWildcard` does too.
     static func target(for bundleIdentifier: String, replacing replaced: ManagedApp?, copies: [Copy],
                        account: PhoneTransfer.Account, ownBundleIdentifier preen: String, isPreenRelease: Bool = false,
-                       keepsIdentifier: Bool = false, deviceApps: [DeviceApp] = []) throws -> Target {
+                       keepsIdentifier: Bool = false, allowsWildcard: Bool = false,
+                       deviceApps: [DeviceApp] = []) throws -> Target {
         let own = ownBundleIdentifier(for: bundleIdentifier, team: account.teamID)
         let copy = if let replaced {
             copies.first { $0.bundleIdentifier == replaced.record.bundleIdentifier }
@@ -110,7 +112,7 @@ enum InstallRules {
         guard (copy.bundleIdentifier == preen) == isPreenRelease else { throw PhoneProblem(.isPreen) }
         guard let team = copy.teamID, let appID = copy.appID, !appID.isEmpty else { throw PhoneProblem(.unknownApplication) }
         guard account.teams.contains(where: { $0.id == team }) else { throw PhoneProblem(keepsIdentifier && replaced == nil ? .signedDifferently : .otherTeam) }
-        guard !appID.hasSuffix("*") else { throw PhoneProblem(.signedDifferently) }
+        guard !appID.hasSuffix("*") || allowsWildcard && !isFree(team, in: account) else { throw PhoneProblem(.signedDifferently) }
         if let options = replaced?.record.options, options.needsMacFiles { throw PhoneProblem(.macFilesNeeded) }
         let hasOwnAppID = appID == copy.bundleIdentifier && appID.hasSuffix(".\(team)")
         return Target(teamID: team, bundleIdentifier: copy.bundleIdentifier, existingAppID: hasOwnAppID ? nil : appID,

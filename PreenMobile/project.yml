@@ -150,8 +150,8 @@ targets:
       base:
         # Only for builds from Xcode: scripts/build-mobile.sh takes the version
         # from ../project.yml and makes a new build number each time.
-        MARKETING_VERSION: "0.6.1"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "0.7.0"
+        CURRENT_PROJECT_VERSION: "9"
         PRODUCT_BUNDLE_IDENTIFIER: com.preen.mobile
         PRODUCT_NAME: Preen
         TARGETED_DEVICE_FAMILY: "1,2"

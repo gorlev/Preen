@@ -8,6 +8,8 @@ version is 0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
 ### Added
 - **Installing on the iPhone without Wi-Fi:** Preen for iPhone can install or update a single app
   over mobile data when it is signed with your own certificate or a paid Apple ID. iOS asks you to
@@ -376,7 +378,8 @@ version is 0, minor versions may include breaking changes.
 - A Library of downloaded, signed and installed apps.
 - English and Turkish localization.
 
-[Unreleased]: ../../compare/v0.6.1...HEAD
+[Unreleased]: ../../compare/v0.7.0...HEAD
+[0.7.0]: ../../compare/v0.6.1...v0.7.0
 [0.6.1]: ../../compare/v0.6.0...v0.6.1
 [0.6.0]: ../../compare/v0.5.1...v0.6.0
 [0.5.1]: ../../compare/v0.5.0...v0.5.1

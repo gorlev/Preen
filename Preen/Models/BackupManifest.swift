@@ -53,6 +53,8 @@ struct BackupCertificate: Codable, Equatable {
     var p12Password: String
     var p12Entry: String
     var provisionEntry: String?
+    /// Missing in backups of earlier versions, which also ignore it.
+    var extraProfileEntries: [String]?
     /// SHA-256 of the p12, to recognise a certificate that is already imported.
     var contentHash: String
 

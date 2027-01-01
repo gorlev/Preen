@@ -14,8 +14,8 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     var deviceName: String
     var deviceKind: Device.Kind
     var installedAt: Date
-    /// When the signature stops working: the certificate's or profile's
-    /// expiry, whichever comes first. Nil when it does not run out (ad hoc,
+    /// When the signature stops working: the expiry of the certificate or of
+    /// one of the profiles used, whichever comes first. Nil when it does not run out (ad hoc,
     /// or an IPA installed with its own signature).
     var expiresAt: Date?
     var certificateID: UUID?
@@ -51,6 +51,10 @@ struct InstallRecord: Identifiable, Codable, Hashable, Sendable {
     /// a profile of their own; a renewal needs all of these profiles. Nil for
     /// most apps and in records of earlier Preen versions.
     var capabilities: [BundleCapabilities]?
+    /// The `application-identifier` of each extension that was signed with an
+    /// extra profile of the certificate, by bundle id. Nil when the main
+    /// profile signed everything.
+    var extensionIdentifiers: [String: String]?
 
     var isExpired: Bool { expiresAt.map { $0 < Date() } ?? false }
 

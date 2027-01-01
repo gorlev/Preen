@@ -89,6 +89,20 @@ enum AppCapabilities {
         }
     }
 
+    /// Blocking, but reads only Info.plist files. The bundle ids the app's
+    /// extensions have once the app is signed as `newID`; nil keeps its own.
+    /// Ids below the app's move with it, as in `BundlePatcher`.
+    static func extensionIdentifiers(in ipa: URL, signedAs newID: String?) -> [String] {
+        guard let zip = try? ZipFile(url: ipa) else { return [] }
+        let names = zip.entries.map(\.name)
+        func identifier(at folder: String) -> String? { info(at: folder, in: zip)?["CFBundleIdentifier"] as? String }
+        let app = appFolder(in: names).flatMap(identifier)
+        return extensionFolders(in: names).compactMap(identifier).map { id in
+            guard let app, let newID, !newID.isEmpty, id == app || id.hasPrefix(app + ".") else { return id }
+            return newID + id.dropFirst(app.count)
+        }
+    }
+
     /// "Payload/<App>.app/", from the names in the archive.
     static func appFolder(in names: [String]) -> String? {
         names.filter(IPAInspector.isTopLevelInfoPlist).min { $0.count < $1.count }

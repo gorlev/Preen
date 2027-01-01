@@ -143,6 +143,24 @@ the app and each extension get an App ID and a profile of their own, all in one 
 
 An app that only asks for Access Wi-Fi Information keeps its single App ID.
 
+## Extra profiles of a certificate
+
+A certificate of the user's own has one main profile, which always signs the app. It can have
+more of them (`SigningCertificate.extraProfiles`, `PhoneCertificate.extraProfiles`) for
+extensions with an App ID of their own.
+
+- `ExtraProfile.choice` picks one for each extension: the exact App ID, then the longest wildcard,
+  the main profile among them. Expired profiles and ones without the device are passed over.
+  Without a match the extension is signed with the main profile. Both apps compile it.
+- `AppCapabilities.extensionIdentifiers` gives the bundle ids as they are signed. They have to
+  match what `BundlePatcher` writes.
+- `InstallRecord.extensionIdentifiers` notes the extensions that got an extra profile, and
+  `expiresAt` is the earliest end of all profiles used. Automatic renewals wait until the
+  certificate has a later one for each of them. Only another certificate may sign such an extension
+  with its main profile, because it may be all that keeps the app itself open.
+- A certificate imported again takes over the extra profiles of its earlier import.
+- They are in backups and go to the phone with their certificate. Versions before this ignore them.
+
 ## Signing for notifications
 
 The servers of an app send push notifications to its bundle id in the production environment,

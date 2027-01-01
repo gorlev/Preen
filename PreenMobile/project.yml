@@ -106,6 +106,8 @@ targets:
           - "ZsignBridge.*"
       - path: ../Preen/Services/ProvisionInfo.swift
         group: Shared
+      - path: ../Preen/Services/ExtraProfile.swift
+        group: Shared
       - path: ../Preen/Services/IPAMetadata.swift
         group: Shared
       - path: ../Preen/Services/RemoteIPAInspector.swift

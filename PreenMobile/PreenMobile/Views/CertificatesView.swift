@@ -53,11 +53,18 @@ struct CertificateListView: View {
 /// Until when apps signed with it open.
 struct CertificateExpiry: View {
     let certificate: PhoneCertificate
+
+    var body: some View { ExpiryText(date: certificate.expiresAt) }
+}
+
+private struct ExpiryText: View {
+    let date: Date
     @Environment(PhoneModel.self) private var model
 
     var body: some View {
-        let date = DayText.withYear(certificate.expiresAt)
-        if certificate.isExpired(at: model.now()) {
+        let isOver = date <= model.now()
+        let date = DayText.withYear(date)
+        if isOver {
             Text("\(date) tarihinde doldu").foregroundStyle(Color.warn)
         } else {
             Text("\(date) tarihine kadar").foregroundStyle(Color.muted)
@@ -71,6 +78,8 @@ private struct CertificateView: View {
     @Environment(PhoneModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var picksProfile = false
+    @State private var picksExtraProfile = false
+    @State private var extraProblem: PhoneProblem?
     @State private var removing: PhoneCertificate?
     @State private var isRenewed = false
     @State private var problem: PhoneProblem?
@@ -95,6 +104,7 @@ private struct CertificateView: View {
                     }
                 }
                 .listRowBackground(Color.fill)
+                extraProfiles(of: certificate)
             }
         }
         .quietGroups()
@@ -104,6 +114,39 @@ private struct CertificateView: View {
             guard case .success(let file) = result else { return }
             Task { await add(file) }
         }
+    }
+
+    /// For extensions with an App ID of their own. Most people need none.
+    private func extraProfiles(of certificate: PhoneCertificate) -> some View {
+        Section {
+            ForEach(certificate.extraProfiles ?? []) { profile in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: profile.appID)
+                    ExpiryText(date: profile.expiresAt).font(.subheadline)
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+                .swipeActions(allowsFullSwipe: false) {
+                    if !model.isBusy {
+                        Button("Sil", systemImage: "trash") { model.removeExtraProfile(profile, from: id) }.tint(.danger)
+                    }
+                }
+            }
+            Button("Uzantı Profili Ekle") { picksExtraProfile = true }
+                .frame(minHeight: 28)
+                .disabled(model.isBusy)
+                // A view can have only one importer.
+                .fileImporter(isPresented: $picksExtraProfile, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+                    guard case .success(let files) = result else { return }
+                    Task { await addExtra(files) }
+                }
+            if let extraProblem {
+                ProblemNote(problem: extraProblem).font(.subheadline).foregroundStyle(Color.warn)
+            }
+        } footer: {
+            Text("Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir.")
+        }
+        .listRowBackground(Color.fill)
     }
 
     @ViewBuilder private var actions: some View {
@@ -118,6 +161,18 @@ private struct CertificateView: View {
                 model.removeCertificate($0.id)
                 dismiss()
             }
+    }
+
+    private func addExtra(_ files: [URL]) async {
+        extraProblem = nil
+        for file in files {
+            do {
+                let picked = try await Task.detached { try PickedFile.read(file) }.value
+                try await model.addExtraProfile(picked.data, to: id)
+            } catch {
+                extraProblem = .from(error)
+            }
+        }
     }
 
     private func add(_ file: URL) async {

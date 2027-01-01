@@ -15,6 +15,17 @@ enum CertificateRules {
                                 profileExpiresAt: facts.expiry, certificateExpiresAt: identity.expiresAt)
     }
 
+    /// A further profile for the same certificate, for extensions. `main` is
+    /// the certificate's own.
+    static func extraProfile(_ profile: ProvisionInfo, for identity: SigningIdentity, main: ProvisionInfo, udid: String,
+                             now: Date) throws -> ExtraProfile {
+        _ = try check(profile, holds: { $0 == identity.certificate }, udid: udid, now: now)
+        guard profile.teamIdentifier == main.teamIdentifier else { throw PhoneProblem(certificate: .otherTeam) }
+        guard let extra = ExtraProfile(profile) else { throw PhoneProblem(certificate: .profileUnreadable) }
+        guard extra.applicationIdentifier != main.applicationIdentifier else { throw PhoneProblem(certificate: .mainAppID) }
+        return extra
+    }
+
     private static func check(_ profile: ProvisionInfo, holds certificate: (Data) -> Bool, udid: String,
                               now: Date) throws -> (identifier: String, expiry: Date) {
         guard let identifier = profile.applicationIdentifier, identifier.contains("."),

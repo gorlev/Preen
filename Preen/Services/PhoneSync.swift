@@ -111,8 +111,11 @@ extension AppModel {
             try wanted.compactMap { certificate -> PhoneTransfer.Certificates.Item? in
                 guard let p12 = certificate.p12FileName, let profile = certificate.provisionFileName else { return nil }
                 guard let password = try Keychain.password(for: certificate.id) else { throw CocoaError(.fileReadNoPermission) }
+                // Only those this phone can use; it would refuse the others.
+                let extra = store.extraProfileFiles(of: certificate) { $0.isUsable(on: udid, at: Date()) }
                 return .init(p12: try Data(contentsOf: store.fileURL(p12)), password: password,
-                             profile: try Data(contentsOf: store.fileURL(profile)))
+                             profile: try Data(contentsOf: store.fileURL(profile)),
+                             extraProfiles: extra.isEmpty ? nil : try extra.map { try Data(contentsOf: $0) })
             }
         }.value
         return items.isEmpty ? nil : .init(request: request.id, items: items)

@@ -16,6 +16,9 @@ struct PhoneCertificate: Codable, Identifiable, Equatable, Sendable {
     var applicationIdentifier: String
     var profileExpiresAt: Date
     var certificateExpiresAt: Date
+    /// Profiles for extensions with an App ID of their own. Nil in
+    /// certificates added with an earlier Preen.
+    var extraProfiles: [ExtraProfile]?
 
     /// When apps signed with it stop opening.
     var expiresAt: Date { min(profileExpiresAt, certificateExpiresAt) }
@@ -35,6 +38,26 @@ struct PhoneCertificate: Codable, Identifiable, Equatable, Sendable {
     func signed(_ app: ManagedApp) -> Bool {
         app.record.mode == .certificate && app.applicationIdentifier == applicationIdentifier
             && app.record.certificateSerial.map(RenewalRules.normalized) == serial
+    }
+
+    /// Until when an app signed like this one could open with the profiles
+    /// stored here. Nil when one that an extension needs is missing.
+    func expiry(for record: InstallRecord) -> Date? {
+        let needed = Set((record.extensionIdentifiers ?? [:]).values)
+        let extras = (extraProfiles ?? []).filter { needed.contains($0.applicationIdentifier) }
+        guard extras.count == needed.count else { return nil }
+        return ([expiresAt] + extras.map(\.expiresAt)).min()
+    }
+
+    /// Whether the extra profile for the same App ID lasts longer than `new`.
+    func hasLater(than new: ExtraProfile) -> Bool {
+        (extraProfiles ?? []).contains { $0.applicationIdentifier == new.applicationIdentifier && $0.expiresAt > new.expiresAt }
+    }
+
+    func keepingExtras(of old: PhoneCertificate?) -> PhoneCertificate {
+        var copy = self
+        copy.extraProfiles = old?.extraProfiles
+        return copy
     }
 
     /// The same certificate for the same App ID: the later one replaces the other.
@@ -69,6 +92,9 @@ enum CertificateProblem: Equatable, Sendable {
     case older
     /// The profile is for another App ID than the one it should replace.
     case otherAppID
+    /// An extra profile for the App ID the certificate's own profile has.
+    case mainAppID
+    case otherTeam
     /// The stored files or the password are gone.
     case missing
     /// The profile is for apps whose ids start differently.
@@ -90,6 +116,8 @@ enum CertificateProblem: Equatable, Sendable {
         case .otherPlatform: String(localized: "Bu profil iOS için değil.")
         case .older: String(localized: "Preen'deki profilin süresi daha uzun. Hiçbir şey değiştirilmedi.")
         case .otherAppID: String(localized: "Bu profil başka bir App ID için. Onu ayrı bir sertifika olarak ekleyin.")
+        case .mainAppID: String(localized: "Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın.")
+        case .otherTeam: String(localized: "Profil başka bir takıma ait.")
         case .missing: String(localized: "Sertifikanın dosyaları veya parolası bu iPhone'da bulunamadı. Sertifikayı Ayarlar'da silip yeniden ekleyin.")
         case .notForApp(let appID): String(localized: "Bu sertifikanın profili yalnızca \(appID) ile başlayan uygulamalar için.")
         case .appIDTaken(let name): String(localized: "Bu profil tek bir uygulama içindir ve o yeri \(name) kullanıyor. Önce onu kaldırın.")

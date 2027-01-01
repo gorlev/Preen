@@ -54,9 +54,10 @@ extension AppModel {
     func recordInstall(libraryID: LibraryApp.ID, device: Device, request: InstallRequest,
                        bundleIdentifier: String, expiresAt: Date? = nil,
                        version: String?, ipaURL: URL, applicationIdentifier: String? = nil,
-                       certificateSerial: String? = nil, capabilities: [BundleCapabilities] = []) {
+                       certificateSerial: String? = nil, capabilities: [BundleCapabilities] = [],
+                       extensionIdentifiers: [String: String] = [:]) {
         let expiry: Date? = switch request.mode {
-        case .certificate: request.certificate?.expirationDate
+        case .certificate: expiresAt ?? request.certificate?.expirationDate
         case .appleID: expiresAt
         default: nil
         }
@@ -86,7 +87,8 @@ extension AppModel {
             inPlaceAppID: request.mode == .appleID ? request.inPlace?.appID : nil,
             certificateSerial: request.mode == .appleID ? certificateSerial
                 : request.mode == .certificate ? request.certificate.flatMap(serial(of:)) : nil,
-            capabilities: capabilities.isEmpty ? nil : capabilities
+            capabilities: capabilities.isEmpty ? nil : capabilities,
+            extensionIdentifiers: extensionIdentifiers.isEmpty ? nil : extensionIdentifiers
         )
         // The Library moved on during the install to a version this device
         // cannot run, or to an older one: keep the file just installed.
@@ -334,21 +336,30 @@ extension AppModel {
     func refreshCertificate(for record: InstallRecord, manual: Bool) -> SigningCertificate? {
         let current = record.expiresAt ?? .distantPast
         let installed = applicationIdentifier(of: record)
-        if isSignedByPhone(record) {
-            return ownCertificates(for: record)
-                .filter { !$0.isExpired && $0.supports(record.deviceKind) }
-                // Never one that would let the app close sooner.
-                .filter { $0.expirationDate > current.addingTimeInterval(manual ? -60 : 3_600) }
-                .max { $0.expirationDate < $1.expirationDate }
+        let isFromPhone = isSignedByPhone(record)
+        // Never one that would let an app the phone signed close sooner.
+        let earliest: Date = manual ? (isFromPhone ? current.addingTimeInterval(-60) : .distantPast)
+            : current.addingTimeInterval(3_600)
+        // The best ones renew every extension with a profile made for it.
+        func renewsAll(_ certificate: SigningCertificate) -> Bool {
+            expiry(of: certificate, renewing: record).map { $0 > earliest } ?? false
         }
-        return certificates
-            .filter { !$0.isExpired && $0.hasProvisioningProfile && $0.supports(record.deviceKind) }
-            .filter { manual || $0.expirationDate > current.addingTimeInterval(3_600) }
-            .filter { certificate in
-                guard let installed, let new = applicationIdentifier(of: certificate) else { return true }
-                return installed == new
-            }
-            .max { $0.expirationDate < $1.expirationDate }
+        // Without that, another certificate may still be all that keeps the
+        // app itself open; the same one would only take the extensions theirs.
+        func renewsApp(_ certificate: SigningCertificate) -> Bool {
+            let isOther = record.certificateID != nil && record.certificateID != certificate.id
+            return (manual || isOther) && certificate.expirationDate > earliest
+        }
+
+        let candidates = isFromPhone ? ownCertificates(for: record) : certificates.filter { certificate in
+            guard certificate.hasProvisioningProfile else { return false }
+            guard let installed, let new = applicationIdentifier(of: certificate) else { return true }
+            return installed == new
+        }
+        let usable = candidates.filter { !$0.isExpired && $0.supports(record.deviceKind) }
+        return usable.filter(renewsAll).max {
+            (expiry(of: $0, renewing: record) ?? .distantPast) < (expiry(of: $1, renewing: record) ?? .distantPast)
+        } ?? usable.filter(renewsApp).max { $0.expirationDate < $1.expirationDate }
     }
 
     // MARK: Certificates of the phone

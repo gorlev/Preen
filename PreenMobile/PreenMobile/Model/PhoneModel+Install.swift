@@ -235,7 +235,7 @@ extension PhoneModel {
         defer { InstallFolder.remove(identity) }
         if case .certificate = signer {
             guard let certificate = certificate(for: signer) else { throw PhoneProblem(certificate: .missing) }
-            let provision = try provision(with: certificate, for: target)
+            let provision = try await provision(with: certificate, for: target, signing: ipa, options: options)
             try await run(ipa, output, provision, options)
             return provision
         }
@@ -312,6 +312,7 @@ extension PhoneModel {
         (record.certificateID, record.certificateName) = (nil, certificate?.name ?? state.account?.email)
         (record.certificateSerial, record.applicationIdentifier) = (provision.certificateSerial, provision.applicationIdentifier)
         record.capabilities = provision.capabilities.isEmpty ? nil : provision.capabilities
+        record.extensionIdentifiers = certificate == nil ? nil : provision.extensionIdentifiers
         (record.inPlaceAppID, record.keptIPAURL, record.refreshProblem) = (target.existingAppID, nil, nil)
 
         let id = record.bundleIdentifier

@@ -202,6 +202,10 @@
 "Bu profil iOS için değil." = "This profile isn’t for iOS.";
 "Preen'deki profilin süresi daha uzun. Hiçbir şey değiştirilmedi." = "The profile in Preen lasts longer. Nothing was changed.";
 "Bu profil başka bir App ID için. Onu ayrı bir sertifika olarak ekleyin." = "This profile is for another App ID. Add it as a separate certificate.";
+"Uzantı Profili Ekle" = "Add Extension Profile";
+"Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir." = "Only needed for apps whose extensions, such as widgets or keyboards, require their own App ID.";
+"Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın." = "The certificate’s own profile is already for this App ID. To replace it, use Add New Profile.";
+"Profil başka bir takıma ait." = "The profile belongs to another team.";
 "Bu sertifikanın profili yalnızca %@ ile başlayan uygulamalar için." = "This certificate’s profile is only for apps whose ID starts with %@";
 "Bu profil tek bir uygulama içindir ve o yeri %@ kullanıyor. Önce onu kaldırın." = "This profile is for a single app, and %@ is using it. Remove that app first.";
 "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir." = "The installed copy was signed with another identity and can’t be replaced. Remove it first; its data will be deleted too.";

@@ -260,6 +260,8 @@ struct CertificateDetail: View {
                 }
             }
 
+            ExtraProfilesSection(cert: cert)
+
             Section {
                 Button("Sertifikayı Kaldır…", role: .destructive) { pendingRemoval = cert }
             }
@@ -267,6 +269,75 @@ struct CertificateDetail: View {
         .formStyle(.grouped)
         .navigationTitle(cert.name)
         .confirmCertificateRemoval($pendingRemoval)
+    }
+}
+
+/// The profiles for extensions. Most people need none, so without one it is a
+/// single row.
+private struct ExtraProfilesSection: View {
+    @Environment(AppModel.self) private var model
+    let cert: SigningCertificate
+    @State private var isPicking = false
+    @State private var isAdding = false
+    @State private var problems: [String] = []
+
+    var body: some View {
+        Section {
+            LabeledContent("Uzantı profilleri") {
+                Button("Ekle…") { isPicking = true }
+                    .disabled(isAdding || !cert.hasProvisioningProfile)
+            }
+            .fileImporter(isPresented: $isPicking, allowedContentTypes: [.mobileProvisionType],
+                          allowsMultipleSelection: true) { result in
+                guard case .success(let urls) = result else { return }
+                add(urls)
+            }
+            ForEach(cert.extraProfiles ?? []) { profile in
+                LabeledContent {
+                    HStack {
+                        expiry(of: profile)
+                        Button("Kaldır", systemImage: "minus.circle") {
+                            problems = []
+                            model.removeExtraProfile(profile, from: cert.id)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Bu profili kaldır")
+                        .accessibilityLabel("\(profile.appID) profilini kaldır")
+                    }
+                } label: {
+                    Text(verbatim: profile.appID).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: profile.name).lineLimit(1)
+                }
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(problems, id: \.self) { problem in
+                    Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                }
+                Text("Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir. Preen her uzantıya uygun profili kendisi seçer.")
+            }
+        }
+        .onChange(of: cert.id) { problems = [] }
+    }
+
+    @ViewBuilder private func expiry(of profile: ExtraProfile) -> some View {
+        let date = profile.expiresAt.formatted(date: .abbreviated, time: .omitted)
+        if profile.isExpired() {
+            Text("Süresi doldu").foregroundStyle(.red)
+        } else {
+            Text(verbatim: date)
+        }
+    }
+
+    private func add(_ urls: [URL]) {
+        problems = []
+        isAdding = true
+        Task {
+            let found = await model.addExtraProfiles(from: urls, to: cert.id)
+            isAdding = false
+            problems = found
+        }
     }
 }
 

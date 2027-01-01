@@ -7,6 +7,11 @@ enum CertificateImportError: LocalizedError {
     case invalidP12
     case invalidProfile
     case profileMismatch
+    case profileExpired
+    case profileOfOtherTeam
+    case profileForOtherPlatform
+    case profileOlder
+    case mainProfileAppID
 
     var errorDescription: String? {
         switch self {
@@ -14,6 +19,11 @@ enum CertificateImportError: LocalizedError {
         case .invalidP12: return String(localized: "Geçersiz veya okunamayan .p12 dosyası.")
         case .invalidProfile: return String(localized: "Geçersiz .mobileprovision dosyası.")
         case .profileMismatch: return String(localized: "Profil bu sertifikayla eşleşmiyor gibi görünüyor.")
+        case .profileExpired: return String(localized: "Profilin süresi dolmuş. Yenisini indirin.")
+        case .profileOfOtherTeam: return String(localized: "Profil başka bir takıma ait.")
+        case .profileForOtherPlatform: return String(localized: "Profil, sertifikanın kendi profilinden farklı bir platform için.")
+        case .profileOlder: return String(localized: "Bu App ID için daha uzun süreli bir profil zaten var.")
+        case .mainProfileAppID: return String(localized: "Sertifikanın kendi profili zaten bu App ID için. Yerine yenisini koymak için sertifikayı yeniden içe aktarın.")
         }
     }
 }
@@ -72,6 +82,10 @@ enum CertificateImporter {
             certificateData: SecCertificateCopyData(cert) as Data,
             serialNumber: serial(of: cert)
         )
+    }
+
+    static func serial(ofCertificate der: Data) -> String? {
+        SecCertificateCreateWithData(nil, der as CFData).flatMap(serial(of:))
     }
 
     static func serial(of cert: SecCertificate) -> String? {

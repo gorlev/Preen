@@ -126,6 +126,12 @@ struct AppProvision: Equatable, Sendable {
     var missingEntitlements: [String] = []
     /// What was requested, to be noted for renewals.
     var capabilities: [BundleCapabilities] = []
+
+    /// As `InstallRecord` keeps them.
+    var extensionIdentifiers: [String: String]? {
+        let known = extensions.compactMap { profile in profile.applicationIdentifier.map { (profile.bundleIdentifier, $0) } }
+        return known.isEmpty ? nil : Dictionary(known) { $1 }
+    }
 }
 
 /// The result of trying every way to reach this phone's services.

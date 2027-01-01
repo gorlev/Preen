@@ -25,7 +25,8 @@ struct CertificateStore: Sendable {
     }
 
     /// Writes the files of `certificate` and then the list with it in place of
-    /// `old`, whose files go last.
+    /// `old`, whose files go last. Its extra profiles stay when `certificate`
+    /// has them too.
     func add(_ certificate: PhoneCertificate, p12: Data, password: String, profile: Data, replacing old: PhoneCertificate?,
              in known: [PhoneCertificate]) throws -> [PhoneCertificate] {
         do {
@@ -35,12 +36,41 @@ struct CertificateStore: Sendable {
             try passwords.set(password, for: certificate.id)
             let new = known.filter { $0.id != old?.id } + [certificate]
             try save(new)
-            if let old { removeFiles(of: old) }
+            if let old { removeFiles(of: old, keeping: certificate.extraProfiles) }
             return new
         } catch {
-            removeFiles(of: certificate)
+            removeFiles(of: certificate, keeping: old?.extraProfiles)
             throw error
         }
+    }
+
+    /// Stores an extra profile in place of the one for the same App ID.
+    func add(_ profile: ExtraProfile, data: Data, to certificate: PhoneCertificate, in known: [PhoneCertificate]) throws -> [PhoneCertificate] {
+        let extras = certificate.extraProfiles ?? []
+        do {
+            try prepare()
+            try store.write(data, to: self.profile(of: profile.id))
+            let new = try save(extras.adding(profile), of: certificate, in: known)
+            for old in extras where old.applicationIdentifier == profile.applicationIdentifier { removeFile(of: old) }
+            return new
+        } catch {
+            removeFile(of: profile)
+            throw error
+        }
+    }
+
+    func remove(_ profile: ExtraProfile, of certificate: PhoneCertificate, in known: [PhoneCertificate]) throws -> [PhoneCertificate] {
+        let new = try save((certificate.extraProfiles ?? []).filter { $0.id != profile.id }, of: certificate, in: known)
+        removeFile(of: profile)
+        return new
+    }
+
+    private func save(_ extras: [ExtraProfile], of certificate: PhoneCertificate, in known: [PhoneCertificate]) throws -> [PhoneCertificate] {
+        var new = known
+        guard let index = new.firstIndex(where: { $0.id == certificate.id }) else { throw PhoneProblem(certificate: .missing) }
+        new[index].extraProfiles = extras.isEmpty ? nil : extras
+        try save(new)
+        return new
     }
 
     func remove(_ certificate: PhoneCertificate, from known: [PhoneCertificate]) throws -> [PhoneCertificate] {
@@ -66,7 +96,10 @@ struct CertificateStore: Sendable {
         try store.write(PhoneTransferCoding.encode(certificates), to: list)
     }
 
-    private func removeFiles(of certificate: PhoneCertificate) {
+    private func removeFile(of profile: ExtraProfile) { try? store.remove(self.profile(of: profile.id)) }
+
+    private func removeFiles(of certificate: PhoneCertificate, keeping kept: [ExtraProfile]? = nil) {
+        for profile in certificate.extraProfiles ?? [] where kept?.contains(profile) != true { removeFile(of: profile) }
         passwords.remove(certificate.id)
         try? store.remove(p12(of: certificate.id))
         try? store.remove(profile(of: certificate.id))

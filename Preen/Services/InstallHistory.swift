@@ -215,8 +215,8 @@ extension AppModel {
         if let serial = certificate.serialNumber { return serial }
         guard let name = certificate.provisionFileName,
               let allowed = CertificateImporter.parseProvisionFile(at: certStore.fileURL(name))?.developerCertificates,
-              allowed.count == 1, let found = SecCertificateCreateWithData(nil, allowed[0] as CFData) else { return nil }
-        return CertificateImporter.serial(of: found)
+              allowed.count == 1 else { return nil }
+        return CertificateImporter.serial(ofCertificate: allowed[0])
     }
 
     /// The `application-identifier` a recorded install has, from the record or

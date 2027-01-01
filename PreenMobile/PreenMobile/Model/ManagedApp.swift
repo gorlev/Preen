@@ -38,8 +38,8 @@ struct ManagedApp: Identifiable, Equatable, Sendable {
         guard record.mode == .certificate else { return .onMac }
         if let certificate {
             // The dates may be rounded differently.
-            let lasts = certificate.expiresAt.timeIntervalSince(record.expiresAt ?? .distantPast)
-            return lasts > 60 ? .here : .needsProfile
+            let lasts = certificate.expiry(for: record)?.timeIntervalSince(record.expiresAt ?? .distantPast)
+            return lasts ?? 0 > 60 ? .here : .needsProfile
         }
         // The Mac knows the certificates of its own installs.
         return record.certificateID == nil && record.certificateSerial != nil ? .needsCertificate : .onMac

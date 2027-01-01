@@ -36,15 +36,67 @@ extension PhoneModel {
                 let new = try await checked(item.p12, item.password, item.profile, udid: transfer.deviceUDID)
                 let known = certificateStore.load()
                 let old = known.first { $0.isSame(as: new) }
-                if let old, old.profileExpiresAt >= new.profileExpiresAt { continue }
-                _ = try certificateStore.add(new, p12: item.p12, password: item.password, profile: item.profile,
-                                             replacing: old, in: known)
+                if let old, old.profileExpiresAt >= new.profileExpiresAt {
+                    try await takeExtraProfiles(of: item, for: old, udid: transfer.deviceUDID)
+                    continue
+                }
+                _ = try certificateStore.add(new.keepingExtras(of: old), p12: item.p12, password: item.password,
+                                             profile: item.profile, replacing: old, in: known)
                 if let old { replaced[old.id] = new.id }
+                try await takeExtraProfiles(of: item, for: new, udid: transfer.deviceUDID)
             } catch {
                 certificateProblem = .from(error)
             }
         }
         return replaced
+    }
+
+    /// Adds the profiles for extensions that came with a certificate. What this
+    /// phone has stays unless the Mac's lasts as long.
+    private func takeExtraProfiles(of item: PhoneTransfer.Certificates.Item, for certificate: PhoneCertificate, udid: String) async throws {
+        var problem: Error?
+        for data in item.extraProfiles ?? [] {
+            do {
+                let new = try await checkedExtra(data, item.p12, item.password, main: item.profile, udid: udid)
+                let known = certificateStore.load()
+                guard let current = known.first(where: { $0.id == certificate.id }), !current.hasLater(than: new) else { continue }
+                _ = try certificateStore.add(new, data: data, to: current, in: known)
+            } catch { problem = error }
+        }
+        if let problem { throw problem }
+    }
+
+    /// Adds a profile for extensions with an App ID of their own.
+    func addExtraProfile(_ data: Data, to id: PhoneCertificate.ID) async throws {
+        guard let udid = state?.deviceUDID else { throw PhoneProblem(.notSetUp) }
+        guard let certificate = certificates.first(where: { $0.id == id }),
+              let main = try? Data(contentsOf: certificateStore.profile(of: id)) else { throw PhoneProblem(certificate: .missing) }
+        let (p12, password) = try material(of: certificate)
+        let new = try await checkedExtra(data, p12, password, main: main, udid: udid)
+        guard !isBusy else { throw PhoneProblem(.busy) }
+        guard let current = certificates.first(where: { $0.id == id }) else { throw PhoneProblem(certificate: .missing) }
+        if current.hasLater(than: new) { throw PhoneProblem(certificate: .older) }
+        certificates = try certificateStore.add(new, data: data, to: current, in: certificates)
+        certificatesChanged()
+    }
+
+    func removeExtraProfile(_ profile: ExtraProfile, from id: PhoneCertificate.ID) {
+        guard !isBusy, let certificate = certificates.first(where: { $0.id == id }) else { return }
+        do {
+            certificates = try certificateStore.remove(profile, of: certificate, in: certificates)
+        } catch {
+            problem = .from(error)
+        }
+        certificatesChanged()
+    }
+
+    private func checkedExtra(_ profile: Data, _ p12: Data, _ password: String, main: Data, udid: String) async throws -> ExtraProfile {
+        let now = now()
+        return try await Task.detached(priority: .userInitiated) {
+            try CertificateRules.extraProfile(SigningMaterial.profile(profile),
+                                              for: SigningMaterial.checkedIdentity(in: p12, password: password),
+                                              main: SigningMaterial.profile(main), udid: udid, now: now)
+        }.value
     }
 
     func removeCertificate(_ id: PhoneCertificate.ID) {
@@ -73,7 +125,7 @@ extension PhoneModel {
     private func store(_ new: PhoneCertificate, _ p12: Data, _ password: String, _ profile: Data,
                        replacing old: PhoneCertificate?) throws {
         guard !isBusy else { throw PhoneProblem(.busy) }
-        certificates = try certificateStore.add(new, p12: p12, password: password, profile: profile, replacing: old,
+        certificates = try certificateStore.add(new.keepingExtras(of: old), p12: p12, password: password, profile: profile, replacing: old,
                                                 in: certificates)
         if let old, state?.lastSigner == .certificate(old.id) { remember(.certificate(new.id)) }
         certificatesChanged()
@@ -94,14 +146,34 @@ extension PhoneModel {
     }
 
     /// What signing with a certificate needs. The files stay where they are.
-    func provision(with certificate: PhoneCertificate, for target: InstallRules.Target) throws -> AppProvision {
+    func provision(with certificate: PhoneCertificate, for target: InstallRules.Target, signing ipa: URL,
+                   options: SigningOptions) async throws -> AppProvision {
         let files = (certificateStore.p12(of: certificate.id), certificateStore.profile(of: certificate.id))
         guard let password = certificateStore.passwords.password(for: certificate.id),
               store.exists(files.0), store.exists(files.1) else { throw PhoneProblem(certificate: .missing) }
+        let extras = await extraProfiles(of: certificate, for: target, signing: ipa, options: options)
         return AppProvision(p12URL: files.0, p12Password: password, profileURL: files.1,
                             bundleIdentifier: target.bundleIdentifier,
                             applicationIdentifier: certificate.applicationIdentifier, certificateSerial: certificate.serial,
-                            certificateSerials: [certificate.serial], expiresAt: certificate.expiresAt)
+                            certificateSerials: [certificate.serial],
+                            expiresAt: ([certificate.expiresAt] + extras.values.map(\.expiresAt)).min(),
+                            extensions: extras.map { id, profile in
+                                ExtensionProfile(bundleIdentifier: id, fileURL: certificateStore.profile(of: profile.id),
+                                                 applicationIdentifier: profile.applicationIdentifier,
+                                                 certificateSerials: [certificate.serial])
+                            })
+    }
+
+    /// The profiles for the extensions in this file, by the bundle id they get.
+    private func extraProfiles(of certificate: PhoneCertificate, for target: InstallRules.Target, signing ipa: URL,
+                               options: SigningOptions) async -> [String: ExtraProfile] {
+        let stored = (certificate.extraProfiles ?? []).filter { store.exists(certificateStore.profile(of: $0.id)) }
+        guard !stored.isEmpty, !options.removeExtensions else { return [:] }
+        let extensions = await Task.detached(priority: .userInitiated) {
+            AppCapabilities.extensionIdentifiers(in: ipa, signedAs: target.bundleIdentifier)
+        }.value
+        return ExtraProfile.chosen(for: extensions, main: certificate.applicationIdentifier, extras: stored,
+                                   device: state?.deviceUDID, at: now())
     }
 
     // MARK: Choosing

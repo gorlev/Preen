@@ -192,7 +192,7 @@ final class AppModel {
 
     private let loader = SourceLoader()
     private let downloader = DownloadManager.shared
-    let certStore = CertificateStore()
+    @ObservationIgnored var certStore = CertificateStore()
     /// `application-identifier` by profile file, so views need not parse them.
     @ObservationIgnored var profileIdentifiers: [String: String] = [:]
     private let libraryStore = LibraryStore()
@@ -561,9 +561,11 @@ final class AppModel {
     }
 
     /// Imports signing material that is already in memory (from the files
-    /// above, or from a backup being restored).
+    /// above, or from a backup being restored). `extraProfiles` adds to it
+    /// before anything is renewed with it.
     @discardableResult
-    func importCertificate(p12Data: Data, password: String, provisionData: Data?) async throws -> SigningCertificate {
+    func importCertificate(p12Data: Data, password: String, provisionData: Data?,
+                           extraProfiles: (SigningCertificate) async -> Void = { _ in }) async throws -> SigningCertificate {
         let p12 = p12Data
         let profileData = provisionData
         let parsed = try await Task.detached { try CertificateImporter.parseP12(data: p12, password: password) }.value
@@ -599,6 +601,8 @@ final class AppModel {
         certificates.append(cert)
         if defaultCertificateID == nil { defaultCertificateID = cert.id }
         certStore.persist(certificates)
+        await takeExtraProfiles(to: cert)
+        await extraProfiles(cert)
         // A newer certificate or profile is what lets expiring installs renew.
         Task { await refreshDueInstalls() }
         return cert
@@ -1074,10 +1078,11 @@ final class AppModel {
         let readyURL: URL
         var workFolder: URL?
         var options = request.options
-        var appleExpiry: Date?
+        var signedUntil: Date?
         var signedIdentifier: String?
         var appleSerial: String?
         var capabilities: [BundleCapabilities] = []
+        var extraProfiles: [String: ExtraProfile] = [:]
         var note: String?
         var appleFolder: URL?
         defer { if let appleFolder { try? FileManager.default.removeItem(at: appleFolder) } }
@@ -1139,7 +1144,7 @@ final class AppModel {
                         }
                     }
                     options.bundleIdentifier = provisioning.bundleIdentifier
-                    appleExpiry = provisioning.expiresAt
+                    signedUntil = provisioning.expiresAt
                     appleSerial = provisioning.certificateSerial
                     signedIdentifier = CertificateImporter.parseProvisionFile(at: provisioning.profileURL)?
                         .applicationIdentifier
@@ -1155,7 +1160,10 @@ final class AppModel {
                 guard let certificate = request.certificate else {
                     job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
                 }
-                identity = .certificate(certificate, store: certStore)
+                extraProfiles = await self.extraProfiles(of: certificate, for: ipaURL, options: options,
+                                                         on: request.destination == .device ? request.device : nil)
+                identity = .certificate(certificate, store: certStore, extraProfiles: extraProfiles)
+                signedUntil = ([certificate.expirationDate] + extraProfiles.values.map(\.expiresAt)).min()
                 signedIdentifier = applicationIdentifier(of: certificate)
             }
             do {
@@ -1191,11 +1199,12 @@ final class AppModel {
             }
             let installedID = options.bundleIdentifier.isEmpty ? bundleIdentifier : options.bundleIdentifier
             recordInstall(libraryID: libraryID, device: device, request: request,
-                          bundleIdentifier: installedID, expiresAt: appleExpiry,
+                          bundleIdentifier: installedID, expiresAt: signedUntil,
                           version: version, ipaURL: ipaURL,
                           // Custom entitlements may name another one.
                           applicationIdentifier: options.entitlementsURL == nil ? signedIdentifier : nil,
-                          certificateSerial: appleSerial, capabilities: capabilities)
+                          certificateSerial: appleSerial, capabilities: capabilities,
+                          extensionIdentifiers: extraProfiles.mapValues(\.applicationIdentifier))
             // The device page lists the apps once; show it the new one.
             if appList(for: device)?.loadedAt != nil {
                 Task { await loadInstalledApps(for: device) }

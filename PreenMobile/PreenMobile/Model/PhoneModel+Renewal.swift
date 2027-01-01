@@ -110,10 +110,7 @@ extension PhoneModel {
         let confirmed: Date?
         do {
             let installed = try await backend.profiles()
-            let dates = ([identifier] + profile.extensions.map(\.applicationIdentifier))
-                .map { RenewalRules.expiry(of: $0, in: installed) }
-            // The app needs all of them.
-            confirmed = dates.contains(nil) ? nil : dates.compactMap { $0 }.min()
+            confirmed = RenewalRules.expiry(ofAll: [identifier] + profile.extensions.map(\.applicationIdentifier), in: installed)
         } catch {
             throw PhoneProblem(.unconfirmed, details: PhoneProblem.from(error).details)
         }
@@ -126,12 +123,15 @@ extension PhoneModel {
 
     /// Installs the later profile the user added for the app's certificate.
     private func renew(_ app: ManagedApp, with certificate: PhoneCertificate) async throws {
-        let file = certificateStore.profile(of: certificate.id)
-        guard store.exists(file) else { throw PhoneProblem(certificate: .missing) }
-        try await backend.installProfile(at: file)
+        let needed = Array((app.record.extensionIdentifiers ?? [:]).values)
+        let extras = (certificate.extraProfiles ?? []).filter { needed.contains($0.applicationIdentifier) }
+        // The app's own comes last: with it the app counts as renewed.
+        let files = (extras.map(\.id) + [certificate.id]).map(certificateStore.profile)
+        guard files.allSatisfy(store.exists) else { throw PhoneProblem(certificate: .missing) }
+        for file in files { try await backend.installProfile(at: file) }
         let confirmed: Date?
         do {
-            confirmed = RenewalRules.expiry(for: certificate, in: try await backend.profiles())
+            confirmed = RenewalRules.expiry(for: certificate, extensions: needed, in: try await backend.profiles())
         } catch {
             throw PhoneProblem(.unconfirmed, details: PhoneProblem.from(error).details)
         }

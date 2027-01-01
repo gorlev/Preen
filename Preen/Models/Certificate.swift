@@ -20,6 +20,9 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
     /// Uppercase hex without leading zeros. Nil in imports of earlier Preen
     /// versions; see `AppModel.serial(of:)`.
     var serialNumber: String?
+    /// Profiles for extensions with an App ID of their own. Nil in imports of
+    /// earlier Preen versions.
+    var extraProfiles: [ExtraProfile]?
 
     enum Platform: String, CaseIterable, Codable {
         case development
@@ -58,7 +61,7 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
          expirationDate: Date, platform: Platform = .development,
          hasProvisioningProfile: Bool = true, platforms: [String] = [],
          p12FileName: String? = nil, provisionFileName: String? = nil,
-         serialNumber: String? = nil) {
+         serialNumber: String? = nil, extraProfiles: [ExtraProfile]? = nil) {
         self.id = id
         self.name = name
         self.teamName = teamName
@@ -70,5 +73,6 @@ struct SigningCertificate: Identifiable, Hashable, Codable, Sendable {
         self.p12FileName = p12FileName
         self.provisionFileName = provisionFileName
         self.serialNumber = serialNumber
+        self.extraProfiles = extraProfiles
     }
 }

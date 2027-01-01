@@ -278,6 +278,15 @@
 "p12 parolası hatalı." = "Incorrect .p12 password.";
 "Geçersiz veya okunamayan .p12 dosyası." = "Invalid or unreadable .p12 file.";
 "Geçersiz .mobileprovision dosyası." = "Invalid .mobileprovision file.";
+"Uzantı profilleri" = "Extension profiles";
+"Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir. Preen her uzantıya uygun profili kendisi seçer." = "Only needed for apps whose extensions, such as widgets or keyboards, require their own App ID. Preen picks the right profile for each extension.";
+"Bu profili kaldır" = "Remove this profile";
+"%@ profilini kaldır" = "Remove the profile for %@";
+"Profilin süresi dolmuş. Yenisini indirin." = "The profile has expired. Download a new one.";
+"Profil başka bir takıma ait." = "The profile belongs to another team.";
+"Profil, sertifikanın kendi profilinden farklı bir platform için." = "The profile is for a different platform than the certificate’s own profile.";
+"Bu App ID için daha uzun süreli bir profil zaten var." = "There is already a profile for this App ID that lasts longer.";
+"Sertifikanın kendi profili zaten bu App ID için. Yerine yenisini koymak için sertifikayı yeniden içe aktarın." = "The certificate’s own profile is already for this App ID. To replace it, import the certificate again.";
 "Profil bu sertifikayla eşleşmiyor gibi görünüyor." = "The profile doesn’t seem to match this certificate.";
 "Sertifikaya ait .p12 dosyası bulunamadı." = "The .p12 file for this certificate couldn’t be found.";
 "IPA dosyası okunamadı." = "The IPA file couldn’t be read.";

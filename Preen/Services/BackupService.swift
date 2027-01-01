@@ -49,7 +49,7 @@ extension AppModel {
     /// place and moved there once complete.
     func createBackup(at url: URL, password: String, includeIPAs: Bool,
                       progress: @escaping @Sendable (Double) -> Void) async throws {
-        let store = CertificateStore()
+        let store = certStore
         var certificateFiles: [(entry: String, url: URL)] = []
         var backupCertificates: [BackupCertificate] = []
         for cert in certificates {
@@ -67,9 +67,12 @@ extension AppModel {
                 provisionEntry = "certificates/\(cert.id.uuidString).mobileprovision"
                 certificateFiles.append((provisionEntry!, store.fileURL(provisionName)))
             }
+            let extraFiles = store.extraProfileFiles(of: cert).map { (entry: "certificates/\($0.lastPathComponent)", url: $0) }
+            certificateFiles += extraFiles
             backupCertificates.append(BackupCertificate(
                 certificate: cert, p12Password: p12Password, p12Entry: p12Entry,
-                provisionEntry: provisionEntry, contentHash: BackupCertificate.hash(of: p12)))
+                provisionEntry: provisionEntry, extraProfileEntries: extraFiles.isEmpty ? nil : extraFiles.map(\.entry),
+                contentHash: BackupCertificate.hash(of: p12)))
         }
 
         var ipaFiles: [(entry: String, url: URL)] = []
@@ -160,7 +163,7 @@ extension AppModel {
     func restoreBackup(at url: URL, password: String, manifest: BackupManifest,
                        selection: BackupRestoreSelection,
                        progress: @escaping @Sendable (Double) -> Void) async throws -> BackupRestoreResult {
-        let store = CertificateStore()
+        let store = certStore
         var localHashes: [UUID: String] = [:]
         for cert in certificates {
             if let name = cert.p12FileName, let data = try? Data(contentsOf: store.fileURL(name)) {
@@ -175,7 +178,8 @@ extension AppModel {
 
         // Phase 1: read and verify the whole file, keeping certificate files
         // in memory and writing wanted .ipa files to the downloads folder.
-        let certEntries = Set(certificatesToImport.flatMap { [$0.p12Entry, $0.provisionEntry].compactMap { $0 } })
+        let certEntries = Set(certificatesToImport.flatMap { [$0.p12Entry, $0.provisionEntry].compactMap { $0 } }
+            + (selection.certificates ? manifest.certificates.flatMap { $0.extraProfileEntries ?? [] } : []))
         var ipaNames: [String: String] = [:]
         for item in appsToAdd {
             if let entry = item.ipaEntry { ipaNames[entry] = item.ipaFileName ?? "\(item.app.id.uuidString).ipa" }
@@ -247,11 +251,24 @@ extension AppModel {
         // Phase 2: merge.
         var result = BackupRestoreResult()
 
+        let extraEntries = Set(manifest.certificates.flatMap { $0.extraProfileEntries ?? [] })
+        let extraProfiles = certFiles.filter { extraEntries.contains($0.key) }
+        func addExtraProfiles(of item: BackupCertificate, to cert: SigningCertificate) async {
+            let files = (item.extraProfileEntries ?? []).compactMap { extraProfiles[$0] }
+            result.failures += await restoreExtraProfiles(files, to: cert.id).map { "\(item.certificate.name): \($0)" }
+        }
+        if selection.certificates {
+            for item in manifest.certificates {
+                guard let cert = certificates.first(where: { $0.id == certificateIDs[item.certificate.id] }) else { continue }
+                await addExtraProfiles(of: item, to: cert)
+            }
+        }
         for item in certificatesToImport {
             guard let p12 = certFiles[item.p12Entry] else { continue }
             do {
                 let cert = try await importCertificate(p12Data: p12, password: item.p12Password,
-                                                       provisionData: item.provisionEntry.flatMap { certFiles[$0] })
+                                                       provisionData: item.provisionEntry.flatMap { certFiles[$0] },
+                                                       extraProfiles: { await addExtraProfiles(of: item, to: $0) })
                 certificateIDs[item.certificate.id] = cert.id
                 result.certificates += 1
             } catch {
@@ -321,6 +338,18 @@ extension AppModel {
             result.sources = added.count + repos.count
         }
         return result
+    }
+
+    /// Adds what a backup has beyond the profiles here. Returns why some could
+    /// not be added; that a later one is here already is no problem.
+    func restoreExtraProfiles(_ files: [Data], to id: SigningCertificate.ID) async -> [String] {
+        var problems: [String] = []
+        for data in files {
+            do { try await addExtraProfile(data, to: id) } catch CertificateImportError.profileOlder {} catch {
+                problems.append(error.localizedDescription)
+            }
+        }
+        return problems
     }
 
     nonisolated private static func uniqueFileURL(in directory: URL, name: String) -> URL {

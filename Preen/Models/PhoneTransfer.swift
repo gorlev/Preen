@@ -68,6 +68,9 @@ struct PhoneTransfer: Codable, Sendable {
             var p12: Data
             var password: String
             var profile: Data
+            /// The profiles for extensions. Nil from Macs with an earlier
+            /// Preen; earlier phone apps ignore them.
+            var extraProfiles: [Data]?
         }
 
         /// The phone repeats this in `PhoneState` once it has them.
@@ -188,6 +191,7 @@ extension InstallRecord {
         copy.expiresAt = install.expiresAt
         copy.certificateSerial = install.certificateSerial
         copy.applicationIdentifier = install.applicationIdentifier ?? applicationIdentifier
+        copy.extensionIdentifiers = install.extensionIdentifiers
         copy.inPlaceAppID = install.inPlaceAppID ?? inPlaceAppID
         copy.deviceOSVersion = install.deviceOSVersion ?? deviceOSVersion
         copy.refreshProblem = nil

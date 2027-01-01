@@ -202,6 +202,10 @@
 "Bu profil iOS için değil." = "Este perfil no es para iOS.";
 "Preen'deki profilin süresi daha uzun. Hiçbir şey değiştirilmedi." = "El perfil que tiene Preen dura más. No se ha cambiado nada.";
 "Bu profil başka bir App ID için. Onu ayrı bir sertifika olarak ekleyin." = "Este perfil es para otro App ID. Añádelo como un certificado aparte.";
+"Uzantı Profili Ekle" = "Añadir perfil de extensión";
+"Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir." = "Solo hace falta para apps cuyas extensiones, como widgets o teclados, necesitan su propio App ID.";
+"Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın." = "El perfil propio del certificado ya es para este App ID. Para sustituirlo, usa «Añadir perfil nuevo».";
+"Profil başka bir takıma ait." = "El perfil es de otro equipo.";
 "Bu sertifikanın profili yalnızca %@ ile başlayan uygulamalar için." = "El perfil de este certificado solo sirve para apps cuyo ID empieza por %@";
 "Bu profil tek bir uygulama içindir ve o yeri %@ kullanıyor. Önce onu kaldırın." = "Este perfil es para una sola app y ya lo usa %@. Elimínala primero.";
 "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir." = "La copia instalada está firmada con otra identidad y no se puede sustituir. Elimínala primero; también se borrarán sus datos.";

@@ -5,11 +5,13 @@ import Foundation
 /// provisioning files on disk (for signing), and the p12 password in
 /// the Keychain.
 struct CertificateStore: Sendable {
+    /// Tests use a folder of their own.
+    var folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Preen/Certificates", isDirectory: true)
+
     private var directory: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Preen/Certificates", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
     }
 
     private var metadataURL: URL { directory.appendingPathComponent("certificates.json") }
@@ -50,9 +52,19 @@ struct CertificateStore: Sendable {
         return (p12Name, provisionName)
     }
 
+    /// The stored files of the profiles for extensions.
+    func extraProfileFiles(of cert: SigningCertificate, where isWanted: (ExtraProfile) -> Bool = { _ in true }) -> [URL] {
+        (cert.extraProfiles ?? []).filter(isWanted).map { fileURL($0.fileName) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     func deleteMaterial(for cert: SigningCertificate) {
-        if let p12 = cert.p12FileName { try? FileManager.default.removeItem(at: fileURL(p12)) }
-        if let prov = cert.provisionFileName { try? FileManager.default.removeItem(at: fileURL(prov)) }
+        deleteFiles(of: cert)
         Keychain.deletePassword(for: cert.id)
+    }
+
+    func deleteFiles(of cert: SigningCertificate) {
+        let names = [cert.p12FileName, cert.provisionFileName].compactMap { $0 } + (cert.extraProfiles ?? []).map(\.fileName)
+        for name in names { try? FileManager.default.removeItem(at: fileURL(name)) }
     }
 }

@@ -27,8 +27,12 @@ struct ProvisionInfo {
 
     /// Whether the device list has this UDID, however it is written.
     func lists(device udid: String) -> Bool {
+        Self.isListed(udid, in: provisionedDevices)
+    }
+
+    static func isListed(_ udid: String, in devices: [String]) -> Bool {
         let normalize = { (udid: String) in udid.uppercased().replacingOccurrences(of: "-", with: "") }
-        return provisionedDevices.contains { normalize($0) == normalize(udid) }
+        return devices.contains { normalize($0) == normalize(udid) }
     }
 }
 

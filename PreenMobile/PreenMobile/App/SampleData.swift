@@ -140,11 +140,14 @@ enum SampleData {
     }
 
     private static func certificates(now: Date) -> [PhoneCertificate] {
-        [(SampleText.of("Örnek Dağıtım"), 240.0, "*"), (SampleText.of("Örnek Test"), 12, "org.example.*")].map { name, days, appID in
+        var certificates = [(SampleText.of("Örnek Dağıtım"), 240.0, "*"), (SampleText.of("Örnek Test"), 12, "org.example.*")].map { name, days, appID in
             PhoneCertificate(name: name, commonName: "Apple Distribution: \(SampleText.of("Örnek"))", teamName: SampleText.of("Örnek"), serial: "AB12",
                              applicationIdentifier: "TEAM.\(appID)", profileExpiresAt: now.addingTimeInterval(days * 86_400),
                              certificateExpiresAt: now.addingTimeInterval(300 * 86_400))
         }
+        certificates[0].extraProfiles = [ExtraProfile(name: SampleText.of("Örnek Test"), applicationIdentifier: "TEAM.org.example.notes.widget",
+                                                      expiresAt: now.addingTimeInterval(180 * 86_400))]
+        return certificates
     }
 
     // MARK: Apps

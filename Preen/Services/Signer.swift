@@ -14,8 +14,9 @@ enum SignerError: LocalizedError {
 
 /// What an app is signed with.
 enum SigningIdentity {
-    /// An imported certificate (.p12 + profile, password from Keychain).
-    case certificate(SigningCertificate, store: CertificateStore)
+    /// An imported certificate (.p12 + profile, password from Keychain), with
+    /// the extra profiles to sign extensions with, by bundle id.
+    case certificate(SigningCertificate, store: CertificateStore, extraProfiles: [String: ExtraProfile] = [:])
     /// An ad-hoc signature without a certificate.
     case adhoc
     /// A .p12 and profile on disk (from Apple ID signing), with the profiles of
@@ -35,11 +36,12 @@ enum Signer {
                      options: SigningOptions = .none) throws -> [String] {
         let bridgeOptions = ZsignSignOptions()
         switch identity {
-        case .certificate(let certificate, let store):
+        case .certificate(let certificate, let store, let extraProfiles):
             guard let p12Name = certificate.p12FileName else { throw SignerError.missingMaterial }
             bridgeOptions.p12Path = store.fileURL(p12Name).path
             bridgeOptions.provisionPath = certificate.provisionFileName.map { store.fileURL($0).path }
             bridgeOptions.password = try Keychain.password(for: certificate.id) ?? ""
+            bridgeOptions.extensionProvisionPaths = extraProfiles.mapValues { store.fileURL($0.fileName).path }
         case .adhoc:
             bridgeOptions.adhoc = true
         case .files(let p12, let password, let profile, let extensionProfiles):

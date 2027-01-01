@@ -69,9 +69,15 @@ enum RenewalRules {
     /// The same for an app signed with one of the user's certificates: other
     /// certificates may have profiles for the same App ID, and the certificate
     /// itself can run out first.
-    static func expiry(for certificate: PhoneCertificate, in profiles: [InstalledProfile]) -> Date? {
+    static func expiry(for certificate: PhoneCertificate, extensions: [String] = [], in profiles: [InstalledProfile]) -> Date? {
         let own = profiles.filter { $0.certificateSerials?.map(normalized).contains(certificate.serial) ?? true }
-        return expiry(of: certificate.applicationIdentifier, in: own).map { min($0, certificate.certificateExpiresAt) }
+        return expiry(ofAll: [certificate.applicationIdentifier] + extensions, in: own).map { min($0, certificate.certificateExpiresAt) }
+    }
+
+    /// The app needs all of them, so nil when one is not installed.
+    static func expiry(ofAll identifiers: [String?], in profiles: [InstalledProfile]) -> Date? {
+        let dates = identifiers.map { expiry(of: $0, in: profiles) }
+        return dates.contains(nil) ? nil : dates.compactMap { $0 }.min()
     }
 
     /// Brings the records up to date with this phone. A list without Preen
@@ -88,7 +94,9 @@ enum RenewalRules {
                                      version: app?.version ?? record.installedVersion,
                                      isPreen: record.bundleIdentifier == ownBundleIdentifier)
                 .signed(by: certificates).compared(with: account)
-            let date = managed.certificate.map { expiry(for: $0, in: profiles) } ?? expiry(of: identifier, in: profiles)
+            let extensions = Array((record.extensionIdentifiers ?? [:]).values)
+            let date = managed.certificate.map { expiry(for: $0, extensions: extensions, in: profiles) }
+                ?? expiry(ofAll: [identifier] + extensions, in: profiles)
             if let date { managed.record.expiresAt = date }
             managed.openURL = app.flatMap { AppLink.url(for: $0, among: installed) }
             return managed

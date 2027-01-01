@@ -1027,10 +1027,16 @@ async fn apps() -> Result<Value, String> {
 
 async fn profiles() -> Result<Value, String> {
     let mut agent = open::<MisagentClient>().await?;
+    let mut reply = list_profiles(&mut agent.client).await?;
+    reply["route"] = agent.route.json();
+    Ok(reply)
+}
+
+pub(crate) async fn list_profiles(agent: &mut MisagentClient) -> Result<Value, String> {
     let installed = within(
         PROFILE_TIMEOUT,
         "listing the provisioning profiles",
-        agent.client.copy_all(),
+        agent.copy_all(),
     )
     .await?;
     let mut profiles = installed
@@ -1042,24 +1048,33 @@ async fn profiles() -> Result<Value, String> {
     profiles.sort_by(|a, b| a.expires_at.cmp(&b.expires_at));
     Ok(json!({
         "ok": true,
-        "route": agent.route.json(),
         "profiles": profiles.iter().map(Profile::json).collect::<Vec<_>>(),
         "unreadable": unreadable,
     }))
 }
 
-async fn install_profile(path: String) -> Result<Value, String> {
-    let bytes = std::fs::read(&path).map_err(estr)?;
+/// Reads a file that is about to be installed as a provisioning profile.
+pub(crate) fn profile_file(path: &str) -> Result<Vec<u8>, String> {
+    let bytes = std::fs::read(path).map_err(estr)?;
     if parse_profile(&bytes).is_none() {
         return Err("the file is not a provisioning profile".to_string());
     }
-    let mut agent = open::<MisagentClient>().await?;
+    Ok(bytes)
+}
+
+pub(crate) async fn add_profile(agent: &mut MisagentClient, bytes: Vec<u8>) -> Result<(), String> {
     within(
         PROFILE_TIMEOUT,
         "installing the provisioning profile",
-        agent.client.install(bytes),
+        agent.install(bytes),
     )
-    .await?;
+    .await
+}
+
+async fn install_profile(path: String) -> Result<Value, String> {
+    let bytes = profile_file(&path)?;
+    let mut agent = open::<MisagentClient>().await?;
+    add_profile(&mut agent.client, bytes).await?;
     note("this phone: provisioning profile installed");
     Ok(json!({ "ok": true, "route": agent.route.json() }))
 }
@@ -1692,6 +1707,48 @@ mod tests {
         plist::to_writer_xml(&mut xml, &info).unwrap();
         let profile = parse_profile(&signed_message(&xml)).unwrap();
         assert_eq!(profile.certificate_serials, ["FE01", "7"]);
+    }
+
+    /// A profile service that gives one answer.
+    fn agent_answering(answer: plist::Dictionary) -> MisagentClient {
+        use tokio::io::AsyncWriteExt;
+        let (near, mut far) = tokio::io::duplex(1 << 20);
+        tokio::spawn(async move {
+            let mut xml = Vec::new();
+            plist::to_writer_xml(&mut xml, &answer).unwrap();
+            far.write_u32(xml.len() as u32).await.unwrap();
+            far.write_all(&xml).await.unwrap();
+            // Takes the request until the client is done.
+            tokio::io::copy(&mut far, &mut tokio::io::sink()).await
+        });
+        MisagentClient::new(idevice::Idevice::new(Box::new(near), ""))
+    }
+
+    #[test]
+    fn any_device_lists_and_takes_profiles() {
+        block_on(|| async {
+            let later = PROFILE.replace("2026-12-27", "2027-01-03");
+            let payload = [later.as_bytes(), b"garbage", PROFILE.as_bytes()]
+                .map(|bytes| plist::Value::Data(bytes.to_vec()));
+            let mut agent = agent_answering(plist::Dictionary::from_iter([(
+                "Payload".to_string(),
+                plist::Value::Array(payload.to_vec()),
+            )]));
+            let reply = list_profiles(&mut agent).await.unwrap();
+            assert_eq!(reply["profiles"][0]["expiresAt"], "2026-12-27T08:30:00Z");
+            assert_eq!(reply["profiles"][1]["expiresAt"], "2027-01-03T08:30:00Z");
+            assert_eq!(reply["unreadable"], 1);
+
+            let status = |status: u64| {
+                plist::Dictionary::from_iter([("Status".to_string(), plist::Value::from(status))])
+            };
+            let mut agent = agent_answering(status(0));
+            assert_eq!(add_profile(&mut agent, Vec::new()).await, Ok(()));
+            // The phone app tells a refusal from a lost connection by this text.
+            let mut agent = agent_answering(status(0xe800_8015));
+            let refused = add_profile(&mut agent, Vec::new()).await.unwrap_err();
+            assert!(refused.contains("misagent operation failed"), "{refused}");
+        });
     }
 
     #[test]

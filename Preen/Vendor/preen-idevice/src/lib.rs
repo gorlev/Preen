@@ -19,6 +19,7 @@ use idevice::{
     afc::{opcode::AfcFopenMode, AfcClient},
     installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
+    misagent::MisagentClient,
     provider::IdeviceProvider,
     remote_pairing::{
         connect_tls_psk_tunnel_native, PeerDevice, RemotePairingClient, RpPairingFile,
@@ -1105,6 +1106,57 @@ async fn uninstall(udid: String, bundle_id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Lists the provisioning profiles on the paired Apple TV with `udid`, in the
+/// format of `preen_local_profiles_json` without "route".
+#[no_mangle]
+pub extern "C" fn preen_idevice_profiles_json(udid: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    ffi_guard(|| match block_on(|| profiles(udid)) {
+        Ok(reply) => reply.to_string(),
+        Err(e) => err_json(&e),
+    })
+}
+
+async fn profiles(udid: String) -> Result<serde_json::Value, String> {
+    // The services end with the link.
+    let (_link, mut agent) = profile_service(&udid).await?;
+    local::list_profiles(&mut agent).await
+}
+
+/// Installs the provisioning profile at `path` on the paired Apple TV with
+/// `udid`. The ones it has stay.
+#[no_mangle]
+pub extern "C" fn preen_idevice_install_profile(
+    udid: *const c_char,
+    path: *const c_char,
+) -> *mut c_char {
+    let udid = from_c(udid);
+    let path = from_c(path);
+    ffi_guard(|| match block_on(|| install_profile(udid, path)) {
+        Ok(()) => "{\"ok\":true}".to_string(),
+        Err(e) => err_json(&e),
+    })
+}
+
+async fn install_profile(udid: String, path: String) -> Result<(), String> {
+    let bytes = local::profile_file(&path)?;
+    let (_link, mut agent) = profile_service(&udid).await?;
+    local::add_profile(&mut agent, bytes).await?;
+    note(format!("{}: provisioning profile installed", short(&udid)));
+    Ok(())
+}
+
+async fn profile_service(udid: &str) -> Result<(RemoteLink, MisagentClient), String> {
+    let mut device =
+        remote_device(udid)?.ok_or_else(|| "the device has no wireless pairing".to_string())?;
+    let mut link = open_remote_link(&mut device.pairing_file).await?;
+    match tokio::time::timeout(LINK_TIMEOUT, link.service::<MisagentClient>()).await {
+        // Named, so that the phone app can tell a missing service apart.
+        Ok(agent) => Ok((link, agent.map_err(|error| format!("misagent: {error}"))?)),
+        Err(_) => Err("opening the profile service timed out".to_string()),
+    }
+}
+
 /// Returns a JSON array of the user-installed apps on the device with `udid`
 /// (USB and Wi-Fi devices through usbmuxd, paired Apple TVs through the
 /// RemotePairing tunnel): `[{"bundleId","name","version","build",
@@ -1602,6 +1654,21 @@ mod tests {
         load_remote_devices(&directory).unwrap();
         assert!(!is_known());
         std::fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    fn only_profiles_go_to_a_paired_device() {
+        let file = std::env::temp_dir().join(format!("preen-profile-test-{}", std::process::id()));
+        std::fs::write(&file, "text").unwrap();
+        let path = file.to_string_lossy().to_string();
+        let refused = block_on(|| install_profile("nobody".to_string(), path));
+        assert_eq!(
+            refused.unwrap_err(),
+            "the file is not a provisioning profile"
+        );
+        std::fs::remove_file(&file).unwrap();
+        let unpaired = block_on(|| profiles("nobody".to_string()));
+        assert_eq!(unpaired.unwrap_err(), "the device has no wireless pairing");
     }
 
     fn app_info(entries: &[(&str, plist::Value)]) -> plist::Dictionary {

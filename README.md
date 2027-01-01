@@ -51,7 +51,8 @@
 **On the iPhone and iPad**
 - Install **Preen for iPhone** from the device's page. It renews, installs and updates apps over
   Wi-Fi without the Mac, and reminds you before one stops opening.
-- It can also install tvOS apps on an **Apple TV** on the same Wi-Fi, after pairing with a code.
+- It can also install and renew tvOS apps on an **Apple TV** on the same Wi-Fi, after pairing with
+  a code.
 - It works with the same Apple ID or certificate, stays in step with the Mac and updates itself.
 - It needs iOS 17.4 or later and Wi-Fi. Without Wi-Fi it can still install or update a single app
   that is signed with your own certificate or a paid Apple ID. With a free account it takes one

@@ -20,10 +20,23 @@ extension PhoneModel {
         (app.replaces, app.conflict) = (nil, nil)
         let choices = signingChoices(for: app)
         app.signer = app.signer.flatMap { choices.contains($0) ? $0 : nil } ?? choices.first
+        let start = startOptions(for: app)
+        app.options = start.applyingPhoneChanges(from: app.startOptions, to: app.options).forAppleTV
+        app.startOptions = start
         app.limit = appleTVs.tv(app.appleTV).flatMap {
-            AppleTVRules.refusal(families: app.families, minOSVersion: app.minOSVersion, systemVersion: $0.systemVersion)
+            AppleTVRules.refusal(families: app.families, minOSVersion: app.options.supportOlderOS ? nil : app.minOSVersion,
+                                 systemVersion: $0.systemVersion)
         }
         return app
+    }
+
+    /// Those of the copy that is on the Apple TV.
+    private func startOptions(for app: IncomingApp) -> SigningOptions {
+        let old = appleTVs.list.apps.last { $0.appleTV == app.appleTV && $0.originalIdentifier == app.bundleIdentifier }
+        guard let old, var options = old.options else { return .none }
+        // A version number was meant for the version it was set on.
+        if old.version != app.version { options.bundleVersion = "" }
+        return options
     }
 
     func choose(appleTV id: AppleTV.ID) {
@@ -43,6 +56,9 @@ extension PhoneModel {
             note(metadata.deviceFamilies, of: shown)
             guard AppleTVRules.isForAppleTV(metadata.deviceFamilies), var app = incoming, app.id == shown.id, installation == nil else { return }
             (app.families, app.minOSVersion) = (metadata.deviceFamilies, metadata.minOSVersion ?? app.minOSVersion)
+            if app.bundleIdentifier.isEmpty {
+                (app.bundleIdentifier, app.name, app.version) = (metadata.bundleIdentifier, metadata.name, metadata.version)
+            }
             incoming = completed(app)
         }
     }
@@ -54,7 +70,7 @@ extension PhoneModel {
         note(metadata.deviceFamilies, of: app)
         if app.isForAppleTV {
             return AppleTVRules.refusal(families: metadata.deviceFamilies, isEncrypted: file.isEncrypted,
-                                        minOSVersion: metadata.minOSVersion,
+                                        minOSVersion: app.options.supportOlderOS ? nil : metadata.minOSVersion,
                                         systemVersion: appleTVs.tv(app.appleTV)?.systemVersion ?? "")
         }
         let refusal = refusal(of: file, options: app.options, isPreenRelease: app.preen != nil)
@@ -89,6 +105,8 @@ extension PhoneModel {
         if let free = tools.freeSpace(), free / 3 < contents.unpackedSize { throw PhoneProblem(.noSpace) }
         let metadata = contents.metadata
         let target = try target(for: metadata.bundleIdentifier, on: tv, signedWith: signer, installed: installed)
+        // Without spaces around what was typed.
+        let options = app.options.takingPhoneOptions(from: app.options)
 
         try checkStop()
         installation?.stage = .signing
@@ -98,29 +116,36 @@ extension PhoneModel {
         defer { InstallFolder.remove(identity) }
         let provision: AppProvision
         if let certificate = certificate(for: signer) {
-            provision = try await self.provision(with: certificate, from: appleTVs.certificateStore, for: target, signing: ipa, options: .none)
+            provision = try await self.provision(with: certificate, from: appleTVs.certificateStore, for: target, signing: ipa, options: options)
         } else {
             let isFree = (self.state ?? state).account.map { InstallRules.isFree(target.teamID, in: $0) } ?? true
             let capabilities = isFree ? [] : await Task.detached(priority: .userInitiated) {
-                AppCapabilities.needed(by: ipa, options: .none)
+                AppCapabilities.needed(by: ipa, options: options)
             }.value
             provision = try await provisionMakingCertificate(ProfileRequest(
                 teamID: target.teamID, deviceUDID: tv.id, deviceName: tv.name, deviceKind: .appletv,
-                bundleIdentifier: target.bundleIdentifier, existingAppID: target.existingAppID, appName: app.name,
+                bundleIdentifier: target.bundleIdentifier, existingAppID: target.existingAppID, appName: app.title,
                 outputFolder: identity, capabilities: capabilities))
             if let refusal = InstallRules.refusal(of: provision, for: target) { throw refusal }
         }
         try checkStop()
-        try await run(ipa, signed, provision, .none)
+        try await run(ipa, signed, provision, options)
         if case .download = app.origin { InstallFolder.remove(ipa) }
 
         try await requireWiFi()
         try checkStop()
         installation?.stage = .installing
-        try await install(signed, on: tv, as: provision.bundleIdentifier, version: metadata.version, replacing: target.replaces)
+        // What the Apple TV is going to list.
+        let version = options.bundleVersion.isEmpty ? metadata.version : options.bundleVersion
+        try await install(signed, on: tv, as: provision.bundleIdentifier, version: version, replacing: target.replaces)
         let new = AppleTVApp(bundleIdentifier: provision.bundleIdentifier, originalIdentifier: metadata.bundleIdentifier,
-                             name: app.name, version: metadata.version, appleTV: tv.id, installedAt: now(), expiresAt: provision.expiresAt)
+                             name: app.title, version: metadata.version, appleTV: tv.id, installedAt: now(), expiresAt: provision.expiresAt,
+                             options: options, mode: certificate(for: signer) == nil ? .appleID : .certificate,
+                             applicationIdentifier: provision.applicationIdentifier, certificateSerial: provision.certificateSerial,
+                             inPlaceAppID: target.existingAppID,
+                             capabilities: provision.capabilities.isEmpty ? nil : provision.capabilities)
         try appleTVs.change { $0.add(new) }
+        appleTVs.statuses[new.id] = nil
         if incoming?.id == app.id { incoming?.installedOnAppleTV = new }
     }
 
@@ -169,7 +194,7 @@ extension PhoneModel {
 
     /// Asks an Apple TV for its apps and drops those that are gone.
     @discardableResult
-    private func readAppleTV(_ id: AppleTV.ID) async throws -> [DeviceApp] {
+    func readAppleTV(_ id: AppleTV.ID) async throws -> [DeviceApp] {
         let installed = try await appleTVs.backend.installedApps(on: id)
         try appleTVs.change { $0.take(installed, on: id) }
         return installed

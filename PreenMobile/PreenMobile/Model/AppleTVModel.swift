@@ -23,6 +23,8 @@ final class AppleTVModel {
     /// The user's own, with tvOS profiles. Nothing but installs on an Apple TV
     /// uses them.
     var certificates: [PhoneCertificate] = []
+    /// How the last renewing of an app went.
+    var statuses: [AppleTVApp.ID: RenewalStatus] = [:]
 
     let backend: any AppleTVBackend
     let certificateStore: CertificateStore
@@ -159,7 +161,7 @@ final class AppleTVModel {
     func removeEverything() async throws {
         for tv in list.tvs { try await backend.forget(tv.id) }
         try certificateStore.removeEverything()
-        (list, certificates) = (AppleTVList(), [])
+        (list, certificates, statuses) = (AppleTVList(), [], [:])
     }
 
     // MARK: Certificates

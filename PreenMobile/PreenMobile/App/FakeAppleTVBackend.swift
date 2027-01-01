@@ -23,10 +23,15 @@ final class FakeAppleTVBackend: AppleTVBackend, @unchecked Sendable {
     var nextApp: DeviceApp?
     var listError: PhoneProblem?
     var installError: PhoneProblem?
+    var profileList: [AppleTV.ID: [InstalledProfile]] = [:]
+    /// What a profile file installs, by its path.
+    var profileFiles: [String: InstalledProfile] = [:]
+    var profileError: PhoneProblem?
 
     // Seen by tests
     private(set) var searches = 0
     private(set) var installs: [AppleTV.ID] = []
+    private(set) var installedFiles: [String] = []
     private(set) var forgotten: [AppleTV.ID] = []
     private(set) var state = AppleTVPairingState.idle
 
@@ -71,6 +76,16 @@ final class FakeAppleTVBackend: AppleTVBackend, @unchecked Sendable {
                 installed[id] = (installed[id] ?? []).filter { $0.bundleIdentifier != nextApp.bundleIdentifier } + [nextApp]
             }
             if let installError { throw installError }
+        }
+    }
+
+    func profiles(on id: AppleTV.ID) async throws -> [InstalledProfile] { locked { profileList[id] ?? [] } }
+
+    func installProfile(at url: URL, on id: AppleTV.ID) async throws {
+        try locked {
+            if let profileError { throw profileError }
+            installedFiles.append(url.path)
+            if let profile = profileFiles[url.path] { profileList[id, default: []].append(profile) }
         }
     }
 }

@@ -128,7 +128,7 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
         let capabilities = AppleIDService.json(request.capabilities)
         let reply = try await run(on: work) {
             try Self.apple(preen_appleid_renew_profile(request.teamID, request.deviceUDID, request.deviceName,
-                                                       request.bundleIdentifier, request.existingAppID,
+                                                       request.deviceKind.rawValue, request.bundleIdentifier, request.existingAppID,
                                                        request.appName, capabilities, request.outputFolder.path), as: Reply.self)
         }
         return RenewedProfile(fileURL: URL(fileURLWithPath: reply.profilePath),

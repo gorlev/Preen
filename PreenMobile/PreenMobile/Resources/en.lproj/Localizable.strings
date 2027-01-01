@@ -434,7 +434,16 @@
 "Bu Apple TV'yi Unut" = "Forget This Apple TV";
 "Kurulu uygulamalar Apple TV'de kalır. Yeniden kurmak için tekrar eşleştirmeniz gerekir." = "The apps stay on the Apple TV. To install on it again, you’ll need to pair it again.";
 "Bir tvOS uygulaması açtığınızda Preen onu buraya kurar." = "When you open a tvOS app, Preen installs it here.";
-"Süreyi uzatmak için uygulamayı yeniden kurun. Verileri yerinde kalır." = "To get more time, install the app again. Its data stays in place.";
+"Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır." = "To refresh this app, install it once more. Its data stays in place.";
+"Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun." = "The Apple TV did not accept the new profile. Install the app again to extend it.";
+"Uygulama artık Apple TV'de yok." = "The app is no longer on the Apple TV.";
+"Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin." = "The new profile was sent, but could not be confirmed on the Apple TV. Try again.";
+"Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin." = "The new profile was installed, but the expiry date did not change. Try again a little later.";
+"Yenilerken Apple TV açık ve aynı Wi-Fi ağında olmalı." = "To refresh, the Apple TV has to be awake and on the same Wi-Fi.";
+"Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun." = "Signed with your own certificate. To extend it, add a new tvOS profile and install the app again.";
+"%@, %@ tarihine kadar açılır. Süreyi Ayarlar › Apple TV ekranında yenileyebilirsiniz." = "%1$@ will open until %2$@. You can refresh it in Settings › Apple TV.";
+"Uzantıları kaldır" = "Remove extensions";
+"Uygulama Ana Ekran'ın üstündeki Top Shelf'te bir şey göstermez, diğer uzantıları da çalışmaz. Uzantı imzalama hataları ortadan kalkar." = "The app shows nothing in the Top Shelf above the Home Screen, and its other extensions stop working. Extension signing errors go away.";
 "tvOS Sertifikaları" = "tvOS Certificates";
 "İsteğe bağlı: tvOS profili olan kendi .p12 sertifikanız." = "Optional: your own .p12 certificate with a tvOS profile.";
 "Bağlanılıyor…" = "Connecting…";

@@ -434,7 +434,16 @@
 "Bu Apple TV'yi Unut" = "Oublier cette Apple TV";
 "Kurulu uygulamalar Apple TV'de kalır. Yeniden kurmak için tekrar eşleştirmeniz gerekir." = "Les apps restent sur l’Apple TV. Pour y installer à nouveau des apps, vous devrez la jumeler encore une fois.";
 "Bir tvOS uygulaması açtığınızda Preen onu buraya kurar." = "Quand vous ouvrez une app tvOS, Preen l’installe ici.";
-"Süreyi uzatmak için uygulamayı yeniden kurun. Verileri yerinde kalır." = "Pour prolonger la durée, réinstallez l’app. Ses données sont conservées.";
+"Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır." = "Pour pouvoir actualiser l’app, réinstallez-la une fois. Ses données sont conservées.";
+"Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun." = "L’Apple TV n’a pas accepté le nouveau profil. Pour prolonger la durée, réinstallez l’app.";
+"Uygulama artık Apple TV'de yok." = "L’app n’est plus sur l’Apple TV.";
+"Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin." = "Le nouveau profil a été envoyé, mais n’a pas pu être confirmé sur l’Apple TV. Réessayez.";
+"Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin." = "Le nouveau profil a été installé, mais la date d’expiration n’a pas changé. Réessayez un peu plus tard.";
+"Yenilerken Apple TV açık ve aynı Wi-Fi ağında olmalı." = "Pour actualiser, l’Apple TV doit être allumée et sur le même réseau Wi-Fi.";
+"Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun." = "Signée avec votre propre certificat. Pour prolonger la durée, ajoutez un nouveau profil tvOS et réinstallez l’app.";
+"%@, %@ tarihine kadar açılır. Süreyi Ayarlar › Apple TV ekranında yenileyebilirsiniz." = "%1$@ s’ouvrira jusqu’au %2$@. Vous pouvez l’actualiser dans Réglages › Apple TV.";
+"Uzantıları kaldır" = "Supprimer les extensions";
+"Uygulama Ana Ekran'ın üstündeki Top Shelf'te bir şey göstermez, diğer uzantıları da çalışmaz. Uzantı imzalama hataları ortadan kalkar." = "L’app n’affiche plus rien dans le Top Shelf, en haut de l’écran d’accueil, et ses autres extensions ne fonctionnent plus. Les erreurs de signature des extensions disparaissent.";
 "tvOS Sertifikaları" = "Certificats tvOS";
 "İsteğe bağlı: tvOS profili olan kendi .p12 sertifikanız." = "Facultatif : votre propre certificat .p12 avec un profil tvOS.";
 "Bağlanılıyor…" = "Connexion…";

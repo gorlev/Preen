@@ -434,7 +434,16 @@
 "Bu Apple TV'yi Unut" = "Olvidar este Apple TV";
 "Kurulu uygulamalar Apple TV'de kalır. Yeniden kurmak için tekrar eşleştirmeniz gerekir." = "Las apps se quedan en el Apple TV. Para volver a instalar algo en él, tendrás que enlazarlo de nuevo.";
 "Bir tvOS uygulaması açtığınızda Preen onu buraya kurar." = "Cuando abras una app de tvOS, Preen la instalará aquí.";
-"Süreyi uzatmak için uygulamayı yeniden kurun. Verileri yerinde kalır." = "Para tener más tiempo, vuelve a instalar la app. Sus datos se conservan.";
+"Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır." = "Para poder renovar la app, vuelve a instalarla una vez. Sus datos se conservan.";
+"Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun." = "El Apple TV no aceptó el nuevo perfil. Para tener más tiempo, vuelve a instalar la app.";
+"Uygulama artık Apple TV'de yok." = "La app ya no está en el Apple TV.";
+"Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin." = "Se envió el nuevo perfil, pero no se pudo confirmar en el Apple TV. Inténtalo de nuevo.";
+"Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin." = "Se instaló el nuevo perfil, pero la fecha de caducidad no cambió. Inténtalo de nuevo un poco más tarde.";
+"Yenilerken Apple TV açık ve aynı Wi-Fi ağında olmalı." = "Para renovar, el Apple TV tiene que estar encendido y en la misma red Wi-Fi.";
+"Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun." = "Firmada con tu propio certificado. Para tener más tiempo, añade un nuevo perfil de tvOS y vuelve a instalar la app.";
+"%@, %@ tarihine kadar açılır. Süreyi Ayarlar › Apple TV ekranında yenileyebilirsiniz." = "%1$@ se abrirá hasta el %2$@. Puedes renovarla en Ajustes › Apple TV.";
+"Uzantıları kaldır" = "Quitar extensiones";
+"Uygulama Ana Ekran'ın üstündeki Top Shelf'te bir şey göstermez, diğer uzantıları da çalışmaz. Uzantı imzalama hataları ortadan kalkar." = "La app no muestra nada en el Top Shelf, encima de la pantalla de inicio, y sus otras extensiones dejan de funcionar. Desaparecen los errores de firma de extensiones.";
 "tvOS Sertifikaları" = "Certificados de tvOS";
 "İsteğe bağlı: tvOS profili olan kendi .p12 sertifikanız." = "Opcional: tu propio certificado .p12 con un perfil de tvOS.";
 "Bağlanılıyor…" = "Conectando…";

@@ -56,14 +56,13 @@ struct AppleTVView: View {
 
     private func section(_ tv: AppleTV) -> some View {
         let apps = list.apps(on: tv.id)
+        let renewable = apps.filter { $0.renewal(for: model.account) == .here }
         return Section {
-            ForEach(apps) { app in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: app.name)
-                    AppleTVExpiry(app: app).font(.subheadline)
-                }
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .combine)
+            ForEach(apps) { app in AppleTVAppRow(app: app) { renew(app.id, on: tv) } }
+            if renewable.count > 1 {
+                Button("Tümünü Yenile") { renew(on: tv) }
+                    .frame(minHeight: 28)
+                    .disabled(model.isBusy)
             }
             Button("Bu Apple TV'yi Unut", role: .destructive) { forgetting = tv }
                 .foregroundStyle(Color.danger)
@@ -74,10 +73,15 @@ struct AppleTVView: View {
         } footer: {
             if apps.isEmpty {
                 Text("Bir tvOS uygulaması açtığınızda Preen onu buraya kurar.")
-            } else {
-                Text("Süreyi uzatmak için uygulamayı yeniden kurun. Verileri yerinde kalır.")
+            } else if !renewable.isEmpty {
+                Text("Yenilerken Apple TV açık ve aynı Wi-Fi ağında olmalı.")
             }
         }
+    }
+
+    private func renew(_ app: AppleTVApp.ID? = nil, on tv: AppleTV) {
+        problem = nil
+        Task { problem = await model.renewOnAppleTV(tv.id, only: app) }
     }
 
     private var certificates: some View {
@@ -100,6 +104,62 @@ struct AppleTVView: View {
             Text("tvOS Sertifikaları").foregroundStyle(Color.muted)
         } footer: {
             Text("İsteğe bağlı: tvOS profili olan kendi .p12 sertifikanız.")
+        }
+    }
+}
+
+/// An app with how long it opens and how to extend that.
+private struct AppleTVAppRow: View {
+    let app: AppleTVApp
+    let renew: () -> Void
+    @Environment(PhoneModel.self) private var model
+
+    var body: some View {
+        let renewal = app.renewal(for: model.account)
+        let status = model.appleTVs.statuses[app.id]
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: app.name)
+                    HStack(spacing: 5) {
+                        if status == .renewed {
+                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityLabel(Text("Yenilendi"))
+                        }
+                        AppleTVExpiry(app: app)
+                    }
+                    .font(.subheadline)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                switch status {
+                case .waiting: Text("Sırada").font(.subheadline).foregroundStyle(Color.muted)
+                case .renewing: ProgressView().accessibilityLabel(Text("Yenileniyor"))
+                case .renewed, .failed, nil:
+                    if renewal == .here {
+                        Button("Yenile", action: renew)
+                            .buttonStyle(PillButtonStyle(isOnFill: true))
+                            .disabled(model.isBusy)
+                            .accessibilityLabel(Text("Yenile"))
+                            .accessibilityHint(Text(verbatim: app.name))
+                    }
+                }
+            }
+            if case .failed(let problem) = status {
+                ProblemNote(problem: problem).font(.footnote).foregroundStyle(Color.warn)
+            } else if let hint = hint(for: renewal) {
+                Text(verbatim: hint).font(.footnote).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(minHeight: 44)
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    }
+
+    private func hint(for renewal: AppleTVApp.Renewal) -> String? {
+        switch renewal {
+        case .here: nil
+        case .ownCertificate: String(localized: "Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun.")
+        case .otherAccount: PhoneProblem(.appleTV(.otherAccount)).message
+        case .needsInstall: PhoneProblem(.appleTV(.needsInstall)).message
         }
     }
 }
@@ -259,6 +319,9 @@ struct AppleTVInstallSheet: View {
 
     private func lifetime(of installed: AppleTVApp) -> Text {
         guard let date = installed.expiresAt else { return Text(verbatim: app.title) }
+        guard installed.mode == .certificate else {
+            return Text("\(app.title), \(DayText.full(date)) tarihine kadar açılır. Süreyi Ayarlar › Apple TV ekranında yenileyebilirsiniz.")
+        }
         return Text("\(app.title), \(DayText.full(date)) tarihine kadar açılır. Sonra yeniden kurmanız gerekir.")
     }
 
@@ -277,6 +340,10 @@ struct AppleTVInstallSheet: View {
             } else if model.account != nil {
                 Divider()
                 FactRow(title: "Açık kalacağı süre", value: model.places == nil ? String(localized: "En fazla 1 yıl") : String(localized: "7 gün"))
+            }
+            if app.refusal == nil {
+                Divider()
+                OptionsRow(app: app)
             }
         }
     }

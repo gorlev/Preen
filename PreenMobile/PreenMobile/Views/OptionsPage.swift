@@ -7,7 +7,7 @@ struct OptionsRow: View {
     let app: IncomingApp
     @Environment(PhoneModel.self) private var model
     #if DEBUG
-    @State private var isOpen = SampleScreen.requested == .options
+    @State private var isOpen = [.options, .tvoptions].contains(SampleScreen.requested)
     #else
     @State private var isOpen = false
     #endif
@@ -55,7 +55,7 @@ struct OptionsPage: View {
             List {
                 Group {
                     Section {
-                        icon
+                        if !app.isForAppleTV { icon }
                         OptionField(title: "Uygulama adı", original: app.name, text: text(\.displayName))
                         OptionField(title: "Sürüm", original: app.version, text: text(\.bundleVersion))
                             .keyboardType(.numbersAndPunctuation)
@@ -68,21 +68,27 @@ struct OptionsPage: View {
                     }
                     Section {
                         OptionSwitch(title: "Eski sistem sürümlerine izin ver",
-                                     help: "En düşük sistem sürümünü \(SigningOptions.olderOSVersion) yapar. Uygulama, desteklemediği sürümlerde yine de çökebilir.",
+                                     help: "En düşük sistem sürümünü \(app.isForAppleTV ? "9.0" : SigningOptions.olderOSVersion) yapar. Uygulama, desteklemediği sürümlerde yine de çökebilir.",
                                      isOn: isOn(\.supportOlderOS))
-                        OptionSwitch(title: "Cihaz kısıtlamalarını kaldır",
-                                     help: "Yalnızca iPhone ya da yalnızca iPad için yayımlanan uygulamaların her ikisine de kurulmasına izin verir.",
-                                     isOn: isOn(\.removeDeviceLimits))
-                        OptionSwitch(title: "Dosya paylaşımını aç",
-                                     help: "Uygulamanın Belgeler klasörü Finder'da ve Dosyalar uygulamasında görünür.",
-                                     isOn: isOn(\.enableFileSharing))
-                        OptionSwitch(title: "Uzantıları ve Watch uygulamasını kaldır",
-                                     help: "Widget'lar ve diğer uzantılar çalışmaz; ücretsiz hesapta daha az App ID gerekir ve uzantı imzalama hataları ortadan kalkar.",
-                                     isOn: isOn(\.removeExtensions))
+                        if app.isForAppleTV {
+                            OptionSwitch(title: "Uzantıları kaldır",
+                                         help: "Uygulama Ana Ekran'ın üstündeki Top Shelf'te bir şey göstermez, diğer uzantıları da çalışmaz. Uzantı imzalama hataları ortadan kalkar.",
+                                         isOn: isOn(\.removeExtensions))
+                        } else {
+                            OptionSwitch(title: "Cihaz kısıtlamalarını kaldır",
+                                         help: "Yalnızca iPhone ya da yalnızca iPad için yayımlanan uygulamaların her ikisine de kurulmasına izin verir.",
+                                         isOn: isOn(\.removeDeviceLimits))
+                            OptionSwitch(title: "Dosya paylaşımını aç",
+                                         help: "Uygulamanın Belgeler klasörü Finder'da ve Dosyalar uygulamasında görünür.",
+                                         isOn: isOn(\.enableFileSharing))
+                            OptionSwitch(title: "Uzantıları ve Watch uygulamasını kaldır",
+                                         help: "Widget'lar ve diğer uzantılar çalışmaz; ücretsiz hesapta daha az App ID gerekir ve uzantı imzalama hataları ortadan kalkar.",
+                                         isOn: isOn(\.removeExtensions))
+                        }
                     } header: {
                         Text("Uyumluluk").foregroundStyle(Color.muted)
                     }
-                    if model.offersNotifications(for: model.incoming ?? app) {
+                    if !app.isForAppleTV, model.offersNotifications(for: model.incoming ?? app) {
                         Section {
                             OptionSwitch(title: "Bildirimler için imzala",
                                          help: "Anlık bildirimler dağıtım sertifikası ister; hesabınızda yoksa Preen bir tane oluşturur. Uygulama kendi bundle ID'siyle kurulur, bu yüzden App Store sürümüyle yan yana duramaz. Bazı uygulamalar yine de bildirim alamaz.",

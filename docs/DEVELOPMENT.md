@@ -320,7 +320,15 @@ pairing, the RemotePairing link and its userspace TCP stack, so no VPN is involv
 - `Model/PhoneModel+AppleTV.swift` installs. An app counts as one for Apple TV only when its
   `UIDeviceFamily` has 3 and neither 1 nor 2. Nothing of it reaches `phone.json` or
   `phone-state.json`. Every install and listing opens a new link.
-- Apps on an Apple TV are not renewed; installing again extends them.
+- The install sheet has the options page of the iPhone apps without what tvOS cannot use
+  (`SigningOptions.forAppleTV`): `BundlePatcher` does not replace the layered icons. `AppleTVApp`
+  keeps the options for the next install.
+- `Model/PhoneModel+AppleTVRenewal.swift` renews as on the phone: a new tvOS profile for the same
+  App ID and certificate goes to the Apple TV's profile service (`com.apple.misagent`) over the
+  RemotePairing link, and the app counts as renewed once the Apple TV lists that profile. The
+  Apple TV does not tell which certificate signed an app, so the one noted at the install is
+  compared; apps without that note have to be installed once more. Apps signed with the user's own
+  certificate are not renewed, and nothing is renewed on an Apple TV automatically.
 - Sources do not say what a build is for, and the tvOS build of an app often has the bundle id of
   the iOS one. `SourcesModel.identify` reads it from the Info.plist behind the download address,
   only for entries that share a bundle id with an installed app and for an app's page that is

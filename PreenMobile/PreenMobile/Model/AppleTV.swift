@@ -30,7 +30,46 @@ struct AppleTVApp: Codable, Identifiable, Equatable, Sendable {
     var installedAt: Date
     var expiresAt: Date?
 
+    // Nil in what versions before this noted.
+    /// The changes made while signing, for the next install.
+    var options: SigningOptions?
+    /// Whether an Apple ID or the user's certificate signed it.
+    var mode: SigningMode?
+    /// The signed `application-identifier`.
+    var applicationIdentifier: String?
+    /// Of the certificate it was signed with.
+    var certificateSerial: String?
+    /// See `InstallRecord.inPlaceAppID` and `.capabilities`.
+    var inPlaceAppID: String?
+    var capabilities: [BundleCapabilities]?
+
     var id: String { "\(appleTV) \(bundleIdentifier)" }
+
+    enum Renewal: Equatable, Sendable {
+        case here
+        /// Waits for a new profile from the user, and an install with it.
+        case ownCertificate
+        case otherAccount
+        /// It is not known what signed it.
+        case needsInstall
+    }
+
+    func renewal(for account: PhoneTransfer.Account?) -> Renewal {
+        if mode == .certificate { return .ownCertificate }
+        guard mode == .appleID, applicationIdentifier != nil, certificateSerial?.isEmpty == false else { return .needsInstall }
+        return RenewalRules.isFromOtherAccount(applicationIdentifier, than: account) ? .otherAccount : .here
+    }
+}
+
+extension SigningOptions {
+    /// Without what has no meaning on an Apple TV. Its icons are layered and in
+    /// the asset catalog, where signing cannot replace them.
+    var forAppleTV: SigningOptions {
+        var copy = self
+        (copy.removeDeviceLimits, copy.enableFileSharing, copy.pushNotifications) = (false, false, nil)
+        (copy.iconID, copy.iconURL) = (nil, nil)
+        return copy
+    }
 }
 
 /// What Preen remembers about Apple TVs (`apple-tv.json`).
@@ -54,6 +93,10 @@ struct AppleTVList: Codable, Equatable, Sendable {
     mutating func add(_ app: AppleTVApp) {
         apps = apps.filter { $0.id != app.id } + [app]
         lastUsed = app.appleTV
+    }
+
+    mutating func renew(_ id: AppleTVApp.ID, until date: Date) {
+        if let index = apps.firstIndex(where: { $0.id == id }) { apps[index].expiresAt = date }
     }
 
     /// Drops the apps that are gone from the Apple TV.
@@ -117,12 +160,25 @@ enum AppleTVRules {
             return problem.kind == .device ? PhoneProblem(.appleTV(.unreachable)) : problem
         }
         if details.contains("was not found on the local network") { return PhoneProblem(.appleTV(.notFound), details: details) }
+        if ["misagent operation failed", "misagent: service not found"].contains(where: details.contains) {
+            return PhoneProblem(.appleTV(.profileRefused), details: details)
+        }
         let known = problem.asInstallProblem
         switch known.kind {
         case .noPlace: return PhoneProblem(.appleTV(.noPlace), details: details)
         case .installRefused: return PhoneProblem(.appleTV(.refused), details: details)
         case .otherTeam: return PhoneProblem(.appleTV(.signedDifferently), details: details)
         default: return PhoneProblem(.appleTV(.unreachable), details: details)
+        }
+    }
+
+    /// Why an app was not renewed, with what helps on an Apple TV.
+    static func renewalProblem(_ problem: PhoneProblem) -> PhoneProblem {
+        switch problem.kind {
+        case .otherApplication, .otherCertificate, .unknownApplication, .apple(.appIDMissing), .apple(.certificateLimit):
+            PhoneProblem(.appleTV(.needsInstall), details: problem.details)
+        case .otherTeam: PhoneProblem(.appleTV(.otherAccount), details: problem.details)
+        default: problem
         }
     }
 }
@@ -156,6 +212,17 @@ enum AppleTVProblem: Equatable, Sendable {
     /// None of the paired Apple TVs is in the profile.
     case notInProfile
 
+    // Renewing
+    /// The app's App ID or certificate does not fit a new profile.
+    case needsInstall
+    case otherAccount
+    case profileRefused
+    /// Deleted on the Apple TV.
+    case appMissing
+    /// The profile was sent, but the Apple TV does not show it.
+    case unconfirmed
+    case notLater
+
     var message: String {
         switch self {
         case .notFound: String(localized: "Apple TV bulunamadı. Açık olduğundan ve aynı Wi-Fi ağında bulunduğundan emin olup yeniden deneyin.")
@@ -173,6 +240,12 @@ enum AppleTVProblem: Equatable, Sendable {
         case .notInstalled: String(localized: "Kurulum bitti, ama uygulama Apple TV'de görünmüyor. Yeniden deneyin.")
         case .profilePlatform: String(localized: "Bu profil tvOS için değil.")
         case .notInProfile: String(localized: "Profil eşleştirdiğiniz Apple TV'yi içermiyor. Ayrıntılar'daki UDID'yi geliştirici hesabınıza ekleyip bir Development veya Ad Hoc profili oluşturun.")
+        case .needsInstall: String(localized: "Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır.")
+        case .otherAccount: String(localized: "Başka bir Apple ID ile imzalanmış. Yenilemek için Ayarlar'da o hesapla giriş yapın.")
+        case .profileRefused: String(localized: "Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun.")
+        case .appMissing: String(localized: "Uygulama artık Apple TV'de yok.")
+        case .unconfirmed: String(localized: "Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin.")
+        case .notLater: String(localized: "Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin.")
         }
     }
 }

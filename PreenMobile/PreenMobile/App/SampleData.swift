@@ -9,7 +9,7 @@ enum SampleScreen: String, CaseIterable {
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
     case options, toonew, webinstall, webinstalled
-    case appletv, appletvs, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvmany, tvinstalling, tvdone
+    case appletv, appletvs, tvrenewal, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvoptions, tvmany, tvinstalling, tvdone
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -63,7 +63,7 @@ enum SampleData {
     static func tab(for screen: SampleScreen) -> AppTab {
         switch screen {
         case .sources, .source, .storeapp, .nosources: .sources
-        case .settings, .certificates, .addcertificate, .appletv, .appletvs, .pairtv, .pairtvcode, .pairtvfailed: .settings
+        case .settings, .certificates, .addcertificate, .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed: .settings
         default: .apps
         }
     }
@@ -135,7 +135,7 @@ enum SampleData {
             model.activity = .installing
             model.installation = Installation(app: film, stage: .signing)
         case .webinstalled: model.installProblem = PhoneProblem(.webInstallUnconfirmed)
-        case .appletv, .appletvs, .pairtv, .pairtvcode, .pairtvfailed, .tvnone, .tvone, .tvmany, .tvinstalling, .tvdone:
+        case .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed, .tvnone, .tvone, .tvoptions, .tvmany, .tvinstalling, .tvdone:
             showAppleTV(screen, on: model, now: now)
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
         case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
@@ -162,16 +162,21 @@ enum SampleData {
         let appleTVs = model.appleTVs
         if ![.appletv, .tvnone].contains(screen) { appleTVs.list.tvs = [salon] }
         if [.appletvs, .tvmany].contains(screen) { appleTVs.list.tvs.append(bedroom) }
-        let installed = [(SampleText.of("Film Rafı"), 6.0), (SampleText.of("Radyo"), -1)].map { name, days in
+        let installed = [(SampleText.of("Film Rafı"), 6.0), (SampleText.of("Radyo"), -1), (SampleText.of("Hava Durumu"), 212)].map { name, days in
             AppleTVApp(bundleIdentifier: name, originalIdentifier: name, name: name, version: "1", appleTV: "TV1", installedAt: now,
-                       expiresAt: now.addingTimeInterval(days * 86_400))
+                       expiresAt: now.addingTimeInterval(days * 86_400), mode: days > 7 ? .certificate : .appleID,
+                       applicationIdentifier: "TEAM.\(name)", certificateSerial: "AB12")
         }
-        if screen == .appletvs { appleTVs.list.apps = installed }
+        if [.appletvs, .tvrenewal].contains(screen) { appleTVs.list.apps = installed }
+        if screen == .tvrenewal {
+            appleTVs.statuses = [installed[0].id: .renewed,
+                                 installed[1].id: .failed(PhoneProblem(.appleTV(.needsInstall), details: "certificate AB12 is not in the profile"))]
+        }
         appleTVs.candidates = [AppleTVCandidate(id: "1", name: salon.name)]
         if screen == .pairtvcode { appleTVs.pairing = .awaitingCode(salon.name) }
         if screen == .pairtvfailed { appleTVs.pairing = .failed(PhoneProblem(.appleTV(.wrongCode), details: "SRP auth failed")) }
         if [.pairtv, .pairtvcode, .pairtvfailed].contains(screen) { model.sheet = .appleTV }
-        guard [.tvnone, .tvone, .tvmany, .tvinstalling, .tvdone].contains(screen) else { return }
+        guard [.tvnone, .tvone, .tvoptions, .tvmany, .tvinstalling, .tvdone].contains(screen) else { return }
         var app = film
         app.families = [3]
         app = model.completed(app)

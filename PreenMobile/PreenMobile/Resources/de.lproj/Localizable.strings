@@ -434,7 +434,16 @@
 "Bu Apple TV'yi Unut" = "Dieses Apple TV entfernen";
 "Kurulu uygulamalar Apple TV'de kalır. Yeniden kurmak için tekrar eşleştirmeniz gerekir." = "Die Apps bleiben auf dem Apple TV. Um wieder etwas zu installieren, müssen Sie es erneut koppeln.";
 "Bir tvOS uygulaması açtığınızda Preen onu buraya kurar." = "Wenn Sie eine tvOS-App öffnen, installiert Preen sie hier.";
-"Süreyi uzatmak için uygulamayı yeniden kurun. Verileri yerinde kalır." = "Installieren Sie die App erneut, um sie länger zu nutzen. Ihre Daten bleiben erhalten.";
+"Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır." = "Installieren Sie die App einmal neu, um sie erneuern zu können. Ihre Daten bleiben erhalten.";
+"Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun." = "Das Apple TV hat das neue Profil nicht angenommen. Installieren Sie die App erneut, um sie länger zu nutzen.";
+"Uygulama artık Apple TV'de yok." = "Die App ist nicht mehr auf dem Apple TV.";
+"Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin." = "Das neue Profil wurde gesendet, ließ sich auf dem Apple TV aber nicht bestätigen. Versuchen Sie es erneut.";
+"Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin." = "Das neue Profil wurde installiert, aber das Ablaufdatum hat sich nicht geändert. Versuchen Sie es etwas später erneut.";
+"Yenilerken Apple TV açık ve aynı Wi-Fi ağında olmalı." = "Zum Erneuern muss das Apple TV eingeschaltet und im selben WLAN sein.";
+"Kendi sertifikanızla imzalandı. Süreyi uzatmak için yeni bir tvOS profili ekleyip uygulamayı yeniden kurun." = "Mit Ihrem eigenen Zertifikat signiert. Fügen Sie zum Verlängern ein neues tvOS-Profil hinzu und installieren Sie die App erneut.";
+"%@, %@ tarihine kadar açılır. Süreyi Ayarlar › Apple TV ekranında yenileyebilirsiniz." = "%1$@ lässt sich bis %2$@ öffnen. Erneuern können Sie die App unter „Einstellungen“ › „Apple TV“.";
+"Uzantıları kaldır" = "Erweiterungen entfernen";
+"Uygulama Ana Ekran'ın üstündeki Top Shelf'te bir şey göstermez, diğer uzantıları da çalışmaz. Uzantı imzalama hataları ortadan kalkar." = "Die App zeigt nichts mehr im Top Shelf oben auf dem Home-Bildschirm, und ihre anderen Erweiterungen funktionieren nicht mehr. Signierfehler bei Erweiterungen entfallen.";
 "tvOS Sertifikaları" = "tvOS-Zertifikate";
 "İsteğe bağlı: tvOS profili olan kendi .p12 sertifikanız." = "Optional: Ihr eigenes .p12-Zertifikat mit einem tvOS-Profil.";
 "Bağlanılıyor…" = "Verbindung wird hergestellt …";

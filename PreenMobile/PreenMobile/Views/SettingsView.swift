@@ -6,7 +6,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var confirmsRemoval = false
     #if DEBUG
-    @State private var opensAppleTV = [.appletv, .appletvs].contains(SampleScreen.requested)
+    @State private var opensAppleTV = [.appletv, .appletvs, .tvrenewal].contains(SampleScreen.requested)
     @State private var opensCertificates = SampleScreen.requested == .certificates || SampleScreen.requested == .addcertificate
     #endif
 

@@ -23,6 +23,8 @@ protocol AppleTVBackend: Sendable {
     func installedApps(on id: AppleTV.ID) async throws -> [DeviceApp]
     /// Uploads and installs a signed .ipa over a connection of its own.
     func installApp(at url: URL, on id: AppleTV.ID) async throws
+    func profiles(on id: AppleTV.ID) async throws -> [InstalledProfile]
+    func installProfile(at url: URL, on id: AppleTV.ID) async throws
 }
 
 enum AppleTVPairingState: Equatable, Sendable {
@@ -98,6 +100,15 @@ final class LiveAppleTVBackend: AppleTVBackend, @unchecked Sendable {
 
     func installApp(at url: URL, on id: AppleTV.ID) async throws {
         try await reaching(id) { try Self.reply(preen_idevice_install(id, url.path), as: Empty.self) }
+    }
+
+    func profiles(on id: AppleTV.ID) async throws -> [InstalledProfile] {
+        struct Reply: Decodable { var profiles: [InstalledProfile] }
+        return try await reaching(id) { try Self.reply(preen_idevice_profiles_json(id), as: Reply.self).profiles }
+    }
+
+    func installProfile(at url: URL, on id: AppleTV.ID) async throws {
+        try await reaching(id) { try Self.reply(preen_idevice_install_profile(id, url.path), as: Empty.self) }
     }
 
     // MARK: Plumbing

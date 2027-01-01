@@ -86,6 +86,16 @@ char *preen_idevice_uninstall(const char *udid, const char *bundle_id);
 // TestFlight installs. Free with preen_string_free.
 char *preen_idevice_installed_apps_json(const char *udid);
 
+// Lists the provisioning profiles on the paired Apple TV with udid, in the
+// format of preen_local_profiles_json without "route", or returns
+// {"error":"..."}. Free with preen_string_free.
+char *preen_idevice_profiles_json(const char *udid);
+
+// Installs the .mobileprovision at path on the paired Apple TV with udid; the
+// profiles it has stay. Returns {"ok":true} or {"error":"..."}.
+// Free with preen_string_free.
+char *preen_idevice_install_profile(const char *udid, const char *path);
+
 // Starts streaming the syslog of the device with udid (USB and Wi-Fi devices
 // through usbmuxd, paired Apple TVs through the RemotePairing tunnel). Stops
 // any previous session first; one session runs at a time. Blocks until the
@@ -341,8 +351,11 @@ char *preen_appleid_restore_session(void);
 /// {"error","kind","code"}. Serials are uppercase hex without leading zeros.
 /// `capabilities`, "extensions" and "missingEntitlements" are as for
 /// preen_appleid_provision; the extensions' profiles have to be installed too.
+/// `device_kind` is as for preen_appleid_provision: "appletv" gets a tvOS
+/// profile.
 char *preen_appleid_renew_profile(const char *team_id, const char *device_udid,
                                   const char *device_name,
+                                  const char *device_kind,
                                   const char *bundle_id,
                                   const char *existing_app_id,
                                   const char *app_name, const char *capabilities,

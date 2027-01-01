@@ -30,6 +30,10 @@ version is 0, minor versions may include breaking changes.
 - With a free account, Preen says before the install that an app's VPN will not work, because
   Apple allows it only with a paid account.
 
+### Fixed
+- Signing in with an Apple ID works again. Since 1 January 2027 Apple had refused it with "The
+  Apple ID email address or password is wrong", also when both were right.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

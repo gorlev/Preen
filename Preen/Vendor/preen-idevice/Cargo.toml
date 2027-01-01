@@ -22,7 +22,7 @@ plist = "1"
 # Pinned; pulled in transitively by idevice's `afc` feature.
 chrono = "=0.4.46"
 # Apple ID sign-in, developer portal and anisette (free account signing).
-isideload = { version = "=1.0.2", default-features = false, features = ["install", "tokio-mt"] }
+isideload = { version = "=1.0.4", default-features = false, features = ["install", "tokio-mt"] }
 # Already in the tree through isideload; used directly for its error reports,
 # HTTP errors, the TLS crypto provider and the JSON payloads of the Apple ID calls.
 rootcause = "0.13"

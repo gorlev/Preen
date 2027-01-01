@@ -321,6 +321,12 @@ pairing, the RemotePairing link and its userspace TCP stack, so no VPN is involv
   `UIDeviceFamily` has 3 and neither 1 nor 2. Nothing of it reaches `phone.json` or
   `phone-state.json`. Every install and listing opens a new link.
 - Apps on an Apple TV are not renewed; installing again extends them.
+- Sources do not say what a build is for, and the tvOS build of an app often has the bundle id of
+  the iOS one. `SourcesModel.identify` reads it from the Info.plist behind the download address,
+  only for entries that share a bundle id with an installed app and for an app's page that is
+  open. The answers are kept in `sources.json`; a downloaded file corrects them. Everything that
+  compares an entry with an installed app goes through `SourcesModel.isForPhone`: until there is
+  an answer, only the entry the app came from counts as that app.
 
 ## Third-party licenses
 

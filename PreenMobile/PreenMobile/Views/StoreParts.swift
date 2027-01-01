@@ -19,10 +19,38 @@ extension PhoneModel {
     /// The latest version this iPhone can run, or the latest of all, whose
     /// sheet then says why not.
     func offeredVersion(of app: StoreApp) -> AppVersion? {
-        app.versions.first { SystemVersion.isSupported(minimum: $0.minOSVersion, on: systemVersion) } ?? app.latest
+        // This iPhone's system says nothing about an Apple TV.
+        if isForAppleTV(app) { return app.latest }
+        return app.versions.first { SystemVersion.isSupported(minimum: $0.minOSVersion, on: systemVersion) } ?? app.latest
     }
 
+    func isForAppleTV(_ app: StoreApp) -> Bool { sources.platform(of: app) == .tvos }
+
+    /// Says so where an app is for Apple TV.
+    func caption(of listing: SourcesModel.Listing) -> String {
+        isForAppleTV(listing.app) ? "Apple TV · \(listing.caption)" : listing.caption
+    }
+
+    /// The app on this iPhone that an entry is, never one for Apple TV.
     func installed(_ listing: SourcesModel.Listing) -> ManagedApp? {
+        sameBundle(as: listing).flatMap { sources.isForPhone(listing.app, origin: origin(of: $0)) ? $0 : nil }
+    }
+
+    /// Whether an installed app has the bundle id of an entry, which may still
+    /// turn out to be for Apple TV.
+    func isIdentifying(_ listing: SourcesModel.Listing) -> Bool {
+        sameBundle(as: listing) != nil && installed(listing) == nil && sources.isAwaited(listing.app)
+    }
+
+    /// Where Preen has put an app for Apple TV.
+    func appleTVCopies(of app: StoreApp) -> [(tv: AppleTV, app: AppleTVApp)] {
+        guard isForAppleTV(app) else { return [] }
+        return appleTVs.list.tvs.flatMap { tv in
+            appleTVs.list.apps(on: tv.id).filter { $0.originalIdentifier == app.bundleIdentifier }.map { (tv, $0) }
+        }
+    }
+
+    func sameBundle(as listing: SourcesModel.Listing) -> ManagedApp? {
         let app = listing.app
         let origin = state?.origins?.first { $0.bundleIdentifier == app.bundleIdentifier }
         // Another build of it, which the source lists on its own.
@@ -41,9 +69,19 @@ struct StoreAction: View {
     var isWide = false
     @Environment(PhoneModel.self) private var model
 
+    /// Asked on an app's own page, and where the answer decides about the button.
+    private var asks: Bool { isWide || model.sameBundle(as: listing) != nil }
+
     var body: some View {
+        Group { content }
+            .task(id: asks ? listing.app.latest?.downloadURL : nil) {
+                if asks { await model.identify([listing.app]) }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         if let installation = model.installation, installation.app.bundleIdentifier == listing.app.bundleIdentifier,
-           installation.app.name == listing.app.name {
+           installation.app.name == listing.app.name, installation.app.isForAppleTV == model.isForAppleTV(listing.app) {
             HStack(spacing: 10) {
                 ProgressView()
                 if isWide { Text(verbatim: installation.stage.text).font(.headline).monospacedDigit() }
@@ -54,6 +92,10 @@ struct StoreAction: View {
             .accessibilityLabel(Text(verbatim: "\(listing.app.name), \(installation.stage.text)"))
         } else if let installed = model.installed(listing) {
             if isWide { wide(installed) } else { short(installed) }
+        } else if model.isIdentifying(listing) {
+            ProgressView()
+                .frame(maxWidth: isWide ? .infinity : nil, minHeight: isWide ? 54 : 44)
+                .padding(.horizontal, isWide ? 0 : 16)
         } else if let version = model.offeredVersion(of: listing.app) {
             button("Kur", label: Text("\(listing.app.name), kur")) {
                 model.offer(listing.app, version: version, from: listing.source)
@@ -102,6 +144,7 @@ struct StoreAction: View {
 
 struct StoreRow: View {
     let listing: SourcesModel.Listing
+    @Environment(PhoneModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -113,7 +156,7 @@ struct StoreRow: View {
                     AppIcon(name: listing.app.name, picture: .remote(listing.app.iconURL), size: 60)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: listing.app.name).font(.body.weight(.medium)).lineLimit(2)
-                        Text(verbatim: listing.caption).font(.subheadline).foregroundStyle(Color.muted).lineLimit(1)
+                        Text(verbatim: model.caption(of: listing)).font(.subheadline).foregroundStyle(Color.muted).lineLimit(1)
                     }
                     .multilineTextAlignment(.leading)
                 }
@@ -131,6 +174,7 @@ struct StoreRow: View {
 /// The apps a source recommends, each on a stage lit by its own icon.
 struct FeaturedShelf: View {
     let listings: [SourcesModel.Listing]
+    @Environment(PhoneModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -163,7 +207,7 @@ struct FeaturedShelf: View {
                 NavigationLink(value: listing.place) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: listing.app.name).font(.headline).lineLimit(1)
-                        Text(verbatim: listing.caption).font(.subheadline).foregroundStyle(Color.muted).lineLimit(1)
+                        Text(verbatim: model.caption(of: listing)).font(.subheadline).foregroundStyle(Color.muted).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)

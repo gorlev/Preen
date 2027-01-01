@@ -34,6 +34,8 @@ struct SourcesView: View {
             .refreshable {
                 await sources.reload()
                 model.findUpdates()
+                // The pull is over by then.
+                Task { await model.identifyBuilds() }
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Uygulama ara"))
             .autocorrectionDisabled()
@@ -54,6 +56,7 @@ struct SourcesView: View {
             #endif
             await sources.load()
             model.findUpdates()
+            await model.identifyBuilds()
         }
     }
 

@@ -14,7 +14,7 @@ actor RemoteIPAInspector {
     static let shared = RemoteIPAInspector()
 
     private var cache: [URL: IPAMetadata?] = [:]
-    private var inFlight: [URL: Task<IPAMetadata?, Never>] = [:]
+    private var inFlight: [URL: Task<Reading, Never>] = [:]
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 12
@@ -27,19 +27,27 @@ actor RemoteIPAInspector {
     /// Largest central directory or Info.plist entry this reader will fetch.
     private static let maxFetch = 8 * 1024 * 1024
 
+    private struct Reading {
+        var metadata: IPAMetadata?
+        /// False after a network error: asking again may help.
+        var isFinal = true
+    }
+
     func metadata(for url: URL) async -> IPAMetadata? {
         // Unit tests never reach the network.
         if TestEnvironment.isActive { return nil }
         if let cached = cache[url] { return cached }
-        if let running = inFlight[url] { return await running.value }
+        if let running = inFlight[url] { return await running.value.metadata }
         let task = Task { [session] in
-            try? await Self.read(url, session: session)
+            do { return Reading(metadata: try await Self.read(url, session: session)) } catch {
+                return Reading(metadata: nil, isFinal: !(error is URLError))
+            }
         }
         inFlight[url] = task
         let result = await task.value
         inFlight[url] = nil
-        cache[url] = result
-        return result
+        if result.isFinal { cache[url] = result.metadata }
+        return result.metadata
     }
 
     private var networkExtensions: [URL: Bool] = [:]

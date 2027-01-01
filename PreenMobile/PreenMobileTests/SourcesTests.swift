@@ -178,12 +178,14 @@ struct SourcesTests {
         try store.save(LocalState(deviceUDID: "PHONE", deviceName: "iPhone", account: Sample.account, records: [app.record], origins: [origin]))
         let model = PhoneModel(store: store, backend: LivePhoneBackend(), reminders: RecordingReminders(), ownBundleIdentifier: Sample.ownID, now: { Sample.now })
         (model.state, model.apps) = (store.load(), [app])
+        model.sources.show(sources: [source], updates: [:])
         #expect(model.installed(listings[0]) == nil)
         #expect(model.installed(listings[1])?.id == app.id)
         model.state?.origins = nil
+        #expect(model.installed(listings[0]) == nil)
+        model.sources.note(.ios, for: source.apps[0].versions[0].downloadURL, of: "a")
         #expect(model.installed(listings[0])?.id == app.id)
 
-        model.sources.show(sources: [source], updates: [:])
         model.sources.findUpdates(for: [app], origins: [origin], systemVersion: "18.0")
         #expect(model.sources.updates[app.id]?.app.name == "A Light")
     }

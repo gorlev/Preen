@@ -35,10 +35,13 @@ extension PhoneModel {
 
     /// Sources do not say what an app is for.
     func lookForAppleTV(in shown: IncomingApp) {
-        guard case .download(let link, _) = shown.origin, shown.families.isEmpty, shown.preen == nil, shown.requested == nil else { return }
+        // What is remembered of a source's build is only what it is for.
+        guard case .download(let link, let source) = shown.origin, shown.families.isEmpty || source != nil,
+              shown.preen == nil, shown.requested == nil else { return }
         Task { [tools] in
-            guard let metadata = await tools.metadata(link), AppleTVRules.isForAppleTV(metadata.deviceFamilies),
-                  var app = incoming, app.id == shown.id, installation == nil else { return }
+            guard let metadata = await tools.metadata(link) else { return }
+            note(metadata.deviceFamilies, of: shown)
+            guard AppleTVRules.isForAppleTV(metadata.deviceFamilies), var app = incoming, app.id == shown.id, installation == nil else { return }
             (app.families, app.minOSVersion) = (metadata.deviceFamilies, metadata.minOSVersion ?? app.minOSVersion)
             incoming = completed(app)
         }
@@ -48,6 +51,7 @@ extension PhoneModel {
     /// for Apple TV is offered again as such.
     func refusal(of file: IPAFile, for app: IncomingApp) -> PhoneProblem? {
         let metadata = file.metadata
+        note(metadata.deviceFamilies, of: app)
         if app.isForAppleTV {
             return AppleTVRules.refusal(families: metadata.deviceFamilies, isEncrypted: file.isEncrypted,
                                         minOSVersion: metadata.minOSVersion,

@@ -91,7 +91,8 @@ extension PhoneModel {
             ? InstallRules.refusal(bundleIdentifier: app.bundleIdentifier) : PhoneProblem(.insecureLink)
         return IncomingApp(origin: .download(version.downloadURL, source: source.sourceURL), name: app.name,
                            bundleIdentifier: app.bundleIdentifier, version: version.version,
-                           minOSVersion: version.minOSVersion, iconURL: app.iconURL,
+                           minOSVersion: version.minOSVersion,
+                           families: sources.platform(of: app, version: version) == .tvos ? [3] : [], iconURL: app.iconURL,
                            sizeBytes: version.sizeBytes > 0 ? version.sizeBytes : nil,
                            changes: version.localizedDescription.isEmpty ? nil : version.localizedDescription,
                            refusal: refusal)

@@ -38,8 +38,11 @@ struct StoreAppPage: View {
         let app = listing.app
         VStack(spacing: 4) {
             Text(verbatim: app.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            Text(verbatim: listing.caption).foregroundStyle(Color.muted)
+            Text(verbatim: model.caption(of: listing)).foregroundStyle(Color.muted)
             StoreAction(listing: listing, isWide: true).padding(.top, 18)
+            ForEach(model.appleTVCopies(of: app), id: \.app.id) { copy in
+                Text("\(copy.tv.name): \(copy.app.version) sürümü kurulu").font(.subheadline).foregroundStyle(Color.muted).padding(.top, 8)
+            }
             if let note = systemNote(app) {
                 Text(verbatim: note).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 8)
             }
@@ -120,7 +123,9 @@ struct StoreAppPage: View {
             VStack(spacing: 0) {
                 if !app.developerName.isEmpty { FactRow(title: "Geliştirici", value: app.developerName) }
                 if let category = SourceCategory.title(of: app) { FactRow(title: "Kategori", value: category) }
-                if let minimum = model.offeredVersion(of: app)?.minOSVersion { FactRow(title: "En düşük iOS", value: minimum) }
+                if let minimum = model.offeredVersion(of: app)?.minOSVersion {
+                    FactRow(title: model.isForAppleTV(app) ? "En düşük tvOS" : "En düşük iOS", value: minimum)
+                }
                 FactRow(title: "Kaynak", value: listing.source.name)
                 if !app.permissions.isEmpty {
                     FactRow(title: "İzinler", value: permissions(app))

@@ -31,6 +31,7 @@ extension PhoneModel {
         findUpdates()
         await sources.reload(olderThan: age)
         findUpdates()
+        await identifyBuilds()
         await checkForPreen()
         await announceUpdates()
     }
@@ -40,6 +41,7 @@ extension PhoneModel {
         if let last = sources.list.checkedAt, last <= now(), now().timeIntervalSince(last) < Self.updateCheckAge {
             await sources.load()
             findUpdates()
+            await identifyBuilds()
             await checkForPreen()
             return
         }
@@ -51,6 +53,25 @@ extension PhoneModel {
         // In the background nothing has been read into the model.
         let state = state ?? store.load()
         sources.findUpdates(for: knownApps(in: state), origins: state?.origins ?? [], systemVersion: Self.systemVersion)
+    }
+
+    /// Sources do not say what a build is for, and the one for Apple TV often
+    /// has the same bundle id. Asks where an installed app could be meant.
+    func identifyBuilds() async {
+        let state = state ?? store.load()
+        await identify(sources.entries(like: knownApps(in: state), origins: state?.origins ?? []))
+    }
+
+    func identify(_ apps: [StoreApp]) async {
+        if await sources.identify(apps, with: tools.metadata) { findUpdates() }
+    }
+
+    /// Remembers what a build from a source turned out to be for.
+    func note(_ families: [Int], of app: IncomingApp) {
+        guard case .download(let link, _?) = app.origin, let platform = AppleTVRules.platform(of: families) else { return }
+        sources.note(platform, for: link, of: app.bundleIdentifier)
+        // It may have been offered as an update.
+        if platform == .tvos { findUpdates() }
     }
 
     /// Adds the sources of the Mac's last transfer. Returns whether there were

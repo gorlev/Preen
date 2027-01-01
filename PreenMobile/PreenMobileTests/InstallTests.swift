@@ -124,6 +124,7 @@ struct InstallTests {
           {"version": "0.9", "downloadURL": "\(link)"}]}]}
         """.utf8), sourceURL: link)
         model.sources.show(sources: [source], updates: [:])
+        model.sources.note(.ios, for: link, of: "com.example.app")
         model.findUpdates()
         let old = try #require(model.apps.first { !$0.isPreen })
         #expect(model.sources.updates[old.id]?.version.version == "4")

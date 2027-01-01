@@ -17,6 +17,12 @@ final class SourcesModel {
         var id: StoreApp.ID { app.id }
     }
 
+    /// A build of an app, by where it is downloaded.
+    struct Build: Hashable {
+        var bundleIdentifier: String
+        var link: URL
+    }
+
     /// How long a loaded source counts as current.
     private static let maximumAge: TimeInterval = 3 * 3_600
     private static let parallelLoads = 4
@@ -27,10 +33,15 @@ final class SourcesModel {
     private(set) var failures: [URL: String] = [:]
     private(set) var isLoading = false
     private(set) var updates: [ManagedApp.ID: Update] = [:]
-    /// Every app of every source by name; one that several list comes once.
+    /// Every app of every source by name; one that several list comes once, but
+    /// its build for Apple TV on its own.
     private(set) var listings: [Listing] = []
     /// Sources that send no notifications.
     private(set) var muted: [URL] = []
+    /// What builds are for, by bundle id and address.
+    private(set) var platforms: [String: [String: AppPlatform]] = [:]
+    /// Builds that could not be read since Preen was started.
+    private(set) var unanswered: Set<Build> = []
     /// iOS does not let Preen look for updates in the background.
     var isBackgroundRefreshOff = false
 
@@ -38,12 +49,16 @@ final class SourcesModel {
     @ObservationIgnored private let loader: SourceLoader
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private(set) var list = SourceList() {
-        didSet { if muted != list.muted ?? [] { muted = list.muted ?? [] } }
+        didSet {
+            if muted != list.muted ?? [] { muted = list.muted ?? [] }
+            if platforms != list.platforms ?? [:] { platforms = list.platforms ?? [:] }
+        }
     }
     /// False until the file was read. It is locked before the first unlock
     /// after a restart, and must not be replaced by an empty list then.
     @ObservationIgnored private var isRestored = false
     @ObservationIgnored private var reloading: Task<Void, Never>?
+    @ObservationIgnored private var asking: [Build: Task<Void, Never>] = [:]
 
     init(root: URL, session: URLSession = .shared, now: @escaping @Sendable () -> Date = { Date() }) {
         self.root = root
@@ -141,26 +156,43 @@ final class SourcesModel {
     private func show(_ loaded: [Source]) {
         let fresh = loaded.map { $0.preservingIdentity(of: source(at: $0.sourceURL)) }
         sources = list.addresses.compactMap { url in fresh.first { $0.sourceURL == url } ?? source(at: url) }
-        listings = Self.listings(of: sources)
+        updateListings()
+    }
+
+    private func updateListings() {
+        listings = Self.listings(of: sources) { platform(of: $0) == .tvos }
     }
 
     /// The source with the newest version speaks for an app; the first one
     /// when they agree. It may list several builds of the app.
-    static func listings(of sources: [Source]) -> [Listing] {
+    static func listings(of sources: [Source], isForAppleTV: (StoreApp) -> Bool = { _ in false }) -> [Listing] {
+        struct Key: Hashable {
+            var bundleIdentifier: String
+            var isForAppleTV: Bool
+        }
         func newest(_ builds: [Listing]) -> String {
             builds.compactMap(\.app.latest?.version).max { UpdateRules.isNewer($1, than: $0) } ?? ""
         }
-        var best: [String: [Listing]] = [:]
+        var best: [Key: [Listing]] = [:]
         for source in sources {
-            for (id, builds) in Dictionary(grouping: source.apps.map { Listing(app: $0, source: source) }, by: \.app.bundleIdentifier) {
-                if let known = best[id], !UpdateRules.isNewer(newest(builds), than: newest(known)) { continue }
-                best[id] = builds
+            let builds = Dictionary(grouping: source.apps.map { Listing(app: $0, source: source) }) {
+                Key(bundleIdentifier: $0.app.bundleIdentifier, isForAppleTV: isForAppleTV($0.app))
+            }
+            for (key, builds) in builds {
+                if let known = best[key], !UpdateRules.isNewer(newest(builds), than: newest(known)) { continue }
+                best[key] = builds
             }
         }
-        return best.values.joined().sorted {
-            let order = $0.app.name.localizedStandardCompare($1.app.name)
-            return order == .orderedSame ? $0.app.bundleIdentifier < $1.app.bundleIdentifier : order == .orderedAscending
+        // The one for Apple TV comes second.
+        let ordered = [false, true].flatMap { isForAppleTV in
+            best.filter { $0.key.isForAppleTV == isForAppleTV }.flatMap(\.value)
         }
+        return ordered.enumerated().sorted { a, b in
+            let order = a.element.app.name.localizedStandardCompare(b.element.app.name)
+            if order != .orderedSame { return order == .orderedAscending }
+            let (first, second) = (a.element.app.bundleIdentifier, b.element.app.bundleIdentifier)
+            return first == second ? a.offset < b.offset : first < second
+        }.map(\.element)
     }
 
     // MARK: Changing the list
@@ -222,9 +254,117 @@ final class SourcesModel {
     func removeEverything() {
         stopReloading()
         list = SourceList()
-        (failures, updates) = ([:], [:])
+        (failures, updates, unanswered) = ([:], [:], [])
         show([])
         try? PhoneStore(root: root).remove(file)
+    }
+
+    // MARK: What a build is for
+
+    /// What an entry is for, as far as it is known: its newest version that was
+    /// looked at tells.
+    func platform(of app: StoreApp) -> AppPlatform? {
+        guard let known = platforms[app.bundleIdentifier] else { return nil }
+        return app.versions.lazy.compactMap { known[$0.downloadURL.absoluteString] }.first
+    }
+
+    func platform(of app: StoreApp, version: AppVersion) -> AppPlatform? {
+        platforms[app.bundleIdentifier]?[version.downloadURL.absoluteString] ?? platform(of: app)
+    }
+
+    /// Whether an entry with the bundle id of an installed app can be that app.
+    /// While it is not known, only the entry the app came from can.
+    func isForPhone(_ app: StoreApp, origin: AppOrigin?) -> Bool {
+        platform(of: app).map { $0 == .ios } ?? (entry(of: origin)?.id == app.id)
+    }
+
+    /// Whether the answer may still come.
+    func isAwaited(_ app: StoreApp) -> Bool {
+        platform(of: app) == nil && build(of: app).map { !unanswered.contains($0) } == true
+    }
+
+    private func build(of app: StoreApp) -> Build? {
+        app.latest.map { Build(bundleIdentifier: app.bundleIdentifier, link: $0.downloadURL) }
+    }
+
+    /// The entry an installed app came from, unless it could be one of several.
+    private func entry(of origin: AppOrigin?) -> StoreApp? {
+        guard let origin, let address = origin.sourceURL,
+              let source = sources.first(where: { SourceAddress.isSame($0.sourceURL, address) }) else { return nil }
+        let builds = source.apps.filter { $0.bundleIdentifier == origin.bundleIdentifier }
+        let named = builds.filter { $0.name == origin.name }
+        let found = named.isEmpty ? builds : named
+        return found.count == 1 ? found[0] : nil
+    }
+
+    /// The entries of all sources with the bundle id of an installed app.
+    func entries(like apps: [ManagedApp], origins: [AppOrigin]) -> [StoreApp] {
+        var ids = Set<String>()
+        for id in apps.filter({ !$0.isPreen }).map(\.record.bundleIdentifier) {
+            ids.insert(id)
+            let base = String(id.dropLast(11))
+            if UpdateRules.isSameBundle(id, as: base) { ids.insert(base) }
+            ids.formUnion(origins.filter { $0.installedBundleIdentifier == id }.map(\.bundleIdentifier))
+        }
+        return sources.flatMap { $0.apps.filter { ids.contains($0.bundleIdentifier) } }
+    }
+
+    /// Finds out what the newest versions of these entries are for and
+    /// remembers it. Returns whether anything was not known. Ends at once when
+    /// its task is cancelled.
+    @discardableResult
+    func identify(_ apps: [StoreApp], with metadata: @escaping @Sendable (URL) async -> IPAMetadata?) async -> Bool {
+        restore()
+        let unknown = apps.compactMap(build).filter { platforms[$0.bundleIdentifier]?[$0.link.absoluteString] == nil }
+        var waiting = Array(Set(unknown))[...]
+        guard !waiting.isEmpty else { return false }
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        var open = 0
+        func askNext() {
+            guard let build = waiting.popFirst() else { return }
+            open += 1
+            let task = ask(build, with: metadata)
+            Task {
+                await task.value
+                answer.yield()
+            }
+        }
+        for _ in 0..<Self.parallelLoads { askNext() }
+        for await _ in answers {
+            open -= 1
+            askNext()
+            if open == 0 { break }
+        }
+        return true
+    }
+
+    private func ask(_ build: Build, with metadata: @escaping @Sendable (URL) async -> IPAMetadata?) -> Task<Void, Never> {
+        if let running = asking[build] { return running }
+        let task = Task {
+            let found = await metadata(build.link)
+            asking[build] = nil
+            if let platform = found.flatMap({ AppleTVRules.platform(of: $0.deviceFamilies) }) {
+                note(platform, for: build.link, of: build.bundleIdentifier)
+            } else if !unanswered.contains(build) {
+                unanswered.insert(build)
+            }
+        }
+        asking[build] = task
+        return task
+    }
+
+    func note(_ platform: AppPlatform, for link: URL, of bundleIdentifier: String) {
+        restore()
+        unanswered.remove(Build(bundleIdentifier: bundleIdentifier, link: link))
+        let known = platforms[bundleIdentifier] ?? [:]
+        guard known[link.absoluteString] != platform else { return }
+        let listed = Set(sources.flatMap { $0.apps.filter { $0.bundleIdentifier == bundleIdentifier } }
+            .flatMap { $0.versions.map(\.downloadURL.absoluteString) })
+        // The source may have been removed meanwhile.
+        guard listed.contains(link.absoluteString) else { return }
+        list.note(platform, for: link, of: bundleIdentifier, listed: listed)
+        save()
+        if platform == .tvos || known.values.contains(.tvos) { updateListings() }
     }
 
     // MARK: Updates
@@ -244,7 +384,7 @@ final class SourcesModel {
         guard let current = Self.installedVersion(of: app) else { return nil }
         return candidates(for: app, origin: origin).lazy.compactMap { source, entry -> Update? in
             UpdateRules.offeredVersion(
-                among: entry.versions, current: current, skipped: origin?.skippedVersion,
+                among: entry.versions.filter { self.platform(of: entry, version: $0) != .tvos }, current: current, skipped: origin?.skippedVersion,
                 ignoresUpdates: origin?.ignoresUpdates == true,
                 installs: [.init(version: current, systemVersion: systemVersion,
                                  ignoresMinimumSystem: app.record.options.supportOlderOS)])
@@ -252,11 +392,13 @@ final class SourcesModel {
         }.first
     }
 
-    /// The entries of the sources that are this installed app.
+    /// The entries of the sources that are this installed app. One that may be
+    /// for Apple TV is none of them.
     func candidates(for app: ManagedApp, origin: AppOrigin?) -> [(source: Source, app: StoreApp)] {
         UpdateRules.candidates(in: sources, named: origin?.name) { entry in
-            if let origin { return entry.bundleIdentifier == origin.bundleIdentifier }
-            return UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
+            let isSame = origin.map { entry.bundleIdentifier == $0.bundleIdentifier }
+                ?? UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
+            return isSame && isForPhone(entry, origin: origin)
         } isOwn: { source in
             origin?.sourceURL.map { SourceAddress.isSame($0, source.sourceURL) } ?? false
         }
@@ -321,7 +463,7 @@ final class SourcesModel {
     func show(sources: [Source], updates: [ManagedApp.ID: Update]) {
         list.merge(sources.map(\.sourceURL))
         (self.sources, self.updates) = (sources, updates)
-        listings = Self.listings(of: sources)
+        updateListings()
     }
     #endif
 }

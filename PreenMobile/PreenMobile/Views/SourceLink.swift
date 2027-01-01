@@ -40,6 +40,7 @@ struct SourceLink: ViewModifier {
         do {
             try await model.sources.add(address)
             model.findUpdates()
+            Task { await model.identifyBuilds() }
         } catch SourceAddressError.duplicate {
             // It is here already, so it only opens.
         } catch {

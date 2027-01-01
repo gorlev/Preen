@@ -250,6 +250,7 @@ enum SampleData {
             }
         }
         model.sources.show(sources: sources, updates: updates)
+        for app in sources.flatMap(\.apps) { model.sources.note(.ios, for: download, of: app.bundleIdentifier) }
     }
 
     /// The page that is open in the sources.

@@ -26,6 +26,7 @@ struct UpdateTests {
     private func find(_ apps: [ManagedApp], _ origins: [AppOrigin] = [], in sources: [Source], system: String = "18.0") -> [ManagedApp.ID: SourcesModel.Update] {
         let model = SourcesModel(root: Sample.store().root)
         model.show(sources: sources, updates: [:])
+        for app in sources.flatMap(\.apps) { model.note(.ios, for: app.versions[0].downloadURL, of: app.bundleIdentifier) }
         model.findUpdates(for: apps, origins: origins, systemVersion: system)
         return model.updates
     }
@@ -85,8 +86,12 @@ struct UpdateTests {
         state.updateNotificationsEnabled = enabled
         try store.save(state)
         let sources = SourcesModel(root: store.root, session: SourceServer.session, now: { Sample.now })
+        var tools = InstallTools.live
+        tools.metadata = { _ in
+            IPAMetadata(name: "A", bundleIdentifier: "com.a", version: "2", buildVersion: nil, minOSVersion: nil, deviceFamilies: [1, 2])
+        }
         return PhoneModel(store: store, backend: LivePhoneBackend(), reminders: reminders, sources: sources,
-                          ownBundleIdentifier: Sample.ownID, now: { Sample.now })
+                          ownBundleIdentifier: Sample.ownID, now: { Sample.now }, tools: tools)
     }
 
     @Test func eachVersionIsAnnouncedOnce() async throws {
@@ -172,6 +177,8 @@ struct UpdateTests {
         model.apps = model.managedApps(from: model.state?.records ?? [])
         await model.sources.reload()
         model.findUpdates()
+        #expect(model.updatableApps.isEmpty)
+        await model.identifyBuilds()
         let (a, b) = (model.apps[0].id, model.apps[1].id)
         #expect(model.updatableApps.count == 2)
         #expect(model.offersUpdateChoices(for: model.apps[0]))

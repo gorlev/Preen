@@ -76,6 +76,12 @@ enum AppleTVRules {
         families.contains(3) && !families.contains(1) && !families.contains(2)
     }
 
+    /// The same for what is known of a build; nil when it does not say.
+    static func platform(of families: [Int]) -> AppPlatform? {
+        if isForAppleTV(families) { return .tvos }
+        return families.contains(1) || families.contains(2) ? .ios : nil
+    }
+
     /// The one to install on without being asked: the only one, or the one
     /// used last. Nil when the user has to choose.
     static func target(in list: AppleTVList, chosen: AppleTV.ID?) -> AppleTV.ID? {

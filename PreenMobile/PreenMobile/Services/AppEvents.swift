@@ -101,12 +101,17 @@ final class AppEvents: NSObject {
     /// Only reads the sources and posts notifications.
     private func run(_ task: BGTask) {
         let sources = model.sources
-        // The reload ends at once then, and with it the work below.
-        task.expirationHandler = { Task { @MainActor in sources.stopReloading() } }
-        Task {
+        let work = Task {
             await model.checkForUpdates(olderThan: PhoneModel.updateCheckAge)
             scheduleCheck()
             task.setTaskCompleted(success: true)
+        }
+        // What waits for an answer ends at once then, and with it the work.
+        task.expirationHandler = {
+            Task { @MainActor in
+                sources.stopReloading()
+                work.cancel()
+            }
         }
     }
 

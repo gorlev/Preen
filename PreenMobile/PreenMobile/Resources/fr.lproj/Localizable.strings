@@ -466,3 +466,5 @@
 "Kurulum bitti, ama uygulama Apple TV'de görünmüyor. Yeniden deneyin." = "L’installation est terminée, mais l’app n’apparaît pas sur l’Apple TV. Réessayez.";
 "Bu profil tvOS için değil." = "Ce profil n’est pas destiné à tvOS.";
 "Profil eşleştirdiğiniz Apple TV'yi içermiyor. Ayrıntılar'daki UDID'yi geliştirici hesabınıza ekleyip bir Development veya Ad Hoc profili oluşturun." = "Le profil ne contient pas l’Apple TV jumelée. Ajoutez l’UDID indiqué dans Détails à votre compte développeur, puis créez un profil Development ou Ad Hoc.";
+"En düşük tvOS" = "tvOS minimum";
+"%@: %@ sürümü kurulu" = "%@ : version %@ installée";

@@ -41,6 +41,7 @@ private struct AddSource: ViewModifier {
         do {
             try await model.sources.add(address)
             model.findUpdates()
+            Task { await model.identifyBuilds() }
             address = ""
         } catch {
             failure = error.localizedDescription

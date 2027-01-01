@@ -18,6 +18,9 @@ struct SourceList: Codable, Equatable, Sendable {
     /// Sources whose new versions come without a notification. Optional,
     /// because older files do not have it.
     private(set) var muted: [URL]?
+    /// What the builds behind download addresses are for, by bundle id. Only
+    /// for those that were asked. Optional like `muted`.
+    private(set) var platforms: [String: [String: AppPlatform]]?
 
     func contains(_ url: URL) -> Bool { addresses.contains { SourceAddress.isSame($0, url) } }
 
@@ -38,6 +41,13 @@ struct SourceList: Codable, Equatable, Sendable {
     mutating func mute(_ url: URL, _ isOn: Bool) {
         guard isMuted(url) != isOn else { return }
         muted = (muted ?? []).filter { !SourceAddress.isSame($0, url) } + (isOn ? [url] : [])
+    }
+
+    /// Keeps of an app's other builds only those at the `listed` addresses.
+    mutating func note(_ platform: AppPlatform, for link: URL, of bundleIdentifier: String, listed: Set<String>) {
+        var known = (platforms?[bundleIdentifier] ?? [:]).filter { listed.contains($0.key) }
+        known[link.absoluteString] = platform
+        platforms = (platforms ?? [:]).merging([bundleIdentifier: known]) { $1 }
     }
 
     /// Puts these first, in this order. Later additions go to the end.

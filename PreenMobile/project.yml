@@ -211,11 +211,13 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: "Preen, uygulamalarınızı yenilemek için bu cihaza Wi-Fi üzerinden bağlanır."
-        # Never advertised: browsing for it tells whether the Local Network
-        # permission was denied.
+        NSLocalNetworkUsageDescription: "Preen, uygulamalarınızı yenilemek için bu cihaza, tvOS uygulamaları kurmak için de Apple TV'nize Wi-Fi üzerinden bağlanır."
+        # The first is never advertised: browsing for it tells whether the Local
+        # Network permission was denied. The others are Apple TVs.
         NSBonjourServices:
           - _preen-check._tcp
+          - _remotepairing-manual-pairing._tcp
+          - _remotepairing._tcp
         # Looks for new versions in the sources when iOS allows it.
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers:

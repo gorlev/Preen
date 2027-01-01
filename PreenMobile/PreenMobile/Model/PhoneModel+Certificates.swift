@@ -146,8 +146,9 @@ extension PhoneModel {
     }
 
     /// What signing with a certificate needs. The files stay where they are.
-    func provision(with certificate: PhoneCertificate, for target: InstallRules.Target, signing ipa: URL,
-                   options: SigningOptions) async throws -> AppProvision {
+    func provision(with certificate: PhoneCertificate, from certificateStore: CertificateStore? = nil, for target: InstallRules.Target,
+                   signing ipa: URL, options: SigningOptions) async throws -> AppProvision {
+        let certificateStore = certificateStore ?? self.certificateStore
         let files = (certificateStore.p12(of: certificate.id), certificateStore.profile(of: certificate.id))
         guard let password = certificateStore.passwords.password(for: certificate.id),
               store.exists(files.0), store.exists(files.1) else { throw PhoneProblem(certificate: .missing) }
@@ -183,7 +184,7 @@ extension PhoneModel {
 
     func certificate(for choice: SigningChoice?) -> PhoneCertificate? {
         guard case .certificate(let id) = choice else { return nil }
-        return certificates.first { $0.id == id }
+        return (certificates + appleTVs.certificates).first { $0.id == id }
     }
 
     func title(of choice: SigningChoice) -> String { certificate(for: choice)?.name ?? "Apple ID" }
@@ -191,7 +192,7 @@ extension PhoneModel {
     /// What an app can be signed with. An update the user asked for offers
     /// only what iOS accepts in the place of the installed copy.
     func signingChoices(for app: IncomingApp) -> [SigningChoice] {
-        let own = usableCertificates
+        let own = app.isForAppleTV ? appleTVs.certificates(for: app.appleTV, now: now()) : usableCertificates
         // Without anything else, signing in is the way.
         let all = (account != nil || own.isEmpty ? [.appleID] : []) + own.map { SigningChoice.certificate($0.id) }
         guard let requested = apps.first(where: { $0.id == app.requested }) else { return all }
@@ -217,7 +218,7 @@ extension PhoneModel {
     /// The user picked something in the install sheet.
     func choose(_ choice: SigningChoice) {
         guard var app = incoming, installation == nil else { return }
-        remember(choice)
+        if !app.isForAppleTV { remember(choice) }
         app.signer = choice
         installProblem = nil
         incoming = completed(app)

@@ -73,6 +73,8 @@ struct ProfileRequest: Equatable, Sendable {
     var teamID: String
     var deviceUDID: String
     var deviceName: String
+    /// An Apple TV gets a tvOS profile.
+    var deviceKind = Device.Kind.iphone
     var bundleIdentifier: String
     var existingAppID: String?
     var appName: String

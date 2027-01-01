@@ -47,6 +47,7 @@ extension PhoneModel {
         try store.replace(store.pairing, with: draft)
         self.state = state
         certificates = certificateStore.load()
+        appleTVs.load()
         apps = managedApps(from: state.records)
     }
 

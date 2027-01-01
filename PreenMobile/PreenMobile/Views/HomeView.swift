@@ -17,7 +17,7 @@ struct HomeView: View {
     @AppStorage("appSort") private var sort = AppSort.timeLeft
 
     private var plan: HomePlan {
-        HomePlan(apps: model.apps, installing: model.installation?.app, sort: sort, now: model.now())
+        HomePlan(apps: model.apps, installing: model.installation.flatMap { $0.app.isForAppleTV ? nil : $0.app }, sort: sort, now: model.now())
     }
 
     private var isSearching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }

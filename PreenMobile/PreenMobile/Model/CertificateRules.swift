@@ -9,8 +9,29 @@ enum CertificateRules {
     static func certificate(_ identity: SigningIdentity, with profile: ProvisionInfo, udid: String,
                             now: Date) throws -> PhoneCertificate {
         guard identity.expiresAt > now else { throw PhoneProblem(certificate: .expired) }
-        let facts = try check(profile, holds: { $0 == identity.certificate }, udid: udid, now: now)
-        return PhoneCertificate(name: profile.name, commonName: identity.commonName, teamName: profile.teamName,
+        let facts = try check(profile, holds: { $0 == identity.certificate }, now: now)
+        try checkList(of: profile, for: udid)
+        return entry(identity, profile, facts)
+    }
+
+    /// The same for apps on Apple TV, where one of the paired ones has to be in
+    /// the profile.
+    static func certificate(_ identity: SigningIdentity, with profile: ProvisionInfo, appleTVs: [AppleTV.ID],
+                            now: Date) throws -> PhoneCertificate {
+        guard identity.expiresAt > now else { throw PhoneProblem(certificate: .expired) }
+        let facts = try check(profile, holds: { $0 == identity.certificate }, isForAppleTV: true, now: now)
+        var new = entry(identity, profile, facts)
+        guard !profile.provisionsAllDevices else { return new }
+        guard appleTVs.contains(where: profile.lists) else {
+            throw PhoneProblem(.appleTV(.notInProfile), details: appleTVs.map { "UDID: \($0)" }.joined(separator: "\n"))
+        }
+        new.appleTVs = profile.provisionedDevices
+        return new
+    }
+
+    private static func entry(_ identity: SigningIdentity, _ profile: ProvisionInfo,
+                              _ facts: (identifier: String, expiry: Date)) -> PhoneCertificate {
+        PhoneCertificate(name: profile.name, commonName: identity.commonName, teamName: profile.teamName,
                                 serial: identity.serial, applicationIdentifier: facts.identifier,
                                 profileExpiresAt: facts.expiry, certificateExpiresAt: identity.expiresAt)
     }
@@ -19,28 +40,37 @@ enum CertificateRules {
     /// the certificate's own.
     static func extraProfile(_ profile: ProvisionInfo, for identity: SigningIdentity, main: ProvisionInfo, udid: String,
                              now: Date) throws -> ExtraProfile {
-        _ = try check(profile, holds: { $0 == identity.certificate }, udid: udid, now: now)
+        _ = try check(profile, holds: { $0 == identity.certificate }, now: now)
+        try checkList(of: profile, for: udid)
         guard profile.teamIdentifier == main.teamIdentifier else { throw PhoneProblem(certificate: .otherTeam) }
         guard let extra = ExtraProfile(profile) else { throw PhoneProblem(certificate: .profileUnreadable) }
         guard extra.applicationIdentifier != main.applicationIdentifier else { throw PhoneProblem(certificate: .mainAppID) }
         return extra
     }
 
-    private static func check(_ profile: ProvisionInfo, holds certificate: (Data) -> Bool, udid: String,
+    private static func checkList(of profile: ProvisionInfo, for udid: String) throws {
+        guard profile.provisionsAllDevices || profile.lists(device: udid) else {
+            throw PhoneProblem(certificate: .otherPhone, details: "UDID: \(udid)")
+        }
+    }
+
+    private static func check(_ profile: ProvisionInfo, holds certificate: (Data) -> Bool, isForAppleTV: Bool = false,
                               now: Date) throws -> (identifier: String, expiry: Date) {
         guard let identifier = profile.applicationIdentifier, identifier.contains("."),
               let expiry = profile.expirationDate else { throw PhoneProblem(certificate: .profileUnreadable) }
         guard expiry > now else {
             throw PhoneProblem(certificate: .profileExpired, details: expiry.formatted(.iso8601))
         }
-        guard profile.platforms.isEmpty || profile.platforms.contains(where: { $0.lowercased() == "ios" }) else {
-            throw PhoneProblem(certificate: .otherPlatform, details: profile.platforms.joined(separator: ", "))
+        // Early profiles for iOS do not name it.
+        let fits = isForAppleTV ? profile.platforms.contains { $0.lowercased() == "tvos" }
+            : profile.platforms.isEmpty || profile.platforms.contains { $0.lowercased() == "ios" }
+        guard fits else {
+            let details = profile.platforms.joined(separator: ", ")
+            throw isForAppleTV ? PhoneProblem(.appleTV(.profilePlatform), details: details)
+                : PhoneProblem(certificate: .otherPlatform, details: details)
         }
         guard profile.developerCertificates.contains(where: certificate) else { throw PhoneProblem(certificate: .otherCertificate) }
-        if !profile.provisionsAllDevices {
-            guard profile.hasProvisionedDevices else { throw PhoneProblem(certificate: .noDevices) }
-            guard profile.lists(device: udid) else { throw PhoneProblem(certificate: .otherPhone, details: "UDID: \(udid)") }
-        }
+        guard profile.provisionsAllDevices || profile.hasProvisionedDevices else { throw PhoneProblem(certificate: .noDevices) }
         return (identifier, expiry)
     }
 

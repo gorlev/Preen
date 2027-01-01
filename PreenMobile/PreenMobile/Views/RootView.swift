@@ -112,6 +112,8 @@ struct RootView: View {
     /// afterwards.
     private var wanted: Screen? {
         if let sheet = model.sheet { return .work(sheet) }
+        // This one shows how the install is going.
+        if model.phase == .ready, let app = model.incoming, app.isForAppleTV { return .install(app.id) }
         if model.phase != .starting, model.installation == nil, model.activity != .installing {
             if model.phase == .ready, let app = model.incoming { return .install(app.id) }
             if model.installProblem != nil { return .problem }
@@ -125,6 +127,7 @@ struct RootView: View {
         case .work(.localNetwork): ConnectionSheet(isPermission: true, close: closeWork)
         case .work(.signIn): SignInSheet(close: closeWork)
         case .work(.createCertificate): CreateCertificateSheet { model.closeSheet($0) }
+        case .work(.appleTV): PairAppleTVSheet(close: closeWork)
         case .install: InstallContent(install: install, close: closeInstall)
         case .problem: ProblemContent { model.installProblem = nil }
         case .local(.app(let id)): AppSheet(id: id) { local = nil }
@@ -215,7 +218,13 @@ private struct InstallContent: View {
 
     var body: some View {
         Group {
-            if let app = model.incoming ?? app { InstallSheet(app: app, install: install, close: close) }
+            if let app = model.incoming ?? app {
+                if app.isForAppleTV {
+                    AppleTVInstallSheet(app: app, install: install, close: close)
+                } else {
+                    InstallSheet(app: app, install: install, close: close)
+                }
+            }
         }
         .onChange(of: model.incoming, initial: true) { _, new in if let new { app = new } }
     }

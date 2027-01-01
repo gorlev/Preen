@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 /// Both files and the password of a certificate.
 struct AddCertificateSheet: View {
+    /// Kept apart from those for this phone.
+    var isForAppleTV = false
     let close: () -> Void
     @Environment(PhoneModel.self) private var model
     @State private var p12: PickedFile?
@@ -56,7 +58,11 @@ struct AddCertificateSheet: View {
         (isWorking, problem) = (true, nil)
         Task {
             do {
-                try await model.addCertificate(p12: p12.data, password: password, profile: profile.data)
+                if isForAppleTV {
+                    try await model.appleTVs.addCertificate(p12: p12.data, password: password, profile: profile.data, now: model.now())
+                } else {
+                    try await model.addCertificate(p12: p12.data, password: password, profile: profile.data)
+                }
                 close()
             } catch {
                 problem = .from(error)

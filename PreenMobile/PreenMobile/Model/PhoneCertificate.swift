@@ -19,6 +19,9 @@ struct PhoneCertificate: Codable, Identifiable, Equatable, Sendable {
     /// Profiles for extensions with an App ID of their own. Nil in
     /// certificates added with an earlier Preen.
     var extraProfiles: [ExtraProfile]?
+    /// The devices a tvOS profile lists; nil when it allows all of them, and for
+    /// profiles of this phone.
+    var appleTVs: [String]?
 
     /// When apps signed with it stop opening.
     var expiresAt: Date { min(profileExpiresAt, certificateExpiresAt) }
@@ -31,6 +34,11 @@ struct PhoneCertificate: Codable, Identifiable, Equatable, Sendable {
     /// Whether apps with this bundle id may keep it.
     func covers(_ bundleIdentifier: String) -> Bool {
         isWildcard ? bundleIdentifier.hasPrefix(appID.dropLast()) : bundleIdentifier == appID
+    }
+
+    func allows(appleTV id: AppleTV.ID?) -> Bool {
+        guard let appleTVs else { return true }
+        return appleTVs.contains { $0.caseInsensitiveCompare(id ?? "") == .orderedSame }
     }
 
     /// Whether an installed app carries this certificate and App ID, so that

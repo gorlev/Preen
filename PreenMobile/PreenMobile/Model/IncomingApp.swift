@@ -32,6 +32,10 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var requested: ManagedApp.ID?
     /// The installed app this one takes the place of; its data stays.
     var replaces: ManagedApp.ID?
+    /// Where an app for Apple TV goes; nil until the user has chosen one.
+    var appleTV: AppleTV.ID?
+    /// Set once it is there.
+    var installedOnAppleTV: AppleTVApp?
     /// What it is signed with; nil until the model has looked at it.
     var signer: SigningChoice?
     /// The changes made while signing. They start as `startOptions`, those of
@@ -55,6 +59,8 @@ struct Installation: Equatable, Sendable {
     enum Stage: Equatable, Sendable {
         /// 0...1, or nil while the size is unknown.
         case downloading(Double?)
+        /// Only for an Apple TV.
+        case connecting
         case signing
         /// Without Wi-Fi: iOS asks the user first.
         case confirming

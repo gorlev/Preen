@@ -39,6 +39,7 @@ mod appdata;
 mod appleid;
 mod jit;
 mod local;
+mod nearby;
 mod pairing;
 mod phone;
 mod syslog;
@@ -537,6 +538,9 @@ fn is_valid_pairing_pin(pin: &str) -> bool {
 }
 
 async fn discover_apple_tvs() -> Result<Vec<AppleTvCandidate>, String> {
+    if nearby::is_app_browsing() {
+        return nearby::apple_tvs();
+    }
     let daemon = ServiceDaemon::new().map_err(estr)?;
     let receiver = daemon.browse(MANUAL_PAIRING_SERVICE).map_err(estr)?;
     let deadline = tokio::time::Instant::now() + DISCOVERY_TIMEOUT;
@@ -713,6 +717,9 @@ async fn connect(address: SocketAddr) -> Result<TcpStream, String> {
 }
 
 async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
+    if nearby::is_app_browsing() {
+        return nearby::find(alt_irk).await?.ok_or_else(not_on_network);
+    }
     let daemon = ServiceDaemon::new().map_err(estr)?;
     let receiver = daemon.browse(REMOTE_PAIRING_SERVICE).map_err(estr)?;
     let started = Instant::now();
@@ -753,7 +760,11 @@ async fn find_remote_pairing(alt_irk: &[u8]) -> Result<SocketAddr, String> {
         },
         started.elapsed().as_millis()
     ));
-    found.ok_or_else(|| "the paired device was not found on the local network".to_string())
+    found.ok_or_else(not_on_network)
+}
+
+fn not_on_network() -> String {
+    "the paired device was not found on the local network".to_string()
 }
 
 struct RemoteLink {
@@ -947,6 +958,65 @@ fn remote_record_path(directory: &Path, udid: &str) -> PathBuf {
         })
         .collect::<String>();
     directory.join(format!("{safe}.preenpairing"))
+}
+
+/// Returns the Apple TVs with a pairing record, by name:
+/// `[{"udid","name","model","productVersion"}]`, or `{"error":"..."}`. It does
+/// not look for them on the network. "productVersion" is empty when the Apple
+/// TV could not be asked after pairing.
+#[no_mangle]
+pub extern "C" fn preen_idevice_paired_apple_tvs_json() -> *mut c_char {
+    ffi_guard(|| match remote_devices().lock() {
+        Ok(devices) => paired_apple_tvs(devices.values()),
+        Err(error) => err_json(&error.to_string()),
+    })
+}
+
+fn paired_apple_tvs<'a>(devices: impl Iterator<Item = &'a RemoteDevice>) -> String {
+    let mut tvs = devices
+        .filter(|device| device.model.starts_with("AppleTV"))
+        .collect::<Vec<_>>();
+    tvs.sort_by_key(|device| device.name.to_lowercase());
+    let items = tvs
+        .iter()
+        .map(|device| {
+            format!(
+                "{{\"udid\":{},\"name\":{},\"model\":{},\"productVersion\":{}}}",
+                json_str(&device.udid),
+                json_str(&device.name),
+                json_str(&device.model),
+                json_str(&device.product_version)
+            )
+        })
+        .collect::<Vec<_>>();
+    format!("[{}]", items.join(","))
+}
+
+/// Deletes the pairing record of the device with `udid`, here only: the device
+/// keeps this computer or phone in its own list. Returns `{"ok":true}`, also
+/// without a record, or `{"error":"..."}`.
+#[no_mangle]
+pub extern "C" fn preen_idevice_forget_remote_device(udid: *const c_char) -> *mut c_char {
+    let udid = from_c(udid);
+    ffi_guard(|| {
+        let result = forget_remote_device(&udid, REMOTE_STORAGE.get().map(PathBuf::as_path));
+        match result {
+            Ok(()) => "{\"ok\":true}".to_string(),
+            Err(error) => err_json(&error),
+        }
+    })
+}
+
+fn forget_remote_device(udid: &str, directory: Option<&Path>) -> Result<(), String> {
+    // The file first: one that stays would bring the record back.
+    if let Some(directory) = directory {
+        match std::fs::remove_file(remote_record_path(directory, udid)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(estr(error)),
+            _ => {}
+        }
+    }
+    remote_devices().lock().map_err(estr)?.remove(udid);
+    Ok(())
 }
 
 /// Installs the signed .ipa at `ipa_path` onto the device with `udid`.
@@ -1491,6 +1561,47 @@ mod tests {
             remote_record_path(directory, "../../tv:living-room"),
             directory.join("______tv_living-room.preenpairing")
         );
+    }
+
+    fn remote(udid: &str, name: &str, model: &str) -> RemoteDevice {
+        RemoteDevice {
+            udid: udid.into(),
+            name: name.into(),
+            model: model.into(),
+            product_version: "18.2".into(),
+            pairing_file: RpPairingFile::generate(HOST_LABEL),
+        }
+    }
+
+    #[test]
+    fn lists_paired_apple_tvs_only() {
+        let devices = [
+            remote("2", "salon", "AppleTV14,1"),
+            remote("3", "Headset", "RealityDevice14,1"),
+            remote("1", "Bedroom", "AppleTV11,1"),
+        ];
+        let list: serde_json::Value =
+            serde_json::from_str(&paired_apple_tvs(devices.iter())).unwrap();
+        let ids = list.as_array().unwrap().iter().map(|tv| &tv["udid"]);
+        assert_eq!(ids.collect::<Vec<_>>(), ["1", "2"]);
+        assert_eq!(list[0]["productVersion"], "18.2");
+    }
+
+    #[test]
+    fn a_forgotten_device_does_not_come_back() {
+        let directory =
+            std::env::temp_dir().join(format!("preen-forget-test-{}", std::process::id()));
+        let device = remote("forget-test", "Salon", "AppleTV14,1");
+        persist_remote_device(&device, &directory).unwrap();
+        load_remote_devices(&directory).unwrap();
+        let is_known = || remote_devices().lock().unwrap().contains_key("forget-test");
+        assert!(is_known());
+        forget_remote_device("forget-test", Some(&directory)).unwrap();
+        // Also when there is nothing left to forget.
+        forget_remote_device("forget-test", Some(&directory)).unwrap();
+        load_remote_devices(&directory).unwrap();
+        assert!(!is_known());
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 
     fn app_info(entries: &[(&str, plist::Value)]) -> plist::Dictionary {

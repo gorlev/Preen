@@ -187,7 +187,7 @@ private struct CertificateView: View {
     }
 }
 
-private extension View {
+extension View {
     func confirmsRemoval(of certificate: Binding<PhoneCertificate?>, remove: @escaping (PhoneCertificate) -> Void) -> some View {
         alert("“\(certificate.wrappedValue?.name ?? "")” silinsin mi?",
               isPresented: Binding(get: { certificate.wrappedValue != nil }, set: { if !$0 { certificate.wrappedValue = nil } }),

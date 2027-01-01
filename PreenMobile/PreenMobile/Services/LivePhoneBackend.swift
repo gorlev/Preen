@@ -153,8 +153,8 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
         let capabilities = AppleIDService.json(request.capabilities)
         let reply = try await run(on: work) {
             try Self.apple(preen_appleid_provision_shared(request.teamID, request.deviceUDID, request.deviceName,
-                                                          request.bundleIdentifier, request.existingAppID,
-                                                          request.appName, capabilities, request.outputFolder.path), as: Reply.self)
+                                                          request.deviceKind.rawValue, request.bundleIdentifier,
+                                                          request.existingAppID, request.appName, capabilities, request.outputFolder.path), as: Reply.self)
         }
         return AppProvision(p12URL: URL(fileURLWithPath: reply.p12Path), p12Password: reply.p12Password,
                             profileURL: URL(fileURLWithPath: reply.profilePath), bundleIdentifier: reply.bundleIdentifier,

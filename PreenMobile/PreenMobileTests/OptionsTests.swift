@@ -179,7 +179,8 @@ struct OptionsTests {
 
         await model.open(file: try SampleArchive.ipa(families: [3]))
         model.changeOptions { ($0.removeDeviceLimits, $0.supportOlderOS) = (true, true) }
-        #expect(model.incoming?.blocker?.kind == .otherPlatform)
+        // For an Apple TV, whatever the options say.
+        #expect(model.incoming?.isForAppleTV == true && model.incoming?.appleTV == nil)
     }
 
     // MARK: The Mac

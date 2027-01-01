@@ -26,7 +26,7 @@ extension PhoneModel {
         if incoming?.id != app.id {
             // Closed meanwhile.
             discardFile(of: app)
-        } else if isInstalled {
+        } else if isInstalled, incoming?.installedOnAppleTV == nil {
             incoming = nil
         }
     }
@@ -66,7 +66,7 @@ extension PhoneModel {
         let needsDownload = if case .download = app.origin { true } else { false }
         installation = Installation(app: app, stage: needsDownload ? .downloading(nil) : .signing)
         var problem: PhoneProblem?
-        do { try await install(app, mayUseWeb: mayUseWeb) } catch { problem = await explained(error) }
+        do { try await app.isForAppleTV ? installOnAppleTV(app) : install(app, mayUseWeb: mayUseWeb) } catch { problem = await explained(error) }
         if app.preen != nil, problem == nil {
             installation?.stage = .closing
             await quit()
@@ -181,7 +181,7 @@ extension PhoneModel {
     }
 
     /// The .ipa on this phone, downloaded if needed, and checked.
-    private func file(of app: IncomingApp, in folder: URL) async throws -> (URL, IPAFile) {
+    func file(of app: IncomingApp, in folder: URL) async throws -> (URL, IPAFile) {
         let ipa: URL
         switch app.origin {
         case .file(let url):
@@ -211,7 +211,7 @@ extension PhoneModel {
                 throw PhoneProblem(.notFromPreen, details: "\(found.version) (\(found.build)) ≠ \(preen.release.version) (\(preen.release.build))")
             }
         }
-        if let refusal = refusal(of: contents, options: app.options, isPreenRelease: preen != nil) { throw refusal }
+        if let refusal = refusal(of: contents, for: app) { throw refusal }
         let found = contents.metadata.bundleIdentifier
         guard app.bundleIdentifier.isEmpty || app.bundleIdentifier.caseInsensitiveCompare(found) == .orderedSame else {
             throw PhoneProblem(.otherFile, details: "\(found) ≠ \(app.bundleIdentifier)")
@@ -254,7 +254,7 @@ extension PhoneModel {
         return provision
     }
 
-    private func run(_ ipa: URL, _ output: URL, _ provision: AppProvision, _ options: SigningOptions) async throws {
+    func run(_ ipa: URL, _ output: URL, _ provision: AppProvision, _ options: SigningOptions) async throws {
         var options = options
         if let id = options.iconID {
             guard let file = store.iconFile(id) else { throw PhoneProblem(.signing, details: "icon \(id) is missing") }

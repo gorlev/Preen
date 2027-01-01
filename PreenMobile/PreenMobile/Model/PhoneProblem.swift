@@ -64,6 +64,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case signedDifferently
         case certificate(CertificateProblem)
         case pairing(PairingProblem)
+        case appleTV(AppleTVProblem)
         /// A chosen certificate, profile or pairing file.
         case fileUnreadable
         case pictureUnreadable
@@ -215,6 +216,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case .certificate(let problem):
             problem.message
         case .pairing(let problem):
+            problem.message
+        case .appleTV(let problem):
             problem.message
         case .fileUnreadable:
             String(localized: "Dosya okunamadı.")

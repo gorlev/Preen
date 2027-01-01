@@ -14,6 +14,8 @@ enum SampleText {
     }
 
     private static let texts: [String: [String]] = [
+        "Salon": ["Living Room", "Wohnzimmer", "Salón", "Salon"],
+        "Yatak Odası": ["Bedroom", "Schlafzimmer", "Dormitorio", "Chambre"],
         "Örnek Kaynak": [
             "Sample Source",
             "Beispielquelle",

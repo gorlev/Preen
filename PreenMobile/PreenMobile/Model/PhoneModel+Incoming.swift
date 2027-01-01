@@ -105,6 +105,7 @@ extension PhoneModel {
         installProblem = nil
         incoming = completed(app)
         lookForNetworkExtension(in: app)
+        lookForAppleTV(in: app)
     }
 
     /// Reads what is behind a link while the sheet is open.
@@ -138,6 +139,7 @@ extension PhoneModel {
 
     /// Finds the app this one replaces, and whether this phone can do that.
     func completed(_ app: IncomingApp) -> IncomingApp {
+        if app.isForAppleTV { return completedForAppleTV(app) }
         var app = app
         let choices = signingChoices(for: app)
         let signer = app.signer.flatMap { choices.contains($0) ? $0 : nil } ?? defaultChoice(for: app, among: choices)

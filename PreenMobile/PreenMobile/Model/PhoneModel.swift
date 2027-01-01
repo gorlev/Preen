@@ -15,6 +15,8 @@ final class PhoneModel {
         case wifi, localNetwork, signIn
         /// Whether to make a signing certificate for the account.
         case createCertificate
+        /// Pairing an Apple TV.
+        case appleTV
         var id: String { rawValue }
     }
 
@@ -79,6 +81,7 @@ final class PhoneModel {
     let isLocalNetworkDenied: @Sendable () async -> Bool
     let tools: InstallTools
     let certificateStore: CertificateStore
+    let appleTVs: AppleTVModel
     let systemVersion: String
     let running: PhoneAppRelease
     let newestPreen: @Sendable () async -> PublishedPreen?
@@ -107,7 +110,7 @@ final class PhoneModel {
          tools: InstallTools = .live, systemVersion: String? = nil, passwords: PasswordStore = PasswordStore(),
          running: PhoneAppRelease = .running, newestPreen: @escaping @Sendable () async -> PublishedPreen? = { nil },
          isPreenGenuine: @escaping @Sendable (URL, String) -> Bool = { PhoneAppFeed.isSigned($0, by: $1) },
-         quit: @escaping @MainActor () async -> Void = {}) {
+         appleTVs: AppleTVModel? = nil, quit: @escaping @MainActor () async -> Void = {}) {
         self.store = store
         self.backend = backend
         self.reminders = reminders
@@ -121,6 +124,7 @@ final class PhoneModel {
         self.isPreenGenuine = isPreenGenuine
         self.quit = quit
         certificateStore = CertificateStore(store: store, passwords: passwords)
+        self.appleTVs = appleTVs ?? AppleTVModel(store: store, backend: LiveAppleTVBackend(storage: store.appleTVs))
         self.systemVersion = systemVersion ?? UIDevice.current.systemVersion
     }
 
@@ -183,6 +187,7 @@ final class PhoneModel {
             await updateReminders()
         }
         await finishPreenInstall()
+        if phase != .ready { appleTVs.load() }
         // A file that started Preen may have been read before all this.
         if phase != .ready, var app = incoming {
             app.signer = nil
@@ -262,7 +267,7 @@ final class PhoneModel {
     /// A refused Local Network permission looks like any failed connection.
     func explained(_ error: Error) async -> PhoneProblem {
         let problem = PhoneProblem.from(error)
-        guard problem.kind == .device, await isLocalNetworkDenied() else { return problem }
+        guard [.device, .appleTV(.notFound), .appleTV(.unreachable)].contains(problem.kind), await isLocalNetworkDenied() else { return problem }
         return PhoneProblem(.localNetworkDenied, details: problem.details)
     }
 
@@ -366,6 +371,7 @@ final class PhoneModel {
         guard !isBusy else { return }
         await backend.logout()
         do {
+            try await appleTVs.removeEverything()
             try certificateStore.removeEverything()
             try store.removeEverything()
         } catch {

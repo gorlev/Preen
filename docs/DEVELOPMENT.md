@@ -305,6 +305,23 @@ the `Localizable.stringsdict` files (`NSStringDeviceSpecificRuleType`); in the M
 iOS opens another app only by a URL scheme. Both apps therefore add `preen-app-<bundle id>` to
 what they sign (`addsOpenScheme`), and `AppLink` picks the link for the Open button.
 
+### Apple TV from the phone
+
+The phone pairs with an Apple TV and installs tvOS apps on it with the same Rust code as the Mac:
+pairing, the RemotePairing link and its userspace TCP stack, so no VPN is involved.
+
+- iOS gives raw multicast only to apps with a special entitlement. `Services/NearbyServices.swift`
+  therefore browses with the system's Bonjour API and hands the resolved services to
+  `src/nearby.rs`, where the paired device is found by its auth tag. It has to browse for as long
+  as a call that looks for an Apple TV runs; `LiveAppleTVBackend` sees to that. The Mac never
+  hands anything over and keeps using `mdns-sd`. Both service types are in `NSBonjourServices`.
+- `Model/AppleTVModel.swift` has pairing, the list (`apple-tv.json`) and the tvOS certificates,
+  each in a place of its own. Pairing records are in the `AppleTV` folder, protected like the rest.
+- `Model/PhoneModel+AppleTV.swift` installs. An app counts as one for Apple TV only when its
+  `UIDeviceFamily` has 3 and neither 1 nor 2. Nothing of it reaches `phone.json` or
+  `phone-state.json`. Every install and listing opens a new link.
+- Apps on an Apple TV are not renewed; installing again extends them.
+
 ## Third-party licenses
 
 Preen.app contains code under MIT, BSD, Apache-2.0, MPL-2.0, zlib and LGPL licenses (Sparkle,

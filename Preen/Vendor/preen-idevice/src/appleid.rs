@@ -1844,6 +1844,8 @@ async fn provision(
 /// ever revoked and no key is created. Only an app with push notifications may
 /// get a new one, a distribution certificate for the stored key.
 ///
+/// `device_kind` is "appletv" for an app that goes to an Apple TV.
+///
 /// The result has "applicationIdentifier" and "certificateSerials" of the
 /// profile in addition.
 #[no_mangle]
@@ -1851,6 +1853,7 @@ pub extern "C" fn preen_appleid_provision_shared(
     team_id: *const c_char,
     device_udid: *const c_char,
     device_name: *const c_char,
+    device_kind: *const c_char,
     bundle_id: *const c_char,
     existing_app_id: *const c_char,
     app_name: *const c_char,
@@ -1860,6 +1863,7 @@ pub extern "C" fn preen_appleid_provision_shared(
     let team_id = from_c(team_id);
     let udid = from_c(device_udid);
     let device_name = from_c(device_name);
+    let device_kind = from_c(device_kind);
     let bundle_id = from_c(bundle_id).trim().to_string();
     let existing_app_id =
         Some(from_c(existing_app_id).trim().to_string()).filter(|id| !id.is_empty());
@@ -1873,7 +1877,7 @@ pub extern "C" fn preen_appleid_provision_shared(
                 &team_id,
                 &udid,
                 &device_name,
-                false,
+                device_kind == "appletv",
                 &bundle_id,
                 existing_app_id.as_deref(),
                 &app_name,

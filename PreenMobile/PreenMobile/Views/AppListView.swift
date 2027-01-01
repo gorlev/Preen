@@ -197,6 +197,7 @@ extension Installation.Stage {
         case .downloading(let part?):
             String(localized: "İndiriliyor, \(part.formatted(.percent.precision(.fractionLength(0)).locale(DayText.locale)))")
         case .downloading(nil): String(localized: "İndiriliyor")
+        case .connecting: String(localized: "Apple TV'ye bağlanılıyor")
         case .signing: String(localized: "İmzalanıyor")
         case .confirming: String(localized: "Onayınız bekleniyor")
         case .installing: String(localized: "Kuruluyor")

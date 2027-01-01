@@ -41,6 +41,23 @@ char *preen_idevice_submit_apple_tv_pairing_pin(const char *pin);
 // Cancels an in-progress pairing session. Safe to call repeatedly.
 char *preen_idevice_cancel_apple_tv_pairing(void);
 
+// Passes the Bonjour services the app itself has found, in place of the ones
+// before. For iOS, which does not let this library browse: there the calls
+// that look for an Apple TV see only what was passed here, so keep browsing for
+// _remotepairing-manual-pairing._tcp and _remotepairing._tcp while one runs.
+// JSON: [{"type","name","port","addresses":[{"ip","scope"}],"txt":{}}], scope
+// being the interface index of a link-local address. The Mac app must not call
+// it. Returns {"ok":true} or {"error":"..."}.
+char *preen_idevice_set_nearby_services(const char *services);
+
+// The Apple TVs with a pairing record, without looking for them:
+// [{"udid","name","model","productVersion"}] or {"error":"..."}.
+char *preen_idevice_paired_apple_tvs_json(void);
+
+// Deletes a pairing record here; the device still lists this computer or
+// phone. Returns {"ok":true}, also without a record, or {"error":"..."}.
+char *preen_idevice_forget_remote_device(const char *udid);
+
 // Pairs an iPhone or iPad for wireless use without a cable (iOS 27 and later).
 // Makes this Mac show up on the device under Settings > Privacy & Security >
 // Developer Mode > Devices as host_name (empty: "Preen") for up to five
@@ -338,10 +355,13 @@ char *preen_appleid_renew_profile(const char *team_id, const char *device_udid,
 /// belongs to none of the team's certificates, the call fails with kind
 /// "certificateMissing" before anything was changed. The result has
 /// "applicationIdentifier" and "certificateSerials" of the profile in addition;
-/// serials are uppercase hex without leading zeros.
+/// serials are uppercase hex without leading zeros. `device_kind` is as for
+/// preen_appleid_provision: "appletv" registers the device as an Apple TV and
+/// makes a tvOS profile.
 char *preen_appleid_provision_shared(const char *team_id,
                                      const char *device_udid,
                                      const char *device_name,
+                                     const char *device_kind,
                                      const char *bundle_id,
                                      const char *existing_app_id,
                                      const char *app_name,

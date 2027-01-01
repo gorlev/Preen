@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var confirmsRemoval = false
     #if DEBUG
+    @State private var opensAppleTV = [.appletv, .appletvs].contains(SampleScreen.requested)
     @State private var opensCertificates = SampleScreen.requested == .certificates || SampleScreen.requested == .addcertificate
     #endif
 
@@ -20,6 +21,10 @@ struct SettingsView: View {
                         NavigationLink { CertificateListView() } label: {
                             SettingRow(symbol: "signature", title: "Sertifikalar",
                                        value: model.certificates.isEmpty ? "" : "\(model.certificates.count)")
+                        }
+                        NavigationLink { AppleTVView() } label: {
+                            SettingRow(symbol: "appletv", title: "Apple TV",
+                                       value: model.appleTVs.list.tvs.isEmpty ? "" : "\(model.appleTVs.list.tvs.count)")
                         }
                         NavigationLink { AutomaticRenewalView() } label: {
                             SettingRow(symbol: "clock.arrow.2.circlepath", title: "Otomatik Yenileme", value: "")
@@ -43,6 +48,7 @@ struct SettingsView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             #if DEBUG
             .navigationDestination(isPresented: $opensCertificates) { CertificateListView() }
+            .navigationDestination(isPresented: $opensAppleTV) { AppleTVView() }
             #endif
         }
     }

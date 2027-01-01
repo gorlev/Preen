@@ -9,6 +9,7 @@ enum SampleScreen: String, CaseIterable {
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
     case options, toonew, webinstall, webinstalled
+    case appletv, appletvs, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvmany, tvinstalling, tvdone
 
     static let requested: SampleScreen? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -30,7 +31,8 @@ enum SampleData {
         }
         let store = PhoneStore(root: FileManager.default.temporaryDirectory
             .appending(path: "Sample-\(UUID().uuidString)", directoryHint: .isDirectory))
-        return PhoneModel(store: store, backend: backend, reminders: SilentReminders(), ownBundleIdentifier: ownID)
+        return PhoneModel(store: store, backend: backend, reminders: SilentReminders(), ownBundleIdentifier: ownID,
+                          appleTVs: AppleTVModel(store: store, backend: FakeAppleTVBackend()))
     }
 
     /// Puts the model into the state; returns the sheet the user would open.
@@ -61,7 +63,7 @@ enum SampleData {
     static func tab(for screen: SampleScreen) -> AppTab {
         switch screen {
         case .sources, .source, .storeapp, .nosources: .sources
-        case .settings, .certificates, .addcertificate: .settings
+        case .settings, .certificates, .addcertificate, .appletv, .appletvs, .pairtv, .pairtvcode, .pairtvfailed: .settings
         default: .apps
         }
     }
@@ -133,6 +135,8 @@ enum SampleData {
             model.activity = .installing
             model.installation = Installation(app: film, stage: .signing)
         case .webinstalled: model.installProblem = PhoneProblem(.webInstallUnconfirmed)
+        case .appletv, .appletvs, .pairtv, .pairtvcode, .pairtvfailed, .tvnone, .tvone, .tvmany, .tvinstalling, .tvdone:
+            showAppleTV(screen, on: model, now: now)
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
         case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }
@@ -148,6 +152,34 @@ enum SampleData {
         certificates[0].extraProfiles = [ExtraProfile(name: SampleText.of("Örnek Test"), applicationIdentifier: "TEAM.org.example.notes.widget",
                                                       expiresAt: now.addingTimeInterval(180 * 86_400))]
         return certificates
+    }
+
+    // MARK: Apple TV
+
+    private static func showAppleTV(_ screen: SampleScreen, on model: PhoneModel, now: Date) {
+        let (salon, bedroom) = (AppleTV(id: "TV1", name: SampleText.of("Salon"), systemVersion: "26.1"),
+                                AppleTV(id: "TV2", name: SampleText.of("Yatak Odası"), systemVersion: "26.1"))
+        let appleTVs = model.appleTVs
+        if ![.appletv, .tvnone].contains(screen) { appleTVs.list.tvs = [salon] }
+        if [.appletvs, .tvmany].contains(screen) { appleTVs.list.tvs.append(bedroom) }
+        let installed = [(SampleText.of("Film Rafı"), 6.0), (SampleText.of("Radyo"), -1)].map { name, days in
+            AppleTVApp(bundleIdentifier: name, originalIdentifier: name, name: name, version: "1", appleTV: "TV1", installedAt: now,
+                       expiresAt: now.addingTimeInterval(days * 86_400))
+        }
+        if screen == .appletvs { appleTVs.list.apps = installed }
+        appleTVs.candidates = [AppleTVCandidate(id: "1", name: salon.name)]
+        if screen == .pairtvcode { appleTVs.pairing = .awaitingCode(salon.name) }
+        if screen == .pairtvfailed { appleTVs.pairing = .failed(PhoneProblem(.appleTV(.wrongCode), details: "SRP auth failed")) }
+        if [.pairtv, .pairtvcode, .pairtvfailed].contains(screen) { model.sheet = .appleTV }
+        guard [.tvnone, .tvone, .tvmany, .tvinstalling, .tvdone].contains(screen) else { return }
+        var app = film
+        app.families = [3]
+        app = model.completed(app)
+        if screen == .tvdone { app.installedOnAppleTV = installed[0] }
+        model.incoming = app
+        guard screen == .tvinstalling else { return }
+        model.activity = .installing
+        model.installation = Installation(app: app, stage: .connecting)
     }
 
     // MARK: Apps

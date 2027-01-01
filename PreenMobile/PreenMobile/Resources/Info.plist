@@ -65,9 +65,11 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_preen-check._tcp</string>
+		<string>_remotepairing-manual-pairing._tcp</string>
+		<string>_remotepairing._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Preen, uygulamalarınızı yenilemek için bu cihaza Wi-Fi üzerinden bağlanır.</string>
+	<string>Preen, uygulamalarınızı yenilemek için bu cihaza, tvOS uygulamaları kurmak için de Apple TV'nize Wi-Fi üzerinden bağlanır.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

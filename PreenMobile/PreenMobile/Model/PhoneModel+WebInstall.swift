@@ -7,7 +7,7 @@ extension PhoneModel {
     /// Whether `app` would be installed this way now. The install sheet says
     /// so, and what is sent for it, before the user agrees.
     func installsFromWeb(_ app: IncomingApp) -> Bool {
-        guard isOnWiFi == false else { return false }
+        guard isOnWiFi == false, !app.isForAppleTV else { return false }
         let signer = app.signer ?? .appleID
         let replaced = app.replaces.flatMap { id in apps.first { $0.id == id } }
         let team = (try? target(for: app, signedWith: signer, replacing: replaced))?.teamID ?? state?.account?.teamID

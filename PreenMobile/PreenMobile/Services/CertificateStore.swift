@@ -8,8 +8,9 @@ import Security
 struct CertificateStore: Sendable {
     let store: PhoneStore
     let passwords: PasswordStore
+    var folderName = "Certificates"
 
-    private var folder: URL { store.root.appending(path: "Certificates", directoryHint: .isDirectory) }
+    private var folder: URL { store.root.appending(path: folderName, directoryHint: .isDirectory) }
     private var list: URL { folder.appending(path: "certificates.json") }
     func p12(of id: UUID) -> URL { folder.appending(path: "\(id.uuidString).p12") }
     func profile(of id: UUID) -> URL { folder.appending(path: "\(id.uuidString).mobileprovision") }

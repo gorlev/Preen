@@ -7,6 +7,68 @@
     <language>en</language>
     <!-- Releases, newest first. Entries are added by scripts/release-appcast.sh; see docs/RELEASING.md. -->
     <item>
+      <title>Preen 0.7.0</title>
+      <pubDate>Sat, 02 Jan 2027 11:12:43 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:fullReleaseNotesLink>https://github.com/gorlev/Preen/releases/tag/v0.7.0</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[
+### Added
+- **Installing on the iPhone without Wi-Fi:** Preen for iPhone can install or update a single app
+  over mobile data when it is signed with your own certificate or a paid Apple ID. iOS asks you to
+  confirm, and Preen checks the result the next time the phone is on Wi-Fi. For this the app's
+  name, bundle ID and version are sent to `install.getpreen.app`, which does not store them.
+- **Apple TV from the iPhone:** Preen for iPhone pairs with an Apple TV on the same Wi-Fi, signs
+  tvOS apps and installs them there, without the Mac. The name, the version and the extensions of
+  an app can be changed on the way, and Preen remembers this for the next version. Apps signed
+  with an Apple ID can be renewed from the phone without installing them again, and Preen reminds
+  you before one runs out. Renewing on the iPhone, by hand or with the shortcut, also extends the
+  Apple TV apps that run out soon, when the Apple TV is on.
+- **A second copy of an app:** install an app again next to the first, for example for a second
+  account, on the iPhone and the Mac. The copy has its own name, data and login, and is renewed and
+  updated on its own. Some apps do not work as a copy. With your own certificate this needs a
+  profile that is valid for all apps (wildcard).
+- **Help with problems:** many messages now have a button for the step that helps, such as signing
+  in again, trying again or looking for an update. You can share (iPhone) or copy (Mac) a short
+  report without account, device and app names. Preen never sends it anywhere by itself.
+- **Extension profiles:** a certificate of your own can have further profiles for app extensions
+  with an App ID of their own. Preen picks the one that fits each extension, on the Mac and on the
+  iPhone, and keeps them in backups.
+- Apps with a VPN can be signed with a **paid Apple ID**. When an app or one of its extensions
+  asks for Network Extensions or Access Wi-Fi Information, Preen turns these on for its App ID,
+  and an app with a VPN gets an App ID and a profile for each of its extensions. Renewing on the
+  iPhone renews all of these profiles. No other app changes.
+- **Sign for notifications**, an option for paid Apple IDs on the Mac and the iPhone. Preen gets a
+  distribution certificate and an Ad Hoc profile, turns on Push Notifications for the App ID and
+  keeps the app's own bundle ID, which some apps such as Regram need to receive push
+  notifications. Such an app cannot be next to its App Store version or be opened with JIT.
+- With a free account, Preen says before the install that an app's VPN will not work, because
+  Apple allows it only with a paid account.
+
+### Changed
+- Apple TV apps signed with an Apple ID are refreshed from the Mac with a new profile instead of a
+  new install. Preen installs again when that is not enough.
+- On the Mac, "Install as a separate app" is now "Install as second copy" and picks the bundle ID
+  and the name for you.
+- Exported diagnostics no longer contain team IDs.
+
+### Fixed
+- Preen no longer says that the password is wrong when Apple refuses a sign-in for another reason.
+  It shows Apple's own message and can look for a Preen update.
+- Error messages on the iPhone and the Mac name a cause only when it is known.
+- Pairing a device wirelessly with a second Mac or with Preen for iPhone no longer ends its pairing
+  with the first one. A device that forgot this Mac is now reported as such.
+- Preen for iPhone no longer takes the tvOS build of an app in a source for the iOS app with the
+  same bundle ID on your iPhone. It had offered to open the iOS app, or to update it with the tvOS
+  build. Apps for Apple TV are now labeled.
+- Preen for iPhone can update apps signed under the wildcard App ID of your paid Apple ID. It had
+  said that they were signed with another identity, or had put a second copy next to them.
+]]></description>
+      <enclosure url="https://github.com/gorlev/Preen/releases/download/v0.7.0/Preen-0.7.0.dmg" type="application/octet-stream" sparkle:edSignature="xIrzoUzv2lBXkHL8BTvLcm/L4aCBSloSMF8T0MyIBZJoOIo0xEjf8n6iSIZmOJ168MCeq3dD3+jzGkXkWVIvDQ==" length="22642808"/>
+    </item>
+    <item>
       <title>Preen 0.6.1</title>
       <pubDate>Fri, 01 Jan 2027 21:41:50 +0000</pubDate>
       <sparkle:version>8</sparkle:version>

@@ -16,6 +16,16 @@
       "tintColor": "#5A6CF2",
       "versions": [
         {
+          "version": "0.7.0",
+          "buildVersion": "202701021007",
+          "date": "2027-01-02T11:12:43Z",
+          "downloadURL": "https://github.com/gorlev/Preen/releases/download/v0.7.0/Preen-iOS-0.7.0.ipa",
+          "size": 11855849,
+          "minOSVersion": "17.4",
+          "edSignature": "fKJQNVfaI2QAeBcYabTqPmSJJfLjoTuFSkSVKasPsxyjlz8lo+hwiXa2XmvxQjvPHWFF+PIfgOUKO9UwJxq+Bg==",
+          "localizedDescription": "Install apps on an Apple TV from the iPhone and renew them. Install over mobile data. Keep a second copy of an app. Clearer help when something goes wrong."
+        },
+        {
           "version": "0.6.1",
           "buildVersion": "202701012140",
           "date": "2027-01-01T21:41:51Z",

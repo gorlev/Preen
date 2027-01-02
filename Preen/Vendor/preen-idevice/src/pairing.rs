@@ -20,14 +20,14 @@ use std::thread;
 use std::time::Duration;
 
 use idevice::remote_pairing::{
-    PairableHost, PairableHostInfo, RpPairingFile, RpPairingSocket, PAIRABLE_HOST_SERVICE_TYPE,
+    PairableHost, PairableHostInfo, RpPairingSocket, PAIRABLE_HOST_SERVICE_TYPE,
 };
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 use tokio::net::TcpListener;
 
 use crate::{
     err_json, estr, from_c, into_c, pairing_session, panic_message, register_remote_device,
-    block_on, PairingPhase, RemoteDevice, HOST_LABEL,
+    block_on, new_identity, PairingPhase, RemoteDevice, HOST_LABEL,
 };
 
 /// How long Preen stays visible on the device's list of computers.
@@ -163,7 +163,7 @@ async fn accept_device(host_name: &str, generation: u64) -> Result<RemoteDevice,
 
     // A fresh identity for every session: a device that paired before simply
     // sees a new computer and pairs again.
-    let identity = RpPairingFile::generate(HOST_LABEL);
+    let identity = new_identity();
     let info = PairableHostInfo::generate(host_name, mac_model());
     let _advertisement = Advertisement::start(&info, identity.identifier(), port)?;
 

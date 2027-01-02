@@ -27,7 +27,7 @@ extension PhoneProblem {
         case .noPlace: .openApps
         case .certificate(let problem): Self.action(for: problem)
         case .appleTV(.profilePlatform), .appleTV(.notInProfile): .openCertificates
-        case .appleTV(.recordMissing): .openAppleTVs
+        case .appleTV(.recordMissing), .appleTV(.pairingRejected): .openAppleTVs
         default: nil
         }
     }

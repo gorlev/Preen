@@ -21,8 +21,12 @@ extension PhoneModel {
 
     /// The copies there are already, in the order of their numbers.
     func copies(of app: IncomingApp) -> [ManagedApp] {
-        guard !app.bundleIdentifier.isEmpty else { return [] }
-        return apps.filter { AppCopies.isCopy($0.record.bundleIdentifier, of: app.bundleIdentifier) }
+        copies(of: app.bundleIdentifier)
+    }
+
+    func copies(of bundleIdentifier: String) -> [ManagedApp] {
+        guard !bundleIdentifier.isEmpty else { return [] }
+        return apps.filter { AppCopies.isCopy($0.record.bundleIdentifier, of: bundleIdentifier) }
             .sorted { $0.record.bundleIdentifier.localizedStandardCompare($1.record.bundleIdentifier) == .orderedAscending }
     }
 

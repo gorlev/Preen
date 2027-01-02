@@ -135,7 +135,7 @@ struct StoreAction: View {
                 Text(model.isUnconfirmed(app) ? "Doğrulanmadı" : "Kurulu").font(.headline).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 54)
             }
             HStack(spacing: 12) {
-                RemoveButton(app: app) {}
+                RemoveButton(app: app, copies: model.copies(of: listing.app.bundleIdentifier)) {}
                 if model.offersCopy(of: listing) {
                     Button("İkinci Kopya Kur") { model.offerCopy(of: listing) }
                         .buttonStyle(TextButtonStyle())

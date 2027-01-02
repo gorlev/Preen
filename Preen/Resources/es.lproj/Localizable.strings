@@ -425,6 +425,7 @@
 "%@ üzerindeki uygulama yeniden imzalanıp kuruldu." = "Se ha vuelto a firmar e instalar la app en %@.";
 "%@ üzerindeki uygulamanın süresi uzatıldı." = "La app de %@ ahora dura más tiempo.";
 "%@ yanıt vermedi. Açık ve bu Mac'le aynı ağda olduğundan emin olun." = "%@ no ha respondido. Comprueba que esté encendido y en la misma red que este Mac.";
+"Cihaz bu Mac'in eşleştirmesini artık tanımıyor. Cihazlar'da Cihaz Ekle… ile yeniden eşleştirin." = "El dispositivo ya no reconoce el enlace con este Mac. Vuelve a enlazarlo en Dispositivos con “Añadir dispositivo…”.";
 "%@ yenilenemedi" = "No se pudo renovar %@";
 "Yenilenecek kurulum yok" = "No hay instalaciones que renovar";
 "Yenilenecek Kurulumlar" = "Próximas renovaciones";

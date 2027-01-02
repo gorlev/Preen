@@ -176,6 +176,7 @@
 "Süresi %@ tarihinde doldu." = "Caducó el %@.";
 "%@, kaldır" = "Eliminar %@";
 "%@ kaldırılsın mı?" = "¿Eliminar %@?";
+"Hangisi kaldırılsın?" = "¿Cuál quieres eliminar?";
 "Kaldır" = "Eliminar";
 "Bu bir kaynak adresi değil. Adres “ornek.com/apps.json” gibi görünür." = "Esto no es una dirección de fuente. Tiene este aspecto: «example.com/apps.json».";
 "Bu kaynak listede zaten var." = "Esta fuente ya está en la lista.";

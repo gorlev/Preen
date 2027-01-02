@@ -72,6 +72,7 @@ struct AppleTVRulesTests {
         #expect(kind("misagent: timeout") == .appleTV(.unreachable))
         #expect(kind("MismatchedApplicationIdentifierEntitlement") == .appleTV(.signedDifferently))
         #expect(kind("the device has no wireless pairing") == .appleTV(.recordMissing))
+        #expect(kind("Pair verify failed") == .appleTV(.pairingRejected))
         #expect(AppleTVRules.problem(PhoneProblem(.noSpace)).kind == .noSpace)
         #expect(AppleTVRules.pairingProblem("SRP auth failed", sentCode: true).kind == .appleTV(.wrongCode))
         #expect(AppleTVRules.pairingProblem("Pairing rejected: busy", sentCode: false).kind == .appleTV(.notPaired))

@@ -12,6 +12,7 @@ private final class FakeProfiles: @unchecked Sendable {
     var apps: [DeviceApp] = []
     /// From this request for the apps on, the Apple TV no longer answers.
     var sleepsAfter = Int.max
+    var refusal = "was not found on the local network"
     var renewed: Result<RenewedProfile, Error>
     var installError: Error?
     var shown: [InstalledProfile] = []
@@ -27,7 +28,7 @@ private final class FakeProfiles: @unchecked Sendable {
             apps: { _ in
                 let count = self.lock.withLock { self.listings += 1; return self.listings }
                 self.note("apps")
-                guard count <= self.sleepsAfter else { throw DeviceServiceError.backend("was not found on the local network") }
+                guard count <= self.sleepsAfter else { throw DeviceServiceError.backend(self.refusal) }
                 return self.apps
             },
             renewProfile: { request in
@@ -171,6 +172,15 @@ struct AppleTVRenewalTests {
         let asleep = try await renew(makeModel())
         #expect(asleep.stage == .failed && asleep.message.contains("Salon") && asleep.message != reinstalls)
         #expect(fake.log == ["apps", "apps"])
+    }
+
+    @Test("One that forgot this Mac has to be paired again")
+    func forgotten() async throws {
+        fake.sleepsAfter = 0
+        fake.refusal = "Pair verify failed"
+        let job = try await renew(makeModel())
+        #expect(job.stage == .failed && job.problem == .other)
+        #expect(job.message == DeviceServiceError.backend("Pair verify failed").localizedDescription && job.message != fake.refusal)
     }
 
     @Test("Nor is one that falls asleep on the way")

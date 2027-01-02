@@ -134,5 +134,5 @@ extension PhoneModel {
 
 private extension PhoneProblem {
     /// Whether the next app on the same Apple TV would fail as well.
-    var isAboutTheAppleTV: Bool { [.appleTV(.notFound), .appleTV(.unreachable), .appleTV(.appMissing)].contains(kind) }
+    var isAboutTheAppleTV: Bool { [.appleTV(.notFound), .appleTV(.unreachable), .appleTV(.pairingRejected), .appleTV(.appMissing)].contains(kind) }
 }

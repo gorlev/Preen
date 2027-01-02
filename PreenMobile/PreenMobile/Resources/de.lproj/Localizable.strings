@@ -176,6 +176,7 @@
 "Süresi %@ tarihinde doldu." = "Am %@ abgelaufen.";
 "%@, kaldır" = "%@ entfernen";
 "%@ kaldırılsın mı?" = "%@ entfernen?";
+"Hangisi kaldırılsın?" = "Welche App soll entfernt werden?";
 "Kaldır" = "Entfernen";
 "Bu bir kaynak adresi değil. Adres “ornek.com/apps.json” gibi görünür." = "Das ist keine Quellenadresse. Sie sieht etwa so aus: „example.com/apps.json“.";
 "Bu kaynak listede zaten var." = "Diese Quelle ist schon in der Liste.";

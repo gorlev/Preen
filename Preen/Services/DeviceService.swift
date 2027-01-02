@@ -22,7 +22,16 @@ enum DeviceServiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .backend where isPairingRejected:
+            return String(localized: "Cihaz bu Mac'in eşleştirmesini artık tanımıyor. Cihazlar'da Cihaz Ekle… ile yeniden eşleştirin.")
         case .backend(let m): return m
+        }
+    }
+
+    /// It answered, but forgot this Mac.
+    var isPairingRejected: Bool {
+        switch self {
+        case .backend(let message): message.contains("Pair verify failed")
         }
     }
 }

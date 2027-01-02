@@ -300,6 +300,16 @@
 			<string>Installation finished, but the app isn’t on this iPhone. Try again.</string>
 		</dict>
 	</dict>
+	<key>Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>The Apple TV no longer recognizes this iPad’s pairing. Forget the Apple TV in Settings and pair it again.</string>
+			<key>other</key>
+			<string>The Apple TV no longer recognizes this iPhone’s pairing. Forget the Apple TV in Settings and pair it again.</string>
+		</dict>
+	</dict>
 	<key>Uygulama ve içindeki veriler bu iPhone'dan silinir.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

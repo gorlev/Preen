@@ -9,7 +9,7 @@ enum SampleScreen: String, CaseIterable {
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case signinrefused, problemdetails, problemupdate, problempairing
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
-    case options, toonew, webinstall, webinstalled, secondcopy, copies, storecopy
+    case options, toonew, webinstall, webinstalled, secondcopy, copies, storecopy, storecopies
     case appletv, appletvs, tvrenewal, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvoptions, tvmany, tvinstalling, tvdone
 
     static let requested: SampleScreen? = {
@@ -63,7 +63,7 @@ enum SampleData {
 
     static func tab(for screen: SampleScreen) -> AppTab {
         switch screen {
-        case .sources, .source, .storeapp, .storecopy, .nosources: .sources
+        case .sources, .source, .storeapp, .storecopy, .storecopies, .nosources: .sources
         case .settings, .certificates, .addcertificate, .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed: .settings
         default: .apps
         }
@@ -161,7 +161,7 @@ enum SampleData {
         case .problempairing:
             model.installProblem = PhoneProblem(.appleTV(.recordMissing), details: "the device has no wireless pairing")
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
-        case .certificates, .addcertificate, .sources, .source, .storeapp, .storecopy, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
+        case .certificates, .addcertificate, .sources, .source, .storeapp, .storecopy, .storecopies, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }
         return nil
     }
@@ -224,6 +224,9 @@ enum SampleData {
         case .install, .installing, .options, .toonew: return [preen, podcast]
         case .secondcopy: return [preen, notes]
         case .storecopy: return [preen, app(SampleText.of("Film Rafı"), "org.example.film.TEAM", days: 5, now: now)]
+        case .storecopies:
+            let film = app(SampleText.of("Film Rafı"), "org.example.film.TEAM", days: 5, now: now)
+            return [preen, film, app(AppCopies.name(of: film.name, number: 2), "org.example.film.copy2.TEAM", days: 6, now: now)]
         case .copies: return [preen, notes, app(AppCopies.name(of: notes.name, number: 2), "org.example.notes.copy2.TEAM", days: 6, now: now)]
         case .later:
             var other = app(SampleText.of("Film Rafı"), "org.example.films.OTHER", days: 340, now: now)
@@ -288,7 +291,7 @@ enum SampleData {
     static func path(for screen: SampleScreen) -> [StorePlace] {
         switch screen {
         case .source: [.source(SampleStore.address)]
-        case .storeapp, .storecopy: [.app(source: SampleStore.address, id: SampleStore.filmAppID)]
+        case .storeapp, .storecopy, .storecopies: [.app(source: SampleStore.address, id: SampleStore.filmAppID)]
         default: []
         }
     }

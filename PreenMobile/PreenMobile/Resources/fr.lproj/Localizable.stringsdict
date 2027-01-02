@@ -300,6 +300,16 @@
 			<string>L’installation est terminée, mais l’app n’apparaît pas sur cet iPhone. Réessayez.</string>
 		</dict>
 	</dict>
+	<key>Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>L’Apple TV ne reconnaît plus le jumelage avec cet iPad. Oubliez-la dans Réglages, puis jumelez-la à nouveau.</string>
+			<key>other</key>
+			<string>L’Apple TV ne reconnaît plus le jumelage avec cet iPhone. Oubliez-la dans Réglages, puis jumelez-la à nouveau.</string>
+		</dict>
+	</dict>
 	<key>Uygulama ve içindeki veriler bu iPhone'dan silinir.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

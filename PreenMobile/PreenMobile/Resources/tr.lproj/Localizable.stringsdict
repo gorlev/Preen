@@ -92,6 +92,16 @@
 			<string>Kurulum bitti, ama uygulama bu iPhone'da görünmüyor. Yeniden deneyin.</string>
 		</dict>
 	</dict>
+	<key>Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Apple TV bu iPad'in eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</string>
+			<key>other</key>
+			<string>Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</string>
+		</dict>
+	</dict>
 	<key>Uygulama ve içindeki veriler bu iPhone'dan silinir.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

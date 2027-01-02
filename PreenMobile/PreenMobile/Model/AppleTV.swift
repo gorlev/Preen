@@ -160,6 +160,7 @@ enum AppleTVRules {
             return problem.kind == .device ? PhoneProblem(.appleTV(.unreachable)) : problem
         }
         if details.contains("was not found on the local network") { return PhoneProblem(.appleTV(.notFound), details: details) }
+        if details.contains("Pair verify failed") { return PhoneProblem(.appleTV(.pairingRejected), details: details) }
         if ["no wireless pairing", "no identity key"].contains(where: details.contains) {
             return PhoneProblem(.appleTV(.recordMissing), details: details)
         }
@@ -209,6 +210,8 @@ enum AppleTVProblem: Equatable, Sendable {
     case otherDevice
     /// Its pairing record is gone.
     case recordMissing
+    /// It no longer knows this phone.
+    case pairingRejected
     /// An app from a source or link turned out to be one for Apple TV.
     case appIsForAppleTV
     /// An app for iPhone or iPad.
@@ -246,6 +249,7 @@ enum AppleTVProblem: Equatable, Sendable {
         case .wrongCode: String(localized: "Kod yanlış. Yeniden deneyin, Apple TV yeni bir kod gösterir.")
         case .notPaired: String(localized: "Eşleştirme tamamlanamadı. Apple TV'de eşleştirme ekranını açık tutup yeniden deneyin.")
         case .otherDevice: String(localized: "Bu aygıt bir Apple TV değil.")
+        case .pairingRejected: String(localized: "Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.")
         case .recordMissing: String(localized: "Bu Apple TV'nin eşleştirme bilgisi bulunamadı. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.")
         case .appIsForAppleTV: String(localized: "Bu uygulama Apple TV için yapılmış. Apple TV'ye kurmak için yeniden deneyin.")
         case .otherPlatform: String(localized: "Bu uygulama Apple TV için yapılmamış.")

@@ -118,24 +118,39 @@ struct AppFacts: View {
 /// Asks before it removes an app with its data.
 struct RemoveButton: View {
     let app: ManagedApp
+    /// With copies next to it, the user picks which one goes.
+    var copies: [ManagedApp] = []
     var isPill = false
     let close: () -> Void
     @Environment(PhoneModel.self) private var model
-    @State private var confirms = false
+    @State private var removing: ManagedApp?
 
     var body: some View {
         // Preen cannot remove itself.
         if !app.isPreen {
             Group {
-                if isPill {
-                    Button("Kaldır") { confirms = true }.buttonStyle(PillButtonStyle(color: .danger))
+                if copies.isEmpty {
+                    let button = Button("Kaldır") { removing = app }.accessibilityLabel(Text("\(app.name), kaldır"))
+                    if isPill { button.buttonStyle(PillButtonStyle(color: .danger)) } else { button.buttonStyle(TextButtonStyle(color: .danger)) }
                 } else {
-                    Button("Kaldır") { confirms = true }.buttonStyle(TextButtonStyle(color: .danger))
+                    Menu {
+                        Section("Hangisi kaldırılsın?") {
+                            ForEach([app] + copies) { app in
+                                Button(role: .destructive) { removing = app } label: { Text(verbatim: app.name) }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Kaldır")
+                            Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                        }
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(TextButtonStyle(color: .danger))
                 }
             }
-            .accessibilityLabel(Text("\(app.name), kaldır"))
             .disabled(model.isBusy)
-            .confirmsRemoval(of: Binding(get: { confirms ? app : nil }, set: { confirms = $0 != nil }), close: close)
+            .confirmsRemoval(of: $removing, close: close)
         }
     }
 }

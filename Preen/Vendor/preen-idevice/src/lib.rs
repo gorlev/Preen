@@ -575,6 +575,14 @@ async fn discover_apple_tvs() -> Result<Vec<AppleTvCandidate>, String> {
     Ok(devices)
 }
 
+/// What a device will know this computer or phone by. The identifier is made
+/// from the name given here, and a device keeps one pairing per identifier:
+/// with the same name everywhere, pairing the iPhone with an Apple TV would
+/// end the Mac's pairing.
+pub(crate) fn new_identity() -> RpPairingFile {
+    RpPairingFile::generate(&format!("{HOST_LABEL} {:032x}", rand::random::<u128>()))
+}
+
 async fn pair_apple_tv_interactive(
     candidate_id: &str,
     generation: u64,
@@ -588,7 +596,7 @@ async fn pair_apple_tv_interactive(
         .ok_or_else(|| "Apple TV is no longer advertising pairing mode".to_string())?;
 
     let stream = connect(candidate.address).await?;
-    let mut pairing_file = RpPairingFile::generate(HOST_LABEL);
+    let mut pairing_file = new_identity();
     let mut client = RemotePairingClient::new(RpPairingSocket::new(stream), HOST_LABEL);
     update_pairing_name(generation, &candidate.name)?;
     let (pin_sender, pin_receiver) = oneshot::channel();
@@ -1613,6 +1621,11 @@ mod tests {
             remote_record_path(directory, "../../tv:living-room"),
             directory.join("______tv_living-room.preenpairing")
         );
+    }
+
+    #[test]
+    fn every_pairing_has_an_identifier_of_its_own() {
+        assert_ne!(new_identity().identifier(), new_identity().identifier());
     }
 
     fn remote(udid: &str, name: &str, model: &str) -> RemoteDevice {

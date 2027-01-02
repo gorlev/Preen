@@ -300,6 +300,16 @@
 			<string>Die Installation ist beendet, aber die App ist auf diesem iPhone nicht zu sehen. Versuchen Sie es erneut.</string>
 		</dict>
 	</dict>
+	<key>Apple TV bu iPhone'un eşleştirmesini artık tanımıyor. Ayarlar'da Apple TV'yi unutup yeniden eşleştirin.</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>ipad</key>
+			<string>Das Apple TV erkennt die Kopplung mit diesem iPad nicht mehr. Entfernen Sie das Apple TV in den Einstellungen und koppeln Sie es erneut.</string>
+			<key>other</key>
+			<string>Das Apple TV erkennt die Kopplung mit diesem iPhone nicht mehr. Entfernen Sie das Apple TV in den Einstellungen und koppeln Sie es erneut.</string>
+		</dict>
+	</dict>
 	<key>Uygulama ve içindeki veriler bu iPhone'dan silinir.</key>
 	<dict>
 		<key>NSStringDeviceSpecificRuleType</key>

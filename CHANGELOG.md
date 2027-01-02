@@ -53,6 +53,8 @@ version is 0, minor versions may include breaking changes.
 - Preen no longer says that the password is wrong when Apple refuses a sign-in for another reason.
   It shows Apple's own message and can look for a Preen update.
 - Error messages on the iPhone and the Mac name a cause only when it is known.
+- Pairing a device wirelessly with a second Mac or with Preen for iPhone no longer ends its pairing
+  with the first one. A device that forgot this Mac is now reported as such.
 - Preen for iPhone no longer takes the tvOS build of an app in a source for the iOS app with the
   same bundle ID on your iPhone. It had offered to open the iOS app, or to update it with the tvOS
   build. Apps for Apple TV are now labeled.

@@ -108,7 +108,8 @@ extension AppModel {
         job.message = String(localized: "Apple TV'ye bağlanılıyor…")
         job.progress = 0.1
         // First, so that neither Apple nor the user is asked while it sleeps.
-        guard let apps = await appsOnAppleTV(device) else { return .stopped(Self.unreachable(device), .deviceUnreachable) }
+        let apps: [DeviceApp]
+        do { apps = try await appsOnAppleTV(device) } catch { return Self.noAnswer(from: device, error) }
         if Task.isCancelled { return .stopped("", .other) }
         guard let app = apps.first(where: { $0.bundleIdentifier == record.bundleIdentifier }) else { return .missing }
         // Another computer may have put its own copy there since.
@@ -167,7 +168,8 @@ extension AppModel {
             }
         } catch {
             // One that still answers can take the app itself.
-            return await appsOnAppleTV(device) == nil ? .stopped(Self.unreachable(device), .deviceUnreachable) : .needsInstall(Self.reason("the profile was not accepted", error))
+            do { _ = try await appsOnAppleTV(device) } catch { return Self.noAnswer(from: device, error) }
+            return .needsInstall(Self.reason("the profile was not accepted", error))
         }
     }
 
@@ -177,15 +179,16 @@ extension AppModel {
         return "\(what) (\(failure.kind ?? "other"), \(failure.code.map { "\($0)" } ?? "no code"))"
     }
 
-    /// Nil when it does not answer. One that wakes up may miss the first request.
-    private func appsOnAppleTV(_ device: Device) async -> [DeviceApp]? {
+    /// One that wakes up may miss the first request.
+    private func appsOnAppleTV(_ device: Device) async throws -> [DeviceApp] {
         if let apps = try? await profileRenewal.apps(device.udid) { return apps }
-        guard (try? await Task.sleep(for: profileRenewal.pause)) != nil else { return nil }
-        return try? await profileRenewal.apps(device.udid)
+        try await Task.sleep(for: profileRenewal.pause)
+        return try await profileRenewal.apps(device.udid)
     }
 
-    private static func unreachable(_ device: Device) -> String {
-        String(localized: "\(device.name) yanıt vermedi. Açık ve bu Mac'le aynı ağda olduğundan emin olun.")
+    private static func noAnswer(from device: Device, _ error: Error) -> ProfileOutcome {
+        if let error = error as? DeviceServiceError, error.isPairingRejected { return .stopped(error.localizedDescription, .other) }
+        return .stopped(String(localized: "\(device.name) yanıt vermedi. Açık ve bu Mac'le aynı ağda olduğundan emin olun."), .deviceUnreachable)
     }
 
     /// Installing asks Apple with the same account.

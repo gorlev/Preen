@@ -39,6 +39,7 @@ enum PhoneSigner {
         settings.password = provision.p12Password
         settings.provisionPath = provision.profileURL.path
         settings.bundleIdentifier = provision.bundleIdentifier
+        settings.separatesData = AppCopies.isCopy(provision.bundleIdentifier)
         settings.extensionProvisionPaths = Dictionary(uniqueKeysWithValues: provision.extensions.map {
             ($0.bundleIdentifier, $0.fileURL.path)
         })

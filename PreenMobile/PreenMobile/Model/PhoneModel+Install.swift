@@ -132,7 +132,7 @@ extension PhoneModel {
         installation?.stage = .signing
         let old = apps.first { $0.record.bundleIdentifier == target.replaces?.bundleIdentifier }
         let previous = state?.records.first { $0.bundleIdentifier == target.replaces?.bundleIdentifier }
-        let chosen = InstallRules.options(for: app.version, replacing: previous)
+        let chosen = startOptions(for: app, replacing: previous)
             .applyingPhoneChanges(from: app.startOptions, to: app.options)
         // Without spaces around what was typed.
         var options = chosen.takingPhoneOptions(from: chosen)

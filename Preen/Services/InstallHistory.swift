@@ -12,7 +12,7 @@ enum InstallHistory {
     }
 
     static func matches(_ record: InstallRecord, _ app: LibraryApp) -> Bool {
-        isSameBundle(record.bundleIdentifier, as: app.bundleIdentifier)
+        (isSameBundle(record.bundleIdentifier, as: app.bundleIdentifier) || AppCopies.isCopy(record.bundleIdentifier, of: app.bundleIdentifier))
             && (app.platform?.supports(record.deviceKind) ?? true)
     }
 
@@ -227,13 +227,15 @@ extension AppModel {
     }
 
     /// The newest install of an app by Preen, on one device or on any. Finds
-    /// copies under a custom bundle id through their Library entry.
+    /// copies under a custom bundle id through their Library entry, but leaves
+    /// out a second copy that was installed next to the app.
     func lastInstall(of bundleIdentifier: String, on udid: String?) -> InstallRecord? {
         let entries = Set(library.filter { $0.bundleIdentifier == bundleIdentifier }.map(\.id))
         return installRecords
             .filter { udid == nil || $0.deviceUDID == udid }
             .filter { InstallHistory.isSameBundle($0.bundleIdentifier, as: bundleIdentifier)
                 || entries.contains($0.libraryAppID) }
+            .filter { !AppCopies.isCopy($0.bundleIdentifier, of: bundleIdentifier) }
             .max { $0.installedAt < $1.installedAt }
     }
 

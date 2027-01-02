@@ -52,7 +52,9 @@ extension PhoneModel {
 
     func sameBundle(as listing: SourcesModel.Listing) -> ManagedApp? {
         let app = listing.app
-        let origin = state?.origins?.first { $0.bundleIdentifier == app.bundleIdentifier }
+        let origin = state?.origins?.first {
+            $0.bundleIdentifier == app.bundleIdentifier && !AppCopies.isCopy($0.installedBundleIdentifier, of: app.bundleIdentifier)
+        }
         // Another build of it, which the source lists on its own.
         if let name = origin?.name, name != app.name,
            listing.source.apps.contains(where: { $0.bundleIdentifier == app.bundleIdentifier && $0.name == name }) { return nil }
@@ -132,7 +134,14 @@ struct StoreAction: View {
             } else {
                 Text(model.isUnconfirmed(app) ? "Doğrulanmadı" : "Kurulu").font(.headline).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 54)
             }
-            RemoveButton(app: app) {}
+            HStack(spacing: 12) {
+                RemoveButton(app: app) {}
+                if model.offersCopy(of: listing) {
+                    Button("İkinci Kopya Kur") { model.offerCopy(of: listing) }
+                        .buttonStyle(TextButtonStyle())
+                        .disabled(!model.canOfferApps)
+                }
+            }
         }
     }
 

@@ -91,6 +91,9 @@ struct InstallSheet: View {
     /// The options taken from the last install, while the user has not
     /// changed them.
     @State private var savedOptions = SigningOptions()
+    /// Where a second copy was chosen, by UDID. Another device may not have the
+    /// first one.
+    @State private var copyDeviceUDID: String?
     /// Tweaks picked before this sheet opened. They join the saved options.
     @State private var addedTweaks: [URL] = []
     /// Further devices to install on, by UDID.
@@ -153,10 +156,118 @@ struct InstallSheet: View {
     /// tweaks, name and icon. Never replaces what the user has changed.
     private func applySavedOptions() {
         guard options == savedOptions.addingTweaks(addedTweaks) else { return }
-        let record = selectedDevice.flatMap { model.lastInstall(of: target.bundleIdentifier, on: $0.udid) }
-            ?? model.lastInstall(of: target.bundleIdentifier, on: nil)
-        savedOptions = InstallHistory.options(from: record, installing: versionPlaceholder)
+        savedOptions = startOptions(for: copyPlace)
         options = savedOptions.addingTweaks(addedTweaks)
+    }
+
+    // MARK: Second copy
+
+    /// Where the app goes when it is there already: in place of the first one,
+    /// of a copy (by its bundle id on the device) or next to them.
+    private enum CopyPlace: Hashable { case first, copy(String), new }
+
+    /// Taken from the bundle id among the options, so that one typed there
+    /// counts as well.
+    private var copyIdentifier: String? {
+        mode != .keepSignature && AppCopies.isCopy(options.bundleIdentifier, of: target.bundleIdentifier)
+            ? options.bundleIdentifier : nil
+    }
+
+    private var copyPlace: CopyPlace {
+        guard let copyIdentifier else { return .first }
+        return installedCopies.first { InstallHistory.isSameBundle($0.bundleIdentifier, as: copyIdentifier) }
+            .map { .copy($0.bundleIdentifier) } ?? .new
+    }
+
+    /// The copies this Mac can sign again under their bundle id.
+    private var installedCopies: [DeviceApp] {
+        (installedApps ?? []).filter { app in
+            guard app.isSideloaded, let id = identifier(ofCopy: app.bundleIdentifier) else { return false }
+            return [id, InPlaceUpdate.ownBundleIdentifier(for: id, team: model.appleSigningTeamID)].contains(app.bundleIdentifier)
+        }
+        .sorted { $0.bundleIdentifier.localizedStandardCompare($1.bundleIdentifier) == .orderedAscending }
+    }
+
+    /// The bundle id of an installed copy before signing added the team.
+    private func identifier(ofCopy installed: String) -> String? {
+        guard AppCopies.isCopy(installed, of: target.bundleIdentifier) else { return nil }
+        return AppCopies.number(of: installed).map { AppCopies.identifier(of: target.bundleIdentifier, number: $0) }
+    }
+
+    private var nextCopyNumber: Int {
+        let records = model.installRecords.filter { $0.deviceUDID == selectedDevice?.udid }.map(\.bundleIdentifier)
+        return AppCopies.nextNumber(for: target.bundleIdentifier, among: (installedApps ?? []).map(\.bundleIdentifier) + records)
+    }
+
+    /// Whether the app can go in next to one that is there. Apple ID signing
+    /// gives every copy an App ID; a certificate needs a profile that covers it.
+    private var offersCopy: Bool {
+        guard let installedApps, selectedDevice?.kind != .appletv, mode == .appleID || mode == .certificate,
+              target.bundleIdentifier != PhoneTransfer.phoneBundleIdentifier else { return false }
+        let new = AppCopies.identifier(of: target.bundleIdentifier, number: nextCopyNumber)
+        guard AppCopies.fits(new), covers(new) ?? false else { return false }
+        let known = existingInstall(on: selectedDevice)?.bundleIdentifier
+        return !installedCopies.isEmpty || installedApps.contains { app in
+            // The App Store's has another id than Apple ID signing gives.
+            (app.isSideloaded || mode == .certificate)
+                && (app.bundleIdentifier == known || InstallHistory.isSameBundle(app.bundleIdentifier, as: target.bundleIdentifier))
+        }
+    }
+
+    /// Nil while it is not known what the certificate's profile is for.
+    private func covers(_ bundleIdentifier: String) -> Bool? {
+        guard mode == .certificate else { return true }
+        return selectedCert.flatMap(model.applicationIdentifier(of:)).map { AppCopies.covers($0, bundleIdentifier) }
+    }
+
+    private var isCopyCovered: Bool { copyIdentifier.flatMap(covers) ?? true }
+
+    /// What an install there starts with. A copy is told apart by its name.
+    private func startOptions(for place: CopyPlace) -> SigningOptions {
+        var start = InstallHistory.options(from: record(for: place), installing: versionPlaceholder)
+        switch place {
+        case .first: break
+        case .copy(let id):
+            start.bundleIdentifier = identifier(ofCopy: id) ?? id
+            if start.displayName.isEmpty { start.displayName = installedApps?.first { $0.bundleIdentifier == id }?.name ?? "" }
+        case .new:
+            start.bundleIdentifier = copyIdentifier ?? AppCopies.identifier(of: target.bundleIdentifier, number: nextCopyNumber)
+            let number = AppCopies.number(of: start.bundleIdentifier) ?? nextCopyNumber
+            start.displayName = AppCopies.name(of: target.name, number: number)
+        }
+        return start
+    }
+
+    private func record(for place: CopyPlace) -> InstallRecord? {
+        switch place {
+        case .first:
+            return selectedDevice.flatMap { model.lastInstall(of: target.bundleIdentifier, on: $0.udid) }
+                ?? model.lastInstall(of: target.bundleIdentifier, on: nil)
+        case .copy(let id):
+            return model.installRecords.first { $0.bundleIdentifier == id && $0.deviceUDID == selectedDevice?.udid }
+        case .new: return nil
+        }
+    }
+
+    private func choose(_ place: CopyPlace) {
+        let old = copyPlace
+        guard place != old else { return }
+        // A new copy takes the next number, not that of the one left behind.
+        let (isUnchanged, hadDefaultName) = (options == savedOptions.addingTweaks(addedTweaks), options.displayName == savedOptions.displayName)
+        options.bundleIdentifier = ""
+        savedOptions = startOptions(for: place)
+        if isUnchanged {
+            options = savedOptions.addingTweaks(addedTweaks)
+        } else {
+            options.bundleIdentifier = savedOptions.bundleIdentifier
+            if hadDefaultName { options.displayName = savedOptions.displayName }
+        }
+        copyDeviceUDID = place == .first ? nil : selectedDevice?.udid
+        (removeExisting, updatesInPlace) = (false, nil)
+        // A copy that is there may be signed with something else.
+        if place != .new, old != .new || place != .first, let record = record(for: place), record.mode != .keepSignature, canUseMethod(of: record) {
+            useMethod(of: record)
+        }
     }
 
     private var connectedDevices: [Device] { model.devices.filter(\.isConnected) }
@@ -207,7 +318,7 @@ struct InstallSheet: View {
         if mode == .certificate && selectedCert == nil { return false }
         if mode == .appleID && !model.isSignedInWithAppleID { return false }
         if destination == .device && (selectedDevice == nil || systemProblem(on: selectedDevice) != nil) { return false }
-        if isRefusedByDevice || waitsForDevice { return false }
+        if isRefusedByDevice || waitsForDevice || !isCopyCovered { return false }
         return true
     }
 
@@ -223,6 +334,11 @@ struct InstallSheet: View {
     /// identifier, so those count too.
     private func existingInstall(on device: Device?) -> InstallRecord? {
         guard let device else { return nil }
+        if let copyIdentifier {
+            return model.installRecords.first {
+                $0.deviceUDID == device.udid && InstallHistory.isSameBundle($0.bundleIdentifier, as: copyIdentifier)
+            }
+        }
         return model.lastInstall(of: target.bundleIdentifier, on: device.udid)
     }
 
@@ -245,9 +361,10 @@ struct InstallSheet: View {
             : InPlaceUpdate.ownBundleIdentifier(for: baseBundleIdentifier, team: model.appleSigningTeamID)
     }
 
-    /// Apple allows push notifications only a paid team.
+    /// Apple allows push notifications only a paid team. A second copy cannot
+    /// have the app's own bundle id, which they need.
     private var offersNotifications: Bool {
-        mode == .appleID && model.isSignedInWithAppleID && model.appleTeamIsFree == false && profileKind != .appletv
+        mode == .appleID && copyIdentifier == nil && model.isSignedInWithAppleID && model.appleTeamIsFree == false && profileKind != .appletv
     }
 
     /// The app gets a distribution certificate and keeps its own bundle id.
@@ -502,6 +619,7 @@ struct InstallSheet: View {
                         }
                     }
                     if destination == .device { deviceRow }
+                    if offersCopy || copyIdentifier != nil { copyRow }
                 } footer: {
                     outcomeLabel
                 }
@@ -555,7 +673,10 @@ struct InstallSheet: View {
             }
             .onAppear { if SnapshotMode.page == "installAdvanced" { showAdvanced = true } }
             .onChange(of: model.devices) { restoreSelection() }
-            .onChange(of: selectedDevice?.udid) { applySavedOptions() }
+            .onChange(of: selectedDevice?.udid) { _, new in
+                if let new, let copyDeviceUDID, new != copyDeviceUDID { choose(.first) }
+                applySavedOptions()
+            }
             .onChange(of: selectedVersion?.id) { applySavedOptions() }
             .onChange(of: mode) { _, new in
                 if new == .keepSignature || new == .appleID { destination = .device }
@@ -581,6 +702,7 @@ struct InstallSheet: View {
                     mode = .appleID
                 }
                 applySavedOptions()
+                if SnapshotMode.page == "installCopy" { choose(.new) }
             }
 
             HStack {
@@ -613,6 +735,7 @@ struct InstallSheet: View {
     private var formHeight: CGFloat {
         if showsOptions { return 600 }
         var height: CGFloat = target.versions == nil ? 245 : 285
+        if offersCopy || copyIdentifier != nil { height += copyPlace == .new ? 75 : 40 }
         if needsSigner { height += 80 }
         if lacksVPN { height += 80 }
         switch installedCopyIssue {
@@ -776,13 +899,29 @@ struct InstallSheet: View {
             Text(jitNote)
         }
         .disabled(!signatureAllowsJIT)
-        if mode == .appleID, !signsForNotifications, !removeExisting, !hasTwoCopies, let update = possibleInPlace {
-            Toggle(isOn: Binding(get: { !prefersInPlace }, set: { updatesInPlace = !$0 })) {
-                Text("Ayrı uygulama olarak kur")
-                Text("Cihazdaki \(update.bundleIdentifier) ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur.")
-                firstDeviceOnlyNote
+    }
+
+    /// A switch for the second copy, and a choice once there are several.
+    @ViewBuilder private var copyRow: some View {
+        if installedCopies.isEmpty {
+            Toggle(isOn: Binding(get: { copyIdentifier != nil }, set: { choose($0 ? .new : .first) })) {
+                Text("İkinci kopya olarak kur")
+                if copyPlace == .new { copyNote }
+            }
+        } else {
+            Picker(selection: Binding(get: { copyPlace }, set: { choose($0) })) {
+                Text(target.name).tag(CopyPlace.first)
+                ForEach(installedCopies) { Text(verbatim: $0.name).tag(CopyPlace.copy($0.bundleIdentifier)) }
+                Text("Yeni Kopya").tag(CopyPlace.new)
+            } label: {
+                Text("Kopya")
+                if copyPlace == .new { copyNote }
             }
         }
+    }
+
+    private var copyNote: some View {
+        Text("Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz.")
     }
 
     @ViewBuilder private var firstDeviceOnlyNote: some View {
@@ -801,7 +940,7 @@ struct InstallSheet: View {
             }
         } label: {
             Text("Gelişmiş Seçenekler")
-            if options.changeCount > 0 && options == savedOptions {
+            if options.changeCount > 0 && options == savedOptions && copyPlace != .new {
                 Text("Son kurulumdaki seçenekler kullanılıyor.")
             }
         }
@@ -877,6 +1016,10 @@ struct InstallSheet: View {
             return Note(String(localized: "Uygulama imzalanır ve bir IPA dosyası olarak kaydedilir."), "doc", .secondary)
         }
         guard selectedDevice != nil, !needsSigner else { return nil }
+        if !isCopyCovered {
+            return Note(String(localized: "Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir."),
+                        "exclamationmark.triangle.fill", .orange)
+        }
         if mode == .adhoc || mode == .keepSignature { return signingNote }
         if removeExisting {
             return keepsData && signatureAllowsJIT
@@ -892,6 +1035,10 @@ struct InstallSheet: View {
                         ? String(localized: "Cihazda kurulu olan \(copy.version) sürümünün üzerine kurulur; verileri silinmez.")
                         : String(localized: "Cihazdaki \(copy.version) sürümü güncellenir; verileri silinmez."),
                         "checkmark.circle", .secondary)
+        }
+        if copyPlace == .new {
+            return Note(String(localized: "Cihazdaki kopyanın yanına ikinci bir uygulama olarak kurulur."),
+                        "square.on.square", .secondary)
         }
         if let copy = otherCopy {
             if possibleInPlace != nil || signsForNotifications {

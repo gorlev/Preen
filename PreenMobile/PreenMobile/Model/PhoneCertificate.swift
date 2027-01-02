@@ -107,6 +107,8 @@ enum CertificateProblem: Equatable, Sendable {
     case missing
     /// The profile is for apps whose ids start differently.
     case notForApp(String)
+    /// A second copy needs an App ID that the profile does not cover.
+    case notForCopy
     /// The profile's one App ID is taken by another installed app.
     case appIDTaken(String)
 
@@ -127,6 +129,7 @@ enum CertificateProblem: Equatable, Sendable {
         case .mainAppID: String(localized: "Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın.")
         case .otherTeam: String(localized: "Profil başka bir takıma ait.")
         case .missing: String(localized: "Sertifikanın dosyaları veya parolası bu iPhone'da bulunamadı. Sertifikayı Ayarlar'da silip yeniden ekleyin.")
+        case .notForCopy: String(localized: "Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir.")
         case .notForApp(let appID): String(localized: "Bu sertifikanın profili yalnızca \(appID) ile başlayan uygulamalar için.")
         case .appIDTaken(let name): String(localized: "Bu profil tek bir uygulama içindir ve o yeri \(name) kullanıyor. Önce onu kaldırın.")
         }

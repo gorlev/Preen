@@ -142,6 +142,11 @@
 "Sizdeki sürüm %@. Verileriniz yerinde kalır." = "Tienes la versión %@. Tus datos se conservan.";
 "Verileriniz yerinde kalır." = "Tus datos se conservan.";
 "Yalnızca Yenile" = "Solo renovar";
+"İkinci kopya olarak kur" = "Instalar como segunda copia";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Sus datos y su sesión son independientes. Algunas apps no funcionan como copia.";
+"Kopya" = "Copia";
+"Yeni Kopya" = "Copia nueva";
+"İkinci Kopya Kur" = "Instalar segunda copia";
 "Açık kalacağı süre" = "Validez";
 "Uygulama yeri" = "Hueco de app";
 "Boyut" = "Tamaño";
@@ -207,6 +212,7 @@
 "Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın." = "El perfil propio del certificado ya es para este App ID. Para sustituirlo, usa «Añadir perfil nuevo».";
 "Profil başka bir takıma ait." = "El perfil es de otro equipo.";
 "Bu sertifikanın profili yalnızca %@ ile başlayan uygulamalar için." = "El perfil de este certificado solo sirve para apps cuyo ID empieza por %@";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "El perfil de este certificado no sirve para una segunda copia. Hace falta un perfil para todas las apps (comodín).";
 "Bu profil tek bir uygulama içindir ve o yeri %@ kullanıyor. Önce onu kaldırın." = "Este perfil es para una sola app y ya lo usa %@. Elimínala primero.";
 "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir." = "La copia instalada está firmada con otra identidad y no se puede sustituir. Elimínala primero; también se borrarán sus datos.";
 "Dosya okunamadı." = "No se ha podido leer el archivo.";

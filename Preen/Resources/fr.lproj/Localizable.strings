@@ -884,8 +884,11 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ est installée sur cet appareil avec une autre signature (%@). iOS ne permet pas à une copie signée autrement de la remplacer.";
 "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Cette app est installée sur l’appareil avec un autre certificat ou profil, et iOS ne permet pas à une version signée autrement de la remplacer. Si la fenêtre d’installation propose « Mettre à jour et garder les données », utilisez cette option, ou signez avec le certificat précédent. En dernier recours, activez « Supprimer d’abord la version existante de l’appareil » (les données de l’app seront effacées).";
 "Cihazdaki kopya denetleniyor…" = "Vérification de la copie présente sur l’appareil…";
-"Ayrı uygulama olarak kur" = "Installer comme app distincte";
-"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ et ses données restent telles quelles sur l’appareil ; celle-ci est installée à côté comme deuxième app.";
+"İkinci kopya olarak kur" = "Installer comme deuxième copie";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Ses données et sa connexion sont séparées. Certaines apps ne fonctionnent pas en copie.";
+"Kopya" = "Copie";
+"Yeni Kopya" = "Nouvelle copie";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "Le profil de ce certificat ne couvre pas une deuxième copie. Il faut un profil valable pour toutes les apps (wildcard).";
 "Güncellenecek kopya" = "Copie à mettre à jour";
 "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Échec de l’installation : impossible de lire les apps de l’appareil. Déverrouillez-le et réessayez.";
 "Güncelle" = "Mettre à jour";

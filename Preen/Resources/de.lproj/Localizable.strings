@@ -884,8 +884,11 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ ist auf diesem Gerät mit einer anderen Signatur installiert (%@). iOS lässt nicht zu, dass eine anders signierte Kopie sie ersetzt.";
 "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Wenn das Installationsfenster „Aktualisieren und Daten behalten“ anbietet, verwenden Sie das, oder signieren Sie mit dem vorherigen Zertifikat. Aktivieren Sie nur als letzten Ausweg „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
 "Cihazdaki kopya denetleniyor…" = "Kopie auf dem Gerät wird geprüft…";
-"Ayrı uygulama olarak kur" = "Als separate App installieren";
-"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ auf dem Gerät und ihre Daten bleiben unverändert; diese App wird als zweite daneben installiert.";
+"İkinci kopya olarak kur" = "Als zweite Kopie installieren";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Daten und Anmeldung sind getrennt. Manche Apps funktionieren nicht als Kopie.";
+"Kopya" = "Kopie";
+"Yeni Kopya" = "Neue Kopie";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "Das Profil dieses Zertifikats gilt nicht für eine zweite Kopie. Dafür ist ein Profil für alle Apps (Wildcard) nötig.";
 "Güncellenecek kopya" = "Zu aktualisierende Kopie";
 "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Installation fehlgeschlagen: Die Apps auf dem Gerät konnten nicht gelesen werden. Entsperren Sie das Gerät und versuchen Sie es erneut.";
 "Güncelle" = "Aktualisieren";

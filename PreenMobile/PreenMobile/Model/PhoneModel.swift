@@ -242,6 +242,13 @@ final class PhoneModel {
     /// Brings the list up to date with what this phone answered.
     func take(_ installed: [DeviceApp], _ profiles: [InstalledProfile]) async throws {
         guard var state else { return }
+        let installed = installed.map { app in
+            var app = app
+            let noted = state.records.first { $0.bundleIdentifier == app.bundleIdentifier }?.applicationIdentifier
+            app.applicationIdentifier = AppCopies.profileIdentifier(listed: app.applicationIdentifier, noted: noted,
+                                                                    bundleIdentifier: app.bundleIdentifier)
+            return app
+        }
         deviceApps = installed
         if let preen = recordOfPreen(in: installed, profiles, state) { state.records.append(preen) }
         let confirmed = WebInstallRules.settle(&state, installed: installed, profiles: profiles,

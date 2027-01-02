@@ -8,7 +8,7 @@ enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
-    case options, toonew, webinstall, webinstalled
+    case options, toonew, webinstall, webinstalled, secondcopy, copies, storecopy
     case appletv, appletvs, tvrenewal, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvoptions, tvmany, tvinstalling, tvdone
 
     static let requested: SampleScreen? = {
@@ -62,7 +62,7 @@ enum SampleData {
 
     static func tab(for screen: SampleScreen) -> AppTab {
         switch screen {
-        case .sources, .source, .storeapp, .nosources: .sources
+        case .sources, .source, .storeapp, .storecopy, .nosources: .sources
         case .settings, .certificates, .addcertificate, .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed: .settings
         default: .apps
         }
@@ -115,6 +115,11 @@ enum SampleData {
                                          bundleIdentifier: "org.example.notes", version: "3.1",
                                          iconURL: SampleIcon.notes.url, changes: changes, replaces: ids[2])
             model.incoming?.requested = ids[2]
+        case .secondcopy, .copies:
+            model.incoming = model.completed(IncomingApp(
+                origin: .download(download, source: address), name: SampleText.of("Not Defteri"), bundleIdentifier: "org.example.notes",
+                version: "3.1", iconURL: SampleIcon.notes.url, changes: changes))
+            if screen == .secondcopy { model.choose(.newCopy) }
         case .install, .full: model.incoming = film
         case .options:
             model.incoming = model.completed(film)
@@ -138,7 +143,7 @@ enum SampleData {
         case .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed, .tvnone, .tvone, .tvoptions, .tvmany, .tvinstalling, .tvdone:
             showAppleTV(screen, on: model, now: now)
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
-        case .certificates, .addcertificate, .sources, .source, .storeapp, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
+        case .certificates, .addcertificate, .sources, .source, .storeapp, .storecopy, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }
         return nil
     }
@@ -199,6 +204,9 @@ enum SampleData {
         switch screen {
         case .none: return []
         case .install, .installing, .options, .toonew: return [preen, podcast]
+        case .secondcopy: return [preen, notes]
+        case .storecopy: return [preen, app(SampleText.of("Film Rafı"), "org.example.film.TEAM", days: 5, now: now)]
+        case .copies: return [preen, notes, app(AppCopies.name(of: notes.name, number: 2), "org.example.notes.copy2.TEAM", days: 6, now: now)]
         case .later:
             var other = app(SampleText.of("Film Rafı"), "org.example.films.OTHER", days: 340, now: now)
             other.isFromOtherAccount = true
@@ -228,7 +236,7 @@ enum SampleData {
     private static func origins(of apps: [ManagedApp]) -> [AppOrigin] {
         apps.map { app in
             let id = app.record.bundleIdentifier
-            return AppOrigin(installedBundleIdentifier: id, bundleIdentifier: id.replacingOccurrences(of: ".TEAM", with: ""),
+            return AppOrigin(installedBundleIdentifier: id, bundleIdentifier: AppCopies.original(of: id) ?? id.replacingOccurrences(of: ".TEAM", with: ""),
                              sourceURL: address, iconURL: SampleIcon.of(id)?.url)
         }
     }
@@ -262,7 +270,7 @@ enum SampleData {
     static func path(for screen: SampleScreen) -> [StorePlace] {
         switch screen {
         case .source: [.source(SampleStore.address)]
-        case .storeapp: [.app(source: SampleStore.address, id: SampleStore.filmAppID)]
+        case .storeapp, .storecopy: [.app(source: SampleStore.address, id: SampleStore.filmAppID)]
         default: []
         }
     }

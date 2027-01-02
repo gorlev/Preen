@@ -182,7 +182,7 @@ struct AppleTVRenewalTests {
     }
 
     @Test("A problem with signing in ends the renewal",
-          arguments: ["sessionExpired", "sessionMissing", "locked", "anisette", "network", "wrongPassword"])
+          arguments: ["sessionExpired", "sessionMissing", "locked", "anisette", "network", "wrongPassword", "signInRefused"])
     func signIn(kind: String) async throws {
         fake.renewed = .failure(BackendJSON.Failure(message: "x", kind: kind))
         let job = try await renew(makeModel())

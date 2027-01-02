@@ -19,7 +19,15 @@ version is 0, minor versions may include breaking changes.
   tvOS apps and installs them there, without the Mac. The name, the version and the extensions of
   an app can be changed on the way, and Preen remembers this for the next version. Apps signed
   with an Apple ID can be renewed from the phone without installing them again, and Preen reminds
-  you before one runs out.
+  you before one runs out. Renewing on the iPhone, by hand or with the shortcut, also extends the
+  Apple TV apps that run out soon, when the Apple TV is on.
+- **A second copy of an app:** install an app again next to the first, for example for a second
+  account, on the iPhone and the Mac. The copy has its own name, data and login, and is renewed and
+  updated on its own. Some apps do not work as a copy. With your own certificate this needs a
+  profile that is valid for all apps (wildcard).
+- **Help with problems:** many messages now have a button for the step that helps, such as signing
+  in again, trying again or looking for an update. You can share (iPhone) or copy (Mac) a short
+  report without account, device and app names. Preen never sends it anywhere by itself.
 - **Extension profiles:** a certificate of your own can have further profiles for app extensions
   with an App ID of their own. Preen picks the one that fits each extension, on the Mac and on the
   iPhone, and keeps them in backups.
@@ -34,7 +42,17 @@ version is 0, minor versions may include breaking changes.
 - With a free account, Preen says before the install that an app's VPN will not work, because
   Apple allows it only with a paid account.
 
+### Changed
+- Apple TV apps signed with an Apple ID are refreshed from the Mac with a new profile instead of a
+  new install. Preen installs again when that is not enough.
+- On the Mac, "Install as a separate app" is now "Install as second copy" and picks the bundle ID
+  and the name for you.
+- Exported diagnostics no longer contain team IDs.
+
 ### Fixed
+- Preen no longer says that the password is wrong when Apple refuses a sign-in for another reason.
+  It shows Apple's own message and can look for a Preen update.
+- Error messages on the iPhone and the Mac name a cause only when it is known.
 - Preen for iPhone no longer takes the tvOS build of an app in a source for the iOS app with the
   same bundle ID on your iPhone. It had offered to open the iOS app, or to update it with the tvOS
   build. Apps for Apple TV are now labeled.

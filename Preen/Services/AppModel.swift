@@ -685,7 +685,7 @@ final class AppModel {
     }
 
     /// The new job takes the failed one's place in the list.
-    private func repeats(_ job: InstallJob, with start: @escaping @MainActor (AppModel) -> InstallJob) {
+    func repeats(_ job: InstallJob, with start: @escaping @MainActor (AppModel) -> InstallJob) {
         job.retry = { [weak self, weak job] in
             guard let self, let job, job.stage == .failed else { return }
             removeJob(job)

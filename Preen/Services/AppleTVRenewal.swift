@@ -38,7 +38,7 @@ extension AppModel {
         /// The reason ends up in the diagnostics report: no identifiers or names.
         case needsInstall(String)
         /// Installing would not help either.
-        case stopped(String)
+        case stopped(String, JobProblem)
     }
 
     /// Whether to try it with a profile first. The signature has to be known,
@@ -51,11 +51,15 @@ extension AppModel {
         return app.version == installed || UpdateRules.isDowngrade(to: app.version, from: installed)
     }
 
-    func renewWithProfile(_ record: InstallRecord, on device: Device, manual: Bool) {
+    @discardableResult
+    func renewWithProfile(_ record: InstallRecord, on device: Device, manual: Bool) -> InstallJob {
         let job = InstallJob(appName: library.first { $0.id == record.libraryAppID }?.name ?? record.appName, deviceName: device.name)
         job.recordID = record.id
         job.isAutomatic = !manual
+        (job.mode, job.targetKind, job.targetVersion) = (record.mode, device.kind, device.osVersion)
         enqueue(job) { [weak self] in await self?.runProfileRenewal(job, recordID: record.id, on: device, manual: manual) }
+        repeats(job) { $0.renewWithProfile(record, on: device, manual: true) }
+        return job
     }
 
     private func runProfileRenewal(_ job: InstallJob, recordID: InstallRecord.ID, on device: Device, manual: Bool) async {
@@ -75,8 +79,8 @@ extension AppModel {
             job.progress = 1
             job.stage = .done
             job.message = String(localized: "Tamamlandı")
-        case .stopped(let problem):
-            job.fail(problem)
+        case .stopped(let message, let problem):
+            job.fail(message, problem: problem)
         case .missing where !manual:
             // Installing would put back what the user deleted.
             job.fail(gone)
@@ -104,8 +108,8 @@ extension AppModel {
         job.message = String(localized: "Apple TV'ye bağlanılıyor…")
         job.progress = 0.1
         // First, so that neither Apple nor the user is asked while it sleeps.
-        guard let apps = await appsOnAppleTV(device) else { return .stopped(Self.unreachable(device)) }
-        if Task.isCancelled { return .stopped("") }
+        guard let apps = await appsOnAppleTV(device) else { return .stopped(Self.unreachable(device), .deviceUnreachable) }
+        if Task.isCancelled { return .stopped("", .other) }
         guard let app = apps.first(where: { $0.bundleIdentifier == record.bundleIdentifier }) else { return .missing }
         // Another computer may have put its own copy there since.
         guard app.applicationIdentifier == identifier else { return .needsInstall("signed differently on the Apple TV") }
@@ -118,9 +122,10 @@ extension AppModel {
         do {
             _ = try await ensureAppleSession()
         } catch is CancellationError {
-            return .stopped(String(localized: "Apple ID girişi iptal edildi."))
+            return .stopped(String(localized: "Apple ID girişi iptal edildi."), .signInNeeded)
         } catch {
-            return .stopped(Self.appleError(error).localizedDescription)
+            let error = Self.appleError(error)
+            return .stopped(error.localizedDescription, JobProblem(error))
         }
         guard let team = appleTeams.first(where: { identifier.hasPrefix($0.id + ".") }) else { return .needsInstall("signed by another team") }
         let profile: RenewedProfile
@@ -131,7 +136,8 @@ extension AppModel {
                 bundleIdentifier: record.bundleIdentifier, existingAppID: record.inPlaceAppID, appName: record.appName,
                 outputFolder: folder, capabilities: record.capabilities ?? []))
         } catch let failure as BackendJSON.Failure {
-            return Self.isAboutSigningIn(failure) ? .stopped(AppleIDError(failure).localizedDescription) : .needsInstall(Self.reason("no new profile", failure))
+            let error = AppleIDError(failure)
+            return Self.isAboutSigningIn(error) ? .stopped(error.localizedDescription, JobProblem(error)) : .needsInstall(Self.reason("no new profile", failure))
         } catch {
             return .needsInstall(Self.reason("no new profile", error))
         }
@@ -145,7 +151,7 @@ extension AppModel {
         guard profile.missingEntitlements.isEmpty else {
             return .needsInstall("not allowed: \(profile.missingEntitlements.joined(separator: ", "))")
         }
-        if Task.isCancelled { return .stopped("") }
+        if Task.isCancelled { return .stopped("", .other) }
 
         job.stage = .installing
         job.message = InstallJob.Stage.installing.label
@@ -161,7 +167,7 @@ extension AppModel {
             }
         } catch {
             // One that still answers can take the app itself.
-            return await appsOnAppleTV(device) == nil ? .stopped(Self.unreachable(device)) : .needsInstall(Self.reason("the profile was not accepted", error))
+            return await appsOnAppleTV(device) == nil ? .stopped(Self.unreachable(device), .deviceUnreachable) : .needsInstall(Self.reason("the profile was not accepted", error))
         }
     }
 
@@ -183,14 +189,14 @@ extension AppModel {
     }
 
     /// Installing asks Apple with the same account.
-    private static func isAboutSigningIn(_ failure: BackendJSON.Failure) -> Bool {
-        ["wrongPassword", "wrongCode", "anisette", "locked", "network", "sessionExpired", "sessionMissing"].contains(failure.kind)
+    private static func isAboutSigningIn(_ error: AppleIDError) -> Bool {
+        [.signInNeeded, .signInRefused, .wrongPassword, .wrongCode, .anisette, .locked, .network].contains(error.kind)
     }
 }
 
 private extension AppleIDError {
     init(_ failure: BackendJSON.Failure) {
-        self.init(kind: failure.kind.flatMap(Kind.init) ?? .other, code: failure.code, message: failure.message)
+        self.init(kind: Kind(backend: failure.kind), code: failure.code, message: failure.message)
     }
 }
 

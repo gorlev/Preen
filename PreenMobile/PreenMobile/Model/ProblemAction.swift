@@ -43,7 +43,7 @@ extension PhoneProblem {
 
     private static func action(for problem: CertificateProblem) -> ProblemAction? {
         switch problem {
-        case .expired, .profileExpired, .missing, .notForApp, .otherPhone: .openCertificates
+        case .expired, .profileExpired, .missing, .notForApp, .notForCopy, .otherPhone: .openCertificates
         default: nil
         }
     }

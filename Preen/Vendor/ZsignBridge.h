@@ -27,6 +27,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *extensionProvisionPaths;
 /// Entitlements plist to sign with instead of the profile's.
 @property (nonatomic, copy, nullable) NSString *entitlementsPath;
+/// For a second copy of an app: it and its extensions get a keychain group of
+/// their own, `<team>.<bundleIdentifier>`, where a profile allows any, and no
+/// app group of a wildcard profile. The team's other apps, and with them the
+/// first copy, would share both. Not with `entitlementsPath`.
+@property (nonatomic) BOOL separatesData;
 
 // Main app Info.plist
 @property (nonatomic, copy, nullable) NSString *bundleIdentifier;

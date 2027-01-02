@@ -195,7 +195,7 @@ extension PhoneModel {
         let own = app.isForAppleTV ? appleTVs.certificates(for: app.appleTV, now: now()) : usableCertificates
         // Without anything else, signing in is the way.
         let all = (account != nil || own.isEmpty ? [.appleID] : []) + own.map { SigningChoice.certificate($0.id) }
-        guard let requested = apps.first(where: { $0.id == app.requested }) else { return all }
+        guard !app.installsCopy, let requested = apps.first(where: { $0.id == app.requested }) else { return all }
         let fitting = all.filter { choice in
             guard let certificate = certificate(for: choice) else { return requested.record.mode == .appleID }
             return certificate.applicationIdentifier == requested.applicationIdentifier

@@ -882,8 +882,11 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ está instalada en este dispositivo con otra firma (%@). iOS no permite que una copia firmada de otra forma la reemplace.";
 "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Esta app está instalada en el dispositivo con otro certificado o perfil, e iOS no permite que una versión firmada de otra forma la reemplace. Si la ventana de instalación ofrece “Actualizar y conservar los datos”, úsalo, o fírmala con el certificado anterior. Como último recurso, activa “Eliminar antes la versión existente del dispositivo” (se borrarán los datos de la app).";
 "Cihazdaki kopya denetleniyor…" = "Comprobando la copia del dispositivo…";
-"Ayrı uygulama olarak kur" = "Instalar como app aparte";
-"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ y sus datos se quedan como están en el dispositivo; esta se instala aparte, como una segunda app.";
+"İkinci kopya olarak kur" = "Instalar como segunda copia";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Sus datos y su sesión son independientes. Algunas apps no funcionan como copia.";
+"Kopya" = "Copia";
+"Yeni Kopya" = "Copia nueva";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "El perfil de este certificado no sirve para una segunda copia. Hace falta un perfil para todas las apps (comodín).";
 "Güncellenecek kopya" = "Copia que se actualizará";
 "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Error de instalación: no se pudieron leer las apps del dispositivo. Desbloquéalo e inténtalo de nuevo.";
 "Güncelle" = "Actualizar";

@@ -20,6 +20,35 @@ static NSError *ZsignError(NSString *message) {
                            userInfo:@{ NSLocalizedDescriptionKey: message }];
 }
 
+/// Narrows the entitlements of a profile to one app; see `separatesData`.
+static void SeparateData(ZSignAsset &asset, NSString *bundleIdentifier) {
+    NSData *data = [NSData dataWithBytes:asset.m_strEntitleData.data() length:asset.m_strEntitleData.size()];
+    NSMutableDictionary *entitlements = [NSPropertyListSerialization propertyListWithData:data
+                                                                                  options:NSPropertyListMutableContainers
+                                                                                   format:nil error:nil];
+    NSString *team = @(asset.m_strTeamId.c_str());
+    if (![entitlements isKindOfClass:[NSMutableDictionary class]] || team.length == 0) return;
+    NSString *own = [NSString stringWithFormat:@"%@.%@", team, bundleIdentifier];
+    BOOL (^covers)(id) = ^BOOL(id pattern) {
+        return [pattern isKindOfClass:[NSString class]] && [pattern hasSuffix:@"*"]
+            && [own hasPrefix:[pattern substringToIndex:[pattern length] - 1]];
+    };
+    NSArray *groups = entitlements[@"keychain-access-groups"];
+    if ([groups isKindOfClass:[NSArray class]]) {
+        NSMutableOrderedSet *separate = [NSMutableOrderedSet orderedSet];
+        for (id group in groups) [separate addObject:covers(group) ? own : group];
+        entitlements[@"keychain-access-groups"] = separate.array;
+    }
+    // This one is a keychain group too.
+    if (covers(entitlements[@"application-identifier"])) {
+        entitlements[@"application-identifier"] = own;
+        [entitlements removeObjectForKey:@"com.apple.security.application-groups"];
+    }
+    NSData *written = [NSPropertyListSerialization dataWithPropertyList:entitlements format:NSPropertyListXMLFormat_v1_0
+                                                                options:0 error:nil];
+    if (written) asset.m_strEntitleData.assign((const char *)written.bytes, written.length);
+}
+
 @implementation ZsignPlistEdit
 
 - (instancetype)initWithKey:(NSString *)key value:(nullable id)value {
@@ -120,6 +149,10 @@ static NSError *ZsignError(NSString *message) {
                     bundle.SetExtensionAsset(identifier.UTF8String, &extensionAssets.back());
                 }
                 if (failure) break;
+            }
+            if (options.separatesData && !options.adhoc && entitlements.empty() && options.bundleIdentifier.length) {
+                SeparateData(asset, options.bundleIdentifier);
+                for (ZSignAsset &extension : extensionAssets) SeparateData(extension, options.bundleIdentifier);
             }
 
             // 2. Unpack the IPA into a temporary folder.

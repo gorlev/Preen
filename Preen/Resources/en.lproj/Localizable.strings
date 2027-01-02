@@ -882,8 +882,11 @@
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ is installed on this device with another signature (%@). iOS does not let a copy signed differently replace it.";
 "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "This app is installed on the device with another certificate or profile, and iOS does not let a differently signed version replace it. If the install sheet offers “Update and Keep Data”, use that, or sign with the previous certificate. As a last resort, turn on “Remove the existing version from the device first” (this deletes the app’s data).";
 "Cihazdaki kopya denetleniyor…" = "Checking the copy on the device…";
-"Ayrı uygulama olarak kur" = "Install as a separate app";
-"Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ on the device and its data stay as they are; this is installed next to it as a second app.";
+"İkinci kopya olarak kur" = "Install as a second copy";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Its data and login are separate. Some apps don’t work as a copy.";
+"Kopya" = "Copy";
+"Yeni Kopya" = "New Copy";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "This certificate’s profile doesn’t cover a second copy. That takes a profile for all apps (wildcard).";
 "Güncellenecek kopya" = "Copy to update";
 "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin." = "Installation failed: The apps on the device could not be read. Unlock the device and try again.";
 "Güncelle" = "Update";

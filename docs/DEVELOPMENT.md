@@ -74,7 +74,7 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
   path/to/Debug/Preen.app/Contents/MacOS/Preen -AppleLanguages "(tr)"
 ```
 
-Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
+Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`, `installCopy`,
 `addSource`, `tweaks`, `addTweak`, `installTweak`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
 `restore`, `restoreSummary`, `settingsRefresh`, `menuBar`, `appData`, `phoneClient`,
 `phoneClientInstalled`, `phoneClientUpdate` (add `PREEN_SNAPSHOT_APPLEID=1` for a signed-in account). Capture the
@@ -180,6 +180,45 @@ works only with an Apple ID of a paid team and not on Apple TV.
 - Without `get-task-allow` there is no JIT, and data cannot be copied into the app.
 
 Apps that check more than this, WhatsApp for example, get no notifications either way.
+
+## Second copies
+
+An app can be installed a second time next to the first, for another account.
+The copy is told by its bundle id alone (`AppCopies.swift`, which both apps
+compile): `org.example.app.copy2`, or `org.example.app.copy2.<TEAM>` once Apple
+ID signing has added the team. The lowest free number is used. Nothing is noted
+in records or in what the Mac and the phone send each other, so their files are
+as before, and each side knows the other's copies.
+
+- The Mac puts the id and the name ("App 2") into `SigningOptions`, where the
+  Bundle ID field of the advanced options is too. Renewals and updates sign with
+  the options of the record, so a copy stays one. Its Library entry is that of
+  the app, which makes skipping a version on the Mac count for both.
+- The phone keeps the id of the .ipa in `IncomingApp` and works out the copy's
+  (`wantedIdentifier`) each time it is needed, so that a list read in between
+  cannot make it replace anything. The copy's `AppOrigin` names the app itself;
+  that is how its updates are found.
+- Whatever looks for "the installed app" of a file or source entry leaves copies
+  out. They are updated as themselves, or when the user picks one in the sheet.
+
+Apple ID signing gives a copy its own App ID, which takes one of a free
+account's three places and ten App IDs a week, and with it an app group of its
+own. Profiles, however, allow any keychain group of the team (`TEAM.*`), and
+zsign copies that into the app as it is: every app of a team shares that one
+group, and two copies would find each other's logins. A copy is therefore signed
+with `separatesData` (`ZsignBridge`), which writes `<TEAM>.<bundle id>` instead,
+for its extensions too. Apps that are not copies keep what they have, since
+another group would lose the logins of the installed ones. Custom entitlements
+are never changed.
+
+Under a wildcard profile the `application-identifier` is narrowed the same way,
+because it is a keychain group as well, and the profile's app groups are left
+out. Devices then list the copy under that id while records name the profile's;
+`AppCopies.profileIdentifier` brings the two together where a list is read. A
+certificate whose profile is for one App ID signs no copy.
+
+A copy cannot be signed for notifications, which needs the app's own bundle id.
+Both copies answer the same URL schemes, and iOS picks one of them.
 
 ## Tweaks and ElleKit
 

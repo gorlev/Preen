@@ -35,7 +35,13 @@ extension AppModel {
                     try DeviceService.installedApps(udid: udid)
                 }.value
             }
-            list.apps = apps
+            list.apps = apps.map { app in
+                let noted = installRecords.first { $0.deviceUDID == udid && $0.bundleIdentifier == app.bundleIdentifier }
+                var app = app
+                app.applicationIdentifier = AppCopies.profileIdentifier(
+                    listed: app.applicationIdentifier, noted: noted?.applicationIdentifier, bundleIdentifier: app.bundleIdentifier)
+                return app
+            }
             list.loadedAt = Date()
             forgetMissingInstalls(from: apps, on: udid, listedAt: started)
         } catch {
@@ -135,6 +141,7 @@ extension AppModel {
         library.first { lib in
             lib.bundleIdentifier == app.bundleIdentifier
                 || app.teamID.map { "\(lib.bundleIdentifier).\($0)" == app.bundleIdentifier } == true
+                || AppCopies.isCopy(app.bundleIdentifier, of: lib.bundleIdentifier)
         }
     }
 

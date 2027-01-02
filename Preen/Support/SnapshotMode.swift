@@ -7,7 +7,7 @@ import AppKit
 /// and dark without touching the user's real library, sources or devices.
 ///
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
-///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
+///                    install|installAdvanced|installCopy|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
 ///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar|appData|
 ///                    phoneClient|phoneClientCable|phoneClientInstalled|phoneClientUpdate|welcome
 ///     PREEN_APPEARANCE=light|dark
@@ -100,6 +100,14 @@ enum SnapshotMode {
                    let url = URL(string: raw), !app.versions.isEmpty {
                     app.versions[0].downloadURL = url
                 }
+                router.sheet = .install(.store(app, sourceName: source.name))
+            }
+        case "installCopy":
+            // On the first sample device, with the signed-in account.
+            router.sidebar = .allApps
+            router.preferredSigningMode = .appleID
+            for source in model.sources {
+                guard let app = source.apps.first(where: { $0.bundleIdentifier == "com.example.workbench" }) else { continue }
                 router.sheet = .install(.store(app, sourceName: source.name))
             }
         case "welcome": router.sheet = .welcome

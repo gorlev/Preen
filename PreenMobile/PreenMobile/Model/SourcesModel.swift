@@ -304,6 +304,7 @@ final class SourcesModel {
             ids.insert(id)
             let base = String(id.dropLast(11))
             if UpdateRules.isSameBundle(id, as: base) { ids.insert(base) }
+            if let original = AppCopies.original(of: id) { ids.insert(original) }
             ids.formUnion(origins.filter { $0.installedBundleIdentifier == id }.map(\.bundleIdentifier))
         }
         return sources.flatMap { $0.apps.filter { ids.contains($0.bundleIdentifier) } }
@@ -397,7 +398,8 @@ final class SourcesModel {
     func candidates(for app: ManagedApp, origin: AppOrigin?) -> [(source: Source, app: StoreApp)] {
         UpdateRules.candidates(in: sources, named: origin?.name) { entry in
             let isSame = origin.map { entry.bundleIdentifier == $0.bundleIdentifier }
-                ?? UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
+                ?? (UpdateRules.isSameBundle(app.record.bundleIdentifier, as: entry.bundleIdentifier)
+                    || AppCopies.isCopy(app.record.bundleIdentifier, of: entry.bundleIdentifier))
             return isSame && isForPhone(entry, origin: origin)
         } isOwn: { source in
             origin?.sourceURL.map { SourceAddress.isSame($0, source.sourceURL) } ?? false

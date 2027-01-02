@@ -98,6 +98,8 @@ targets:
         group: Shared
       - path: ../Preen/Services/UpdateRules.swift
         group: Shared
+      - path: ../Preen/Services/AppCopies.swift
+        group: Shared
       # Signing: zsign, its bridge and the bundle patcher.
       - path: ../Preen/Vendor
         name: Signing

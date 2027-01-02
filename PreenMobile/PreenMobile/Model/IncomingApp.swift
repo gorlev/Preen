@@ -32,6 +32,8 @@ struct IncomingApp: Identifiable, Equatable, Sendable {
     var requested: ManagedApp.ID?
     /// The installed app this one takes the place of; its data stays.
     var replaces: ManagedApp.ID?
+    /// To be installed next to the app that is there, which stays as it is.
+    var installsCopy = false
     /// Where an app for Apple TV goes; nil until the user has chosen one.
     var appleTV: AppleTV.ID?
     /// Set once it is there.

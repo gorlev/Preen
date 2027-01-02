@@ -63,7 +63,9 @@ enum InstallRules {
                              account: PhoneTransfer.Account?, keepsIdentifier: Bool = false) -> ManagedApp? {
         guard !bundleIdentifier.isEmpty else { return nil }
         let own = account.map { ownBundleIdentifier(for: bundleIdentifier, team: $0.teamID) }
-        let made = Set(origins.filter { $0.bundleIdentifier == bundleIdentifier }.map(\.installedBundleIdentifier))
+        // A second copy is from the same app, but never stands for it.
+        let made = Set(origins.filter { $0.bundleIdentifier == bundleIdentifier }.map(\.installedBundleIdentifier)
+            .filter { !AppCopies.isCopy($0, of: bundleIdentifier) })
         let replaceable = apps.filter { app in
             guard let team = app.applicationIdentifier?.split(separator: ".").first else { return true }
             // Only a paid team has one, and it cannot have notifications.

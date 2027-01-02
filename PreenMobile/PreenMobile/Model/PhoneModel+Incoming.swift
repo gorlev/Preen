@@ -86,7 +86,7 @@ extension PhoneModel {
                     changes: preen.changes?.isEmpty == false ? preen.changes : nil, preen: preen, requested: id)
     }
 
-    private func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {
+    func incoming(_ app: StoreApp, _ version: AppVersion, _ source: Source) -> IncomingApp {
         let refusal = FileDownload.isSecure(version.downloadURL)
             ? InstallRules.refusal(bundleIdentifier: app.bundleIdentifier) : PhoneProblem(.insecureLink)
         return IncomingApp(origin: .download(version.downloadURL, source: source.sourceURL), name: app.name,
@@ -98,7 +98,7 @@ extension PhoneModel {
                            refusal: refusal)
     }
 
-    private func show(_ app: IncomingApp) {
+    func show(_ app: IncomingApp) {
         guard activity != .installing else {
             discardFile(of: app)
             return
@@ -126,9 +126,10 @@ extension PhoneModel {
     }
 
     /// Apple allows push notifications only a paid team. An installed copy with
-    /// another bundle id cannot be changed over to them.
+    /// another bundle id cannot be changed over to them, and a second copy always
+    /// has one.
     func offersNotifications(for app: IncomingApp) -> Bool {
-        guard app.preen == nil, (app.signer ?? .appleID) == .appleID, let account = state?.account,
+        guard app.preen == nil, !app.installsCopy, (app.signer ?? .appleID) == .appleID, let account = state?.account,
               !InstallRules.isFree(account.teamID, in: account) else { return false }
         guard let requested = apps.first(where: { $0.id == app.requested }) else { return true }
         return requested.record.bundleIdentifier == app.bundleIdentifier || requested.record.options.signsForNotifications
@@ -142,12 +143,14 @@ extension PhoneModel {
     func completed(_ app: IncomingApp) -> IncomingApp {
         if app.isForAppleTV { return completedForAppleTV(app) }
         var app = app
+        // The first one is gone, or it is for Apple TV after all.
+        if app.installsCopy, !offersCopy(of: app) { app.installsCopy = false }
         let choices = signingChoices(for: app)
         let signer = app.signer.flatMap { choices.contains($0) ? $0 : nil } ?? defaultChoice(for: app, among: choices)
         app.signer = signer
         let replaced = installedApp(for: app, signedWith: signer)
         (app.replaces, app.conflict) = (replaced?.id, nil)
-        let start = InstallRules.options(for: app.version, replacing: replaced?.record)
+        let start = startOptions(for: app, replacing: replaced?.record)
         app.options = start.applyingPhoneChanges(from: app.startOptions, to: app.options)
         app.startOptions = start
         app.limit = InstallRules.limit(minOSVersion: app.minOSVersion, families: app.families, options: app.options,
@@ -169,6 +172,7 @@ extension PhoneModel {
 
     /// The installed app that `app` is a version of when signed this way.
     func installedApp(for app: IncomingApp, signedWith choice: SigningChoice) -> ManagedApp? {
+        if app.installsCopy { return nil }
         if let requested = apps.first(where: { $0.id == app.requested }) { return requested }
         guard let certificate = certificate(for: choice) else {
             return installedApp(for: app.bundleIdentifier, keepsIdentifier: signsForNotifications(app))
@@ -182,15 +186,17 @@ extension PhoneModel {
 
     /// How to sign the app, by what is known about this phone now.
     func target(for app: IncomingApp, signedWith choice: SigningChoice, replacing replaced: ManagedApp?) throws -> InstallRules.Target {
+        let wanted = wantedIdentifier(for: app)
         if case .certificate = choice {
             guard let certificate = certificate(for: choice) else { throw PhoneProblem(certificate: .missing) }
             guard !certificate.isExpired(at: now()) else { throw PhoneProblem(certificate: .expired) }
-            return try CertificateRules.target(for: app.bundleIdentifier, with: certificate, replacing: replaced,
+            guard !app.installsCopy || certificate.covers(wanted) else { throw PhoneProblem(certificate: .notForCopy) }
+            return try CertificateRules.target(for: wanted, with: certificate, replacing: replaced,
                                                deviceApps: deviceApps, copies: copies, origins: state?.origins ?? [],
                                                ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil)
         }
         guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
-        return try InstallRules.target(for: app.bundleIdentifier, replacing: replaced, copies: copies, account: account,
+        return try InstallRules.target(for: wanted, replacing: replaced, copies: copies, account: account,
                                        ownBundleIdentifier: ownBundleIdentifier, isPreenRelease: app.preen != nil,
                                        keepsIdentifier: signsForNotifications(app), deviceApps: deviceApps)
     }

@@ -82,6 +82,8 @@ struct InstallSheet: View {
     @ViewBuilder private var blockedText: some View {
         SheetText(title: Text(verbatim: "\(app.title) \(app.version)"))
         if app.refusal == nil { SignerRow(app: app).padding(.top, 14) }
+        // Next to the installed one nothing is in its way.
+        if CopyRow.isShown(for: app, in: model) { CopyRow(app: app) }
         // One of them may lift what is in the way.
         if app.refusal == nil, app.limit != nil { OptionsRow(app: app) }
     }
@@ -111,6 +113,10 @@ struct InstallSheet: View {
             if SignerRow.isShown(for: app, in: model) {
                 SignerRow(app: app)
                 if app.preen == nil { Divider() }
+            }
+            if CopyRow.isShown(for: app, in: model) {
+                CopyRow(app: app)
+                Divider()
             }
             if app.preen == nil { OptionsRow(app: app) }
         }
@@ -158,6 +164,10 @@ struct InstallSheet: View {
                 Divider()
                 FactRow(title: "Boyut", value: size.formatted(.byteCount(style: .file).locale(DayText.locale)))
             }
+            if CopyRow.isShown(for: app, in: model) {
+                Divider()
+                CopyRow(app: app)
+            }
             if app.refusal == nil {
                 Divider()
                 OptionsRow(app: app)
@@ -198,6 +208,8 @@ private struct FullPlaces: View {
                       text: Text("Ücretsiz Apple ID ile aynı anda üç uygulama açık kalabilir. Birini kaldırırsanız içindeki veriler de silinir."))
                 .padding(.trailing, 36)
             SignerRow(app: app).padding(.top, 14)
+            // Updating the one that is there needs no place.
+            if CopyRow.isShown(for: app, in: model) { CopyRow(app: app) }
             VStack(spacing: 8) {
                 ForEach(appleApps) { app in
                     let layout = typeSize.isAccessibilitySize

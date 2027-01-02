@@ -142,6 +142,11 @@
 "Sizdeki sürüm %@. Verileriniz yerinde kalır." = "You have version %@. Your data is kept.";
 "Verileriniz yerinde kalır." = "Your data is kept.";
 "Yalnızca Yenile" = "Only Refresh";
+"İkinci kopya olarak kur" = "Install as a second copy";
+"Verileri ve oturumu ayrı olur. Bazı uygulamalar kopya olarak çalışmaz." = "Its data and login are separate. Some apps don’t work as a copy.";
+"Kopya" = "Copy";
+"Yeni Kopya" = "New Copy";
+"İkinci Kopya Kur" = "Install Second Copy";
 "Açık kalacağı süre" = "Works for";
 "Uygulama yeri" = "App slot";
 "Boyut" = "Size";
@@ -207,6 +212,7 @@
 "Sertifikanın kendi profili zaten bu App ID için. Onu değiştirmek için Yeni Profil Ekle'yi kullanın." = "The certificate’s own profile is already for this App ID. To replace it, use Add New Profile.";
 "Profil başka bir takıma ait." = "The profile belongs to another team.";
 "Bu sertifikanın profili yalnızca %@ ile başlayan uygulamalar için." = "This certificate’s profile is only for apps whose ID starts with %@";
+"Bu sertifikanın profili ikinci kopyayı kapsamıyor. Bunun için tüm uygulamalar için geçerli (wildcard) bir profil gerekir." = "This certificate’s profile doesn’t cover a second copy. That takes a profile for all apps (wildcard).";
 "Bu profil tek bir uygulama içindir ve o yeri %@ kullanıyor. Önce onu kaldırın." = "This profile is for a single app, and %@ is using it. Remove that app first.";
 "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir." = "The installed copy was signed with another identity and can’t be replaced. Remove it first; its data will be deleted too.";
 "Dosya okunamadı." = "The file couldn’t be read.";

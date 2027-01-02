@@ -65,6 +65,7 @@ enum Signer {
     /// Maps `SigningOptions` onto the bridge's option object.
     static func apply(_ options: SigningOptions, to target: ZsignSignOptions) {
         target.bundleIdentifier = options.bundleIdentifier.nilIfEmpty
+        target.separatesData = target.bundleIdentifier.map(AppCopies.isCopy) ?? false
         target.displayName = options.displayName.nilIfEmpty
         target.bundleVersion = options.bundleVersion.nilIfEmpty
         target.entitlementsPath = options.entitlementsURL?.path

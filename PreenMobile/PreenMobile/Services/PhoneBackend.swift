@@ -61,56 +61,6 @@ struct NetworkInterface: Decodable, Equatable, Sendable {
     var up: Bool
 }
 
-/// A provisioning profile installed on this phone.
-struct InstalledProfile: Decodable, Equatable, Sendable {
-    var applicationIdentifier: String?
-    var expiresAt: Date?
-    /// The certificates it allows.
-    var certificateSerials: [String]?
-}
-
-struct ProfileRequest: Equatable, Sendable {
-    var teamID: String
-    var deviceUDID: String
-    var deviceName: String
-    /// An Apple TV gets a tvOS profile.
-    var deviceKind = Device.Kind.iphone
-    var bundleIdentifier: String
-    var existingAppID: String?
-    var appName: String
-    /// An existing folder the profile is written into.
-    var outputFolder: URL
-    /// What the app needs beyond a usual profile. A free team gets none of it.
-    var capabilities: [BundleCapabilities] = []
-}
-
-/// The profile of an extension that has an App ID of its own.
-struct ExtensionProfile: Equatable, Sendable {
-    var bundleIdentifier: String
-    var fileURL: URL
-    var applicationIdentifier: String?
-    var certificateSerials: [String]
-
-    init(bundleIdentifier: String, fileURL: URL, applicationIdentifier: String?, certificateSerials: [String]) {
-        (self.bundleIdentifier, self.fileURL) = (bundleIdentifier, fileURL)
-        (self.applicationIdentifier, self.certificateSerials) = (applicationIdentifier, certificateSerials)
-    }
-
-    init(_ reply: ExtensionProfileReply) {
-        self.init(bundleIdentifier: reply.bundleIdentifier, fileURL: URL(fileURLWithPath: reply.profilePath),
-                  applicationIdentifier: reply.applicationIdentifier, certificateSerials: reply.certificateSerials)
-    }
-}
-
-struct RenewedProfile: Equatable, Sendable {
-    var fileURL: URL
-    var applicationIdentifier: String
-    var certificateSerials: [String]
-    /// The first day on which one of the profiles ends.
-    var expiresAt: Date?
-    var extensions: [ExtensionProfile] = []
-}
-
 /// What an app is signed with.
 struct AppProvision: Equatable, Sendable {
     var p12URL: URL

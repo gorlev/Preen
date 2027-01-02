@@ -22,6 +22,10 @@ final class FakeAppleTVBackend: AppleTVBackend, @unchecked Sendable {
     /// What the next install puts there.
     var nextApp: DeviceApp?
     var listError: PhoneProblem?
+    /// These are not found.
+    var asleep: Set<AppleTV.ID> = []
+    /// How long an answer takes.
+    var delay = Duration.zero
     var installError: PhoneProblem?
     var profileList: [AppleTV.ID: [InstalledProfile]] = [:]
     /// What a profile file installs, by its path.
@@ -30,6 +34,8 @@ final class FakeAppleTVBackend: AppleTVBackend, @unchecked Sendable {
 
     // Seen by tests
     private(set) var searches = 0
+    /// The Apple TVs that were asked for their apps.
+    private(set) var listed: [AppleTV.ID] = []
     private(set) var installs: [AppleTV.ID] = []
     private(set) var installedFiles: [String] = []
     private(set) var forgotten: [AppleTV.ID] = []
@@ -62,7 +68,10 @@ final class FakeAppleTVBackend: AppleTVBackend, @unchecked Sendable {
     }
 
     func installedApps(on id: AppleTV.ID) async throws -> [DeviceApp] {
-        try locked {
+        locked { listed.append(id) }
+        if delay > .zero { try? await Task.sleep(for: delay) }
+        return try locked {
+            if asleep.contains(id) { throw PhoneProblem(.appleTV(.notFound)) }
             if let listError { throw listError }
             return installed[id] ?? []
         }

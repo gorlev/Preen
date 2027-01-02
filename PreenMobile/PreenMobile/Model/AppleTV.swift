@@ -172,6 +172,17 @@ enum AppleTVRules {
         }
     }
 
+    /// Whether to extend an app without being asked. The automation may run only
+    /// every three days and find the Apple TV asleep, so there has to be time
+    /// for another try; an app that lasts a year gets more of them.
+    static func isDue(_ app: AppleTVApp, account: PhoneTransfer.Account?, now: Date) -> Bool {
+        guard let account, app.renewal(for: account) == .here else { return false }
+        guard let expiry = app.expiresAt else { return true }
+        let team = RenewalRules.team(for: app.applicationIdentifier, in: account)
+        let isPaid = account.teams.first { $0.id == team }?.isFree == false
+        return expiry.timeIntervalSince(now) <= (isPaid ? 14 : 5) * 86_400
+    }
+
     /// Why an app was not renewed, with what helps on an Apple TV.
     static func renewalProblem(_ problem: PhoneProblem) -> PhoneProblem {
         switch problem.kind {

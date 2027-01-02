@@ -97,6 +97,10 @@ final class PhoneModel {
     @ObservationIgnored var cameBack = false
     @ObservationIgnored var isConfigured = false
     @ObservationIgnored var hasSession = false
+    /// Extends apps on Apple TVs after this phone's own.
+    var appleTVRenewal: Task<Void, Never>?
+    /// No other app is begun after it.
+    @ObservationIgnored var appleTVTimeLimit = Duration.seconds(25)
     /// Waits for Preen to be ready.
     @ObservationIgnored var isRenewalRequested = false
     @ObservationIgnored var sheetWaiter: CheckedContinuation<Bool, Never>?

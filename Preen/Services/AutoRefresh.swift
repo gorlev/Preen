@@ -235,32 +235,57 @@ extension AppModel {
         return nil
     }
 
-    /// Apple ID installs renew with a fresh profile from Apple each time.
+    /// Apple ID installs renew with a fresh profile from Apple each time. On an
+    /// Apple TV that profile alone is tried first (AppleTVRenewal.swift).
     private func refreshWithAppleID(_ record: InstallRecord, manual: Bool) -> String? {
         guard isSignedInWithAppleID else {
             return String(localized: "Yenilemek için Apple ID ile giriş yapın.")
         }
+        if renewsWithProfile(record) {
+            guard let device = devices.first(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
+                return String(localized: "\(record.deviceName) bağlanınca yenilenecek.")
+            }
+            renewWithProfile(record, on: device, manual: manual)
+            return nil
+        }
+        switch appleIDReinstall(of: record, manual: manual) {
+        case .problem(let problem): return problem
+        case .library(let app, let request):
+            installLibraryApp(app, request: request).recordID = record.id
+        case .source(let app, let version, let request, let name):
+            let job = signAndInstall(app, version: version, request: request, sourceName: name)
+            job.recordID = record.id
+            job.isAutomatic = !manual
+        }
+        return nil
+    }
+
+    enum Reinstall {
+        case library(LibraryApp, InstallRequest)
+        /// With the name of the source.
+        case source(StoreApp, AppVersion, InstallRequest, String)
+        case problem(String)
+    }
+
+    /// How to sign and install an Apple ID install again.
+    func appleIDReinstall(of record: InstallRecord, manual: Bool) -> Reinstall {
         guard let app = library.first(where: { $0.id == record.libraryAppID }), ipaURL(for: record) != nil else {
-            return String(localized: "IPA dosyası artık kütüphanede yok.")
+            return .problem(String(localized: "IPA dosyası artık kütüphanede yok."))
         }
         guard let device = devices.first(where: { $0.udid == record.deviceUDID && $0.isConnected }) else {
-            return String(localized: "\(record.deviceName) bağlanınca yenilenecek.")
+            return .problem(String(localized: "\(record.deviceName) bağlanınca yenilenecek."))
         }
         if let problem = outdatedFileProblem(record) {
             guard let match = installedVersionInSource(of: record, app: app),
-                  case .success(var request) = updateRequest(for: record, to: match.version) else { return problem }
+                  case .success(var request) = updateRequest(for: record, to: match.version) else { return .problem(problem) }
             request.isAutomaticRefresh = !manual
-            let job = signAndInstall(match.app, version: match.version, request: request, sourceName: match.sourceName)
-            job.recordID = record.id
-            job.isAutomatic = !manual
-            return nil
+            return .source(match.app, match.version, request, match.sourceName)
         }
-        installLibraryApp(app, request: InstallRequest(mode: .appleID, destination: .device, device: device,
-                                                      removeExisting: false, options: record.options,
-                                                      inPlace: InPlaceUpdate(repeating: record),
-                                                      isAutomaticRefresh: !manual,
-                                                      keptIPAURL: record.keptIPAURL)).recordID = record.id
-        return nil
+        return .library(app, InstallRequest(mode: .appleID, destination: .device, device: device,
+                                            removeExisting: false, options: record.options,
+                                            inPlace: InPlaceUpdate(repeating: record),
+                                            isAutomaticRefresh: !manual,
+                                            keptIPAURL: record.keptIPAURL))
     }
 
     // MARK: Newer versions on the device
@@ -405,7 +430,9 @@ extension AppModel {
         if job.stage == .done {
             if let id = job.recordID { refreshFailures[id] = nil }
             title = String(localized: "\(job.appName) yenilendi")
-            body = String(localized: "\(job.deviceName) üzerindeki uygulama yeniden imzalanıp kuruldu.")
+            body = job.keptInstalledCopy
+                ? String(localized: "\(job.deviceName) üzerindeki uygulamanın süresi uzatıldı.")
+                : String(localized: "\(job.deviceName) üzerindeki uygulama yeniden imzalanıp kuruldu.")
         } else {
             if let id = job.recordID {
                 let isRepeat = refreshFailures[id]?.message == job.message

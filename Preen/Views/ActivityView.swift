@@ -103,6 +103,7 @@ struct JobRow: View {
     var job: InstallJob
     var onRemove: () -> Void = {}
     var onCancel: () -> Void = {}
+    @Environment(AppModel.self) private var model
 
     private var symbol: String {
         switch job.stage {
@@ -154,6 +155,7 @@ struct JobRow: View {
                     .lineLimit(job.stage == .failed ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                if job.stage == .failed { JobHelp(job: job) }
             }
             if job.isFinished {
                 Button {
@@ -177,11 +179,83 @@ struct JobRow: View {
         }
         .contextMenu {
             Button("Mesajı Kopyala") { copyToPasteboard("\(job.appName) · \(job.deviceName): \(job.message)") }
+            if job.stage == .failed {
+                Button("Raporu Kopyala") { Task { copyToPasteboard(await Diagnostics.report(on: job, in: model)) } }
+            }
             if job.isFinished {
                 Button("Listeden Kaldır", action: onRemove)
             } else {
                 Button("Durdur", action: onCancel)
             }
         }
+    }
+}
+
+/// Under a failed job: the one step that helps, and a report without
+/// personal data.
+private struct JobHelp: View {
+    let job: InstallJob
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        // Longer languages need two lines.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { buttons }
+            VStack(alignment: .leading, spacing: 4) { buttons }
+        }
+        .padding(.top, 2)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if let action = job.problem?.action, action != .tryAgain || job.retry != nil {
+            Button(title(of: action)) { perform(action) }
+                .controlSize(.small)
+                .disabled(action == .findUpdate && !AppUpdater.shared.canCheckForUpdates)
+        }
+        CopyReportButton { await Diagnostics.report(on: job, in: model) }
+    }
+
+    private func title(of action: JobProblem.Action) -> LocalizedStringKey {
+        switch action {
+        case .signIn: "Apple ID ile Giriş Yap…"
+        case .findUpdate: "Güncelleme Ara…"
+        case .tryAgain: "Yeniden Dene"
+        case .openDevice: "Cihazı Göster"
+        case .openCertificates: "Sertifikaları Göster"
+        }
+    }
+
+    private func perform(_ action: JobProblem.Action) {
+        if action != .tryAgain { router.isShowingActivity = false }
+        switch action {
+        case .signIn: router.present(.appleSignIn)
+        case .findUpdate: AppUpdater.shared.checkForUpdates()
+        case .tryAgain: job.retry?()
+        case .openDevice:
+            if let udid = job.targetUDID { router.deviceSelection = udid }
+            router.show(.devices)
+        case .openCertificates: router.show(.certificates)
+        }
+    }
+}
+
+/// Copies a problem report; the user decides where it goes.
+struct CopyReportButton: View {
+    let report: () async -> String
+    @State private var isCopied = false
+
+    var body: some View {
+        Button(isCopied ? "Kopyalandı" : "Raporu Kopyala") {
+            Task {
+                copyToPasteboard(await report())
+                isCopied = true
+                try? await Task.sleep(for: .seconds(2))
+                isCopied = false
+            }
+        }
+        .buttonStyle(.link)
+        .font(.subheadline)
+        .help("Sürümleri ve hatanın teknik ayrıntılarını kopyalar. Hesap, cihaz ve uygulama adları çıkarılır.")
     }
 }

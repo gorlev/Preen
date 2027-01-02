@@ -93,14 +93,32 @@ struct AppleSignInSheet: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if case .failed(let error) = state {
-                    Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                    Label(error.kind == .signInRefused ? AppleIDError.refusedText : error.localizedDescription,
+                          systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
+                    if error.kind == .signInRefused { refusal(error) }
                 }
                 Text("Developer hesabı gerekmez. Parolanız yalnızca Apple'a gönderilir ve uygulamaları her hafta otomatik yenileyebilmek için bu Mac'in Keychain'inde saklanır.")
                 Text("Giriş için bir anisette sunucusundan cihaz doğrulama verisi alınır. Bu sunucu IP adresinizi görür; Apple ID'nizi, parolanızı ve kodlarınızı görmez.")
             }
         }
+    }
+
+    @ViewBuilder private func refusal(_ error: AppleIDError) -> some View {
+        if let text = error.appleText {
+            Text(verbatim: text)
+                .font(.caption)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        HStack(spacing: 12) {
+            Button("Güncelleme Ara…") { AppUpdater.shared.checkForUpdates() }
+                .controlSize(.small)
+                .disabled(!AppUpdater.shared.canCheckForUpdates)
+            CopyReportButton { await Diagnostics.report(on: error, in: model) }
+        }
+        .padding(.bottom, 4)
     }
 
     @ViewBuilder private var codeSection: some View {

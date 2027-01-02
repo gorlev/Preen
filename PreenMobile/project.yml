@@ -80,6 +80,10 @@ targets:
     sources:
       - path: PreenMobile
       # Shared with the Mac app.
+      - path: ../Preen/Services/Redactor.swift
+        group: Shared
+      - path: ../Preen/Services/ProblemReport.swift
+        group: Shared
       - path: ../Preen/Models/Source.swift
         group: Shared
       - path: ../Preen/App/IncomingLink.swift

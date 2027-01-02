@@ -189,6 +189,9 @@
 "Temizle" = "Löschen";
 "Bu kaydı listeden kaldır" = "Diesen Eintrag aus der Liste entfernen";
 "Mesajı Kopyala" = "Meldung kopieren";
+"Raporu Kopyala" = "Bericht kopieren";
+"Kopyalandı" = "Kopiert";
+"Sürümleri ve hatanın teknik ayrıntılarını kopyalar. Hesap, cihaz ve uygulama adları çıkarılır." = "Kopiert die Versionen und die technischen Details des Fehlers. Namen von Account, Geräten und Apps werden weggelassen.";
 "Listeden Kaldır" = "Aus Liste entfernen";
 "Sırada" = "In Warteschlange";
 "İndiriliyor" = "Wird geladen";
@@ -199,6 +202,7 @@
 "Mevcut sürüm kaldırılıyor" = "Vorhandene Version wird entfernt";
 "İçe aktarılan IPA" = "Importierte IPA";
 "Kurulum başarısız: %@" = "Installation fehlgeschlagen: %@";
+"Ücretsiz bir Apple hesabıyla bir cihazda aynı anda en fazla 3 uygulama bulunabilir. Cihazın sayfasından birini kaldırıp yeniden deneyin." = "Mit einem kostenlosen Apple Account kann ein Gerät höchstens 3 Apps gleichzeitig haben. Entfernen Sie eine auf der Seite des Geräts und versuchen Sie es erneut.";
 "İmzalama başarısız: %@" = "Signierung fehlgeschlagen: %@";
 
 /* Settings */
@@ -446,6 +450,8 @@
 "Günlüğü görmek için bir cihaz bağlayın." = "Verbinden Sie ein Gerät, um sein Protokoll anzuzeigen.";
 "Günlük açılamadı" = "Protokoll konnte nicht geöffnet werden";
 "Yeniden Dene" = "Erneut versuchen";
+"Cihazı Göster" = "Gerät anzeigen";
+"Sertifikaları Göster" = "Zertifikate anzeigen";
 "Bağlanılıyor…" = "Verbindung wird hergestellt…";
 "Günlük bekleniyor" = "Warten auf Protokoll";
 "Günlüğü gösterilen cihaz" = "Gerät, dessen Protokoll angezeigt wird";
@@ -472,6 +478,7 @@
 
 /* Apple ID signing */
 "Apple ID ile giriş yapılmamış." = "Nicht mit einer Apple ID angemeldet.";
+"Apple ID ile giriş yapmanız gerekiyor." = "Sie müssen sich mit Ihrer Apple ID anmelden.";
 "Bu Apple ID'de geliştirici takımı bulunamadı." = "Für diese Apple ID wurde kein Entwicklerteam gefunden.";
 "Doğrulama kodu zamanında girilmedi." = "Der Bestätigungscode wurde nicht rechtzeitig eingegeben.";
 "Apple'dan sertifika ve profil alınıyor" = "Zertifikat und Profil werden von Apple abgerufen";
@@ -518,6 +525,7 @@
 "Anisette sunucusu" = "Anisette-Server";
 "Mac'iniz cihaz doğrulama verisini kendisi üretemediğinde Apple ID girişi bu sunucuyu kullanır. Boş bırakırsanız varsayılan sunucular kullanılır. Sunucu Apple ID'nizi ve parolanızı görmez." = "Die Anmeldung mit der Apple ID verwendet diesen Server, wenn Ihr Mac die Gerätebestätigungsdaten nicht selbst erzeugen kann. Bleibt das Feld leer, werden die Standardserver verwendet. Der Server sieht Ihre Apple ID und Ihr Passwort nicht.";
 "Apple ID e-posta adresi veya parola yanlış. Bilgilerinizi kontrol edip yeniden deneyin." = "Die E-Mail-Adresse der Apple ID oder das Passwort ist falsch. Überprüfen Sie Ihre Angaben und versuchen Sie es erneut.";
+"Apple girişi reddetti. E-posta adresinizi ve parolanızı kontrol edin. Doğruysalar Preen'in bu sürümü eskimiş olabilir; yeni bir sürüm olup olmadığına bakın." = "Apple hat die Anmeldung abgelehnt. Überprüfen Sie Ihre E-Mail-Adresse und Ihr Passwort. Stimmen beide, ist diese Version von Preen möglicherweise veraltet. Sehen Sie nach, ob es eine neuere gibt.";
 "Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin." = "Der Bestätigungscode ist falsch oder abgelaufen. Geben Sie bitte den zuletzt an Sie gesendeten Code ein.";
 "Apple oturum açma isteğini doğrulayamadı (anisette sunucusu yanıt vermedi ya da istek reddedildi). Biraz sonra yeniden deneyin veya başka bir anisette sunucusu seçin." = "Apple konnte die Anmeldeanfrage nicht bestätigen (der Anisette-Server hat nicht geantwortet oder die Anfrage wurde abgelehnt). Versuchen Sie es später erneut oder wählen Sie einen anderen Anisette-Server.";
 "Apple ID hesabınız güvenlik nedeniyle kilitlendi. Kilidi iforgot.apple.com adresinden açtıktan sonra yeniden deneyin." = "Ihre Apple ID wurde aus Sicherheitsgründen gesperrt. Entsperren Sie sie auf iforgot.apple.com und versuchen Sie es dann erneut.";
@@ -674,6 +682,7 @@
 "Seçilen öğeler arasında IPA dosyası yok." = "Unter den ausgewählten Objekten befindet sich keine IPA-Datei.";
 /* Preen self-updates */
 "Preen Güncellemelerini Denetle…" = "Nach Preen-Updates suchen…";
+"Güncelleme Ara…" = "Nach Updates suchen…";
 "Preen Güncellemeleri" = "Preen-Updates";
 /* Widget */
 "Süresi dolmak üzere olan kurulumları ve güncellemeleri gösterir." = "Zeigt bald ablaufende Installationen und verfügbare Updates an.";
@@ -880,7 +889,7 @@
 "Preen, cihazdaki kopyanın App ID'si için Apple'dan profil alır." = "Preen holt bei Apple ein Profil für die App-ID der Kopie auf dem Gerät.";
 "Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi." = "Die App-ID der Kopie auf dem Gerät ist nicht beim Team dieser Apple ID registriert. Es wurde nichts geändert.";
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ ist auf diesem Gerät mit einer anderen Signatur installiert (%@). iOS lässt nicht zu, dass eine anders signierte Kopie sie ersetzt.";
-"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Diese App ist auf dem Gerät mit einem anderen Zertifikat oder Profil installiert, und iOS lässt nicht zu, dass eine anders signierte Version sie ersetzt. Wenn das Installationsfenster „Aktualisieren und Daten behalten“ anbietet, verwenden Sie das, oder signieren Sie mit dem vorherigen Zertifikat. Aktivieren Sie nur als letzten Ausweg „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
+"Cihazdaki kopya başka bir App ID ile imzalanmış (başka bir hesap ya da profil olabilir) ve iOS bu sürümün onun üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "Die Kopie auf dem Gerät ist mit einer anderen App-ID signiert (vielleicht von einem anderen Account oder Profil), und iOS lässt nicht zu, dass diese Version sie ersetzt. Wenn das Installationsfenster „Aktualisieren und Daten behalten“ anbietet, verwenden Sie das, oder signieren Sie mit dem vorherigen Zertifikat. Aktivieren Sie nur als letzten Ausweg „Vorhandene Version zuerst vom Gerät entfernen“ (dabei werden die Daten der App gelöscht).";
 "Cihazdaki kopya denetleniyor…" = "Kopie auf dem Gerät wird geprüft…";
 "Ayrı uygulama olarak kur" = "Als separate App installieren";
 "Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ auf dem Gerät und ihre Daten bleiben unverändert; diese App wird als zweite daneben installiert.";

@@ -9,7 +9,8 @@ import AppKit
 ///     PREEN_SNAPSHOT=library|allApps|source|certificates|devices|
 ///                    install|installAdvanced|addSource|importCertificate|addDevice|guide|settings|deviceLog|licenses|
 ///                    tweaks|addTweak|installTweak|backup|restore|restoreSummary|settingsRefresh|menuBar|appData|
-///                    phoneClient|phoneClientCable|phoneClientInstalled|phoneClientUpdate|welcome
+///                    phoneClient|phoneClientCable|phoneClientInstalled|phoneClientUpdate|welcome|
+///                    appleSignIn|appleSignInRefused|activity
 ///     PREEN_APPEARANCE=light|dark
 ///     PREEN_SNAPSHOT_IPA=<url>   (optional: a real .ipa for the install page,
 ///                                 to see the platform read from it)
@@ -112,6 +113,17 @@ enum SnapshotMode {
         case "importCertificate": router.sheet = .importCertificate
         case "addDevice": router.sheet = .addDevice
         case "appleSignIn": router.sheet = .appleSignIn
+        case "appleSignInRefused":
+            model.appleEmail = "user@example.com"
+            model.appleLoginState = .failed(MockData.refusedSignIn)
+            router.sheet = .appleSignIn
+        case "activity":
+            model.jobs = MockData.failedJobs
+            // The popover needs its button in the toolbar first.
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                router.isShowingActivity = true
+            }
         case "backup": router.sheet = .backup
         case "restore": router.sheet = .restore(nil)
         case "restoreSummary": router.sheet = .restore(MockData.backupManifest)

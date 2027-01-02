@@ -189,6 +189,9 @@
 "Temizle" = "Clear";
 "Bu kaydı listeden kaldır" = "Remove this entry from the list";
 "Mesajı Kopyala" = "Copy Message";
+"Raporu Kopyala" = "Copy Report";
+"Kopyalandı" = "Copied";
+"Sürümleri ve hatanın teknik ayrıntılarını kopyalar. Hesap, cihaz ve uygulama adları çıkarılır." = "Copies the versions and the technical details of the error. Account, device and app names are left out.";
 "Listeden Kaldır" = "Remove from List";
 "Sırada" = "Queued";
 "İndiriliyor" = "Downloading";
@@ -199,6 +202,7 @@
 "Mevcut sürüm kaldırılıyor" = "Removing the existing version";
 "İçe aktarılan IPA" = "Imported IPA";
 "Kurulum başarısız: %@" = "Installation failed: %@";
+"Ücretsiz bir Apple hesabıyla bir cihazda aynı anda en fazla 3 uygulama bulunabilir. Cihazın sayfasından birini kaldırıp yeniden deneyin." = "With a free Apple account, a device can have at most 3 apps at a time. Remove one on the device’s page and try again.";
 "İmzalama başarısız: %@" = "Signing failed: %@";
 
 /* Settings */
@@ -446,6 +450,8 @@
 "Günlüğü görmek için bir cihaz bağlayın." = "Connect a device to see its log.";
 "Günlük açılamadı" = "Could not open the log";
 "Yeniden Dene" = "Try Again";
+"Cihazı Göster" = "Show Device";
+"Sertifikaları Göster" = "Show Certificates";
 "Bağlanılıyor…" = "Connecting…";
 "Günlük bekleniyor" = "Waiting for log";
 "Günlüğü gösterilen cihaz" = "Device whose log is shown";
@@ -472,6 +478,7 @@
 
 /* Apple ID signing */
 "Apple ID ile giriş yapılmamış." = "Not signed in with an Apple ID.";
+"Apple ID ile giriş yapmanız gerekiyor." = "You need to sign in with your Apple ID.";
 "Bu Apple ID'de geliştirici takımı bulunamadı." = "No developer team was found for this Apple ID.";
 "Doğrulama kodu zamanında girilmedi." = "The verification code was not entered in time.";
 "Apple'dan sertifika ve profil alınıyor" = "Getting a certificate and profile from Apple";
@@ -518,6 +525,7 @@
 "Anisette sunucusu" = "Anisette server";
 "Mac'iniz cihaz doğrulama verisini kendisi üretemediğinde Apple ID girişi bu sunucuyu kullanır. Boş bırakırsanız varsayılan sunucular kullanılır. Sunucu Apple ID'nizi ve parolanızı görmez." = "Apple ID sign-in uses this server when your Mac cannot produce device verification data itself. Leave it empty to use the default servers. The server does not see your Apple ID or password.";
 "Apple ID e-posta adresi veya parola yanlış. Bilgilerinizi kontrol edip yeniden deneyin." = "The Apple ID email address or password is wrong. Check your details and try again.";
+"Apple girişi reddetti. E-posta adresinizi ve parolanızı kontrol edin. Doğruysalar Preen'in bu sürümü eskimiş olabilir; yeni bir sürüm olup olmadığına bakın." = "Apple refused the sign-in. Check your email address and password. If they are right, this version of Preen may be out of date; see whether there is a newer one.";
 "Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin." = "The verification code is wrong or has expired. Please enter the latest code sent to you.";
 "Apple oturum açma isteğini doğrulayamadı (anisette sunucusu yanıt vermedi ya da istek reddedildi). Biraz sonra yeniden deneyin veya başka bir anisette sunucusu seçin." = "Apple could not verify the sign-in request (the anisette server did not respond or the request was rejected). Try again later or choose another anisette server.";
 "Apple ID hesabınız güvenlik nedeniyle kilitlendi. Kilidi iforgot.apple.com adresinden açtıktan sonra yeniden deneyin." = "Your Apple ID has been locked for security reasons. Unlock it at iforgot.apple.com, then try again.";
@@ -674,6 +682,7 @@
 "Seçilen öğeler arasında IPA dosyası yok." = "None of the selected items is an IPA file.";
 /* Preen self-updates */
 "Preen Güncellemelerini Denetle…" = "Check for Preen Updates…";
+"Güncelleme Ara…" = "Check for Updates…";
 "Preen Güncellemeleri" = "Preen Updates";
 /* Widget */
 "Süresi dolmak üzere olan kurulumları ve güncellemeleri gösterir." = "Shows installs that are about to expire and available updates.";
@@ -880,7 +889,7 @@
 "Preen, cihazdaki kopyanın App ID'si için Apple'dan profil alır." = "Preen gets a profile from Apple for the App ID of the copy on the device.";
 "Cihazdaki kopyanın App ID'si bu Apple ID'nin takımında kayıtlı değil. Hiçbir şey değiştirilmedi." = "The App ID of the copy on the device is not registered with this Apple ID’s team. Nothing was changed.";
 "%@ bu cihazda başka bir imzayla kurulu (%@). iOS bu kopyanın üzerine farklı bir imzayla kurmaya izin vermez." = "%@ is installed on this device with another signature (%@). iOS does not let a copy signed differently replace it.";
-"Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "This app is installed on the device with another certificate or profile, and iOS does not let a differently signed version replace it. If the install sheet offers “Update and Keep Data”, use that, or sign with the previous certificate. As a last resort, turn on “Remove the existing version from the device first” (this deletes the app’s data).";
+"Cihazdaki kopya başka bir App ID ile imzalanmış (başka bir hesap ya da profil olabilir) ve iOS bu sürümün onun üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir)." = "The copy on the device is signed with another App ID (it may be from another account or profile), and iOS does not let this version replace it. If the install sheet offers “Update and Keep Data”, use that, or sign with the previous certificate. As a last resort, turn on “Remove the existing version from the device first” (this deletes the app’s data).";
 "Cihazdaki kopya denetleniyor…" = "Checking the copy on the device…";
 "Ayrı uygulama olarak kur" = "Install as a separate app";
 "Cihazdaki %@ ve verileri olduğu gibi kalır; bu, yanına ikinci bir uygulama olarak kurulur." = "%@ on the device and its data stay as they are; this is installed next to it as a second app.";

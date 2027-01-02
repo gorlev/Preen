@@ -166,7 +166,7 @@ extension PhoneModel {
 extension PhoneProblem {
     var endsRun: Bool {
         switch kind {
-        case .cancelled, .noWiFi, .localNetworkDenied, .signInNeeded, .storage: true
+        case .cancelled, .noWiFi, .localNetworkDenied, .signInNeeded, .storage, .unexpected: true
         case .apple(let kind): [.locked, .anisette, .network].contains(kind)
         default: false
         }

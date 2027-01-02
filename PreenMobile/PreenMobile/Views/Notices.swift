@@ -1,42 +1,144 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// A problem in plain words, with the technical text behind "Ayrıntılar".
+/// A problem in plain words, with the one step that helps and the technical
+/// text behind "Ayrıntılar".
 struct ProblemNote: View {
     let problem: PhoneProblem
     var showsDetails = true
+    /// Steps that are right next to it already.
+    var hides: Set<ProblemAction> = []
+    /// Repeats what failed, where no other button does.
+    var retry: (() -> Void)?
     @Environment(\.multilineTextAlignment) private var alignment
-    @Environment(\.openURL) private var openURL
+
+    private var action: ProblemAction? {
+        problem.action.flatMap { hides.contains($0) || $0 == .tryAgain && retry == nil ? nil : $0 }
+    }
 
     var body: some View {
         VStack(alignment: alignment == .center ? .center : .leading, spacing: 4) {
             Text(problem.message)
                 .fixedSize(horizontal: false, vertical: true)
-            if problem.kind == .localNetworkDenied {
-                Button("Ayarlar'ı Aç") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+            if let action {
+                ProblemButton(action: action, retry: retry)
                     .buttonStyle(TextButtonStyle())
                     .padding(.horizontal, -12)
             }
-            if showsDetails, let details = problem.details, !details.isEmpty { TechnicalDetails(text: details) }
+            if showsDetails, let details = problem.technicalText { TechnicalDetails(text: details, problem: problem) }
         }
         .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
     }
 }
 
-struct TechnicalDetails: View {
-    let text: String
+/// Carries out what helps with a problem.
+struct ProblemButton: View {
+    let action: ProblemAction
+    var retry: (() -> Void)?
+    @Environment(PhoneModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    @State private var isSearching = false
+    @State private var found: PhoneModel.PreenSearch?
 
     var body: some View {
-        DisclosureGroup("Ayrıntılar") {
-            Text(verbatim: text)
-                .font(.footnote.monospaced())
+        if let note {
+            Text(verbatim: note)
+                .font(.subheadline)
                 .foregroundStyle(Color.muted)
-                .textSelection(.enabled)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+        } else {
+            Button(action: perform) {
+                if isSearching { ProgressView().accessibilityLabel(title) } else { title }
+            }
+            .disabled(isSearching || action == .signIn && model.isBusy)
+        }
+    }
+
+    private var title: Text {
+        switch action {
+        case .openSystemSettings: Text("Ayarlar'ı Aç")
+        case .signIn: Text("Giriş Yap")
+        case .findUpdate: Text("Preen Güncellemesi Ara")
+        case .tryAgain: Text("Yeniden Dene")
+        case .openApps: Text("Uygulamaları Göster")
+        case .openCertificates: Text("Sertifikaları Göster")
+        case .openAppleTVs: Text("Apple TV Ayarlarını Göster")
+        }
+    }
+
+    /// What the search for an update ended with, in the button's place.
+    private var note: String? {
+        switch found {
+        case .onlyOnMac(let version): String(localized: "Preen \(version) çıktı. Mac'teki Preen'den kurun.")
+        case .upToDate: String(localized: "Preen güncel.")
+        case .noAnswer: String(localized: "Güncelleme olup olmadığı öğrenilemedi.")
+        case .found, nil: nil
+        }
+    }
+
+    private func perform() {
+        switch action {
+        case .openSystemSettings: openURL(URL(string: UIApplication.openSettingsURLString)!)
+        case .signIn:
+            model.installProblem = nil
+            Task { await model.openSignIn() }
+        case .findUpdate:
+            isSearching = true
+            Task {
+                found = await model.findPreenUpdate()
+                isSearching = false
+            }
+        case .tryAgain: retry?()
+        case .openApps: model.open(.apps)
+        case .openCertificates: model.open(.certificates)
+        case .openAppleTVs: model.open(.appleTVs)
+        }
+    }
+}
+
+struct TechnicalDetails: View {
+    let text: String
+    /// With it, the user can share a report.
+    var problem: PhoneProblem?
+
+    var body: some View {
+        DisclosureGroup("Ayrıntılar", isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: text)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(Color.muted)
+                    .textSelection(.enabled)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+                if let problem { ReportLink(problem: problem) }
+            }
         }
         .disclosureGroupStyle(QuietDisclosure())
+    }
+
+    #if DEBUG
+    @State private var isExpanded = SampleScreen.requested == .problemdetails
+    #else
+    @State private var isExpanded = false
+    #endif
+}
+
+/// Hands the report to the share sheet, which shows it first.
+struct ReportLink: View {
+    let problem: PhoneProblem
+    @Environment(PhoneModel.self) private var model
+
+    var body: some View {
+        let report = model.report(on: problem).text
+        ShareLink(item: report, preview: SharePreview(Text(verbatim: report))) {
+            Label("Raporu Paylaş", systemImage: "square.and.arrow.up").font(.subheadline)
+        }
+        .buttonStyle(TextButtonStyle())
+        .padding(.leading, -12)
+        .accessibilityHint(Text("Hesap, cihaz ve uygulama adları çıkarılır."))
     }
 }
 
@@ -91,7 +193,7 @@ struct HomeNotes: View {
                     if let problem = summary.problem { ProblemNote(problem: problem) }
                 }
             } else if let problem = model.problem {
-                ProblemNote(problem: problem)
+                ProblemNote(problem: problem) { Task { await model.refresh() } }
             } else if model.isOnWiFi == false, model.activity == .idle, !model.renewableApps.isEmpty {
                 Text("Yenilemek için bir Wi-Fi ağına bağlanın.")
             }

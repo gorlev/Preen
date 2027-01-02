@@ -98,13 +98,14 @@ struct AppFacts: View {
                 if let version = app.version { FactRow(title: "Sürüm", value: version) }
                 FactRow(title: "Bundle ID", value: app.record.bundleIdentifier)
                     .textSelection(.enabled)
-                if let details = problem?.details, !details.isEmpty {
+                if let problem, let details = problem.technicalText {
                     Text(verbatim: details)
                         .font(.footnote.monospaced())
                         .foregroundStyle(Color.muted)
                         .textSelection(.enabled)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    ReportLink(problem: problem).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .font(.subheadline)

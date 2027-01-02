@@ -19,7 +19,8 @@ struct InstallSheet: View {
             FittedSheet(icon: AppIcon(incoming: app, model: model, size: 92), close: close) {
                 if installed == nil { newText } else if app.blocker != nil { blockedText } else { updateText }
                 if let problem = app.blocker ?? model.installProblem {
-                    ProblemNote(problem: problem)
+                    // Trying again asks for the sign-in by itself.
+                    ProblemNote(problem: problem, hides: [.signIn])
                         .font(.subheadline)
                         .foregroundStyle(Color.warn)
                         .padding(.top, 14)
@@ -235,13 +236,21 @@ struct ProblemSheet: View {
     let problem: PhoneProblem
     let close: () -> Void
 
+    /// What failed is gone with its sheet, so it cannot be repeated from here.
+    private var action: ProblemAction? { problem.action == .tryAgain ? nil : problem.action }
+
     var body: some View {
         FittedSheet(alignment: .leading, close: close) {
             SheetText(title: problem.kind == .webInstallUnconfirmed ? Text("Kurulumu iOS tamamlıyor") : Text("Bir sorun oldu"), text: Text(problem.message))
                 .padding(.trailing, 36)
-            if let details = problem.details, !details.isEmpty { TechnicalDetails(text: details).padding(.top, 8) }
+            if let details = problem.technicalText { TechnicalDetails(text: details, problem: problem).padding(.top, 8) }
         } actions: {
-            Button("Tamam", action: close).buttonStyle(MainButtonStyle(isQuiet: true))
+            if let action {
+                ProblemButton(action: action).buttonStyle(MainButtonStyle())
+                Button("Tamam", action: close).buttonStyle(TextButtonStyle(color: .muted))
+            } else {
+                Button("Tamam", action: close).buttonStyle(MainButtonStyle(isQuiet: true))
+            }
         }
     }
 }

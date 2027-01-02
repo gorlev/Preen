@@ -89,6 +89,8 @@ const RETRIES_ON_429: Option<u32> = Some(3);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     WrongPassword,
+    /// Apple turned the sign-in down, and its code does not prove why.
+    SignInRefused,
     WrongCode,
     Anisette,
     Locked,
@@ -111,6 +113,7 @@ impl Kind {
     fn as_str(self) -> &'static str {
         match self {
             Kind::WrongPassword => "wrongPassword",
+            Kind::SignInRefused => "signInRefused",
             Kind::WrongCode => "wrongCode",
             Kind::Anisette => "anisette",
             Kind::Locked => "locked",
@@ -185,13 +188,14 @@ fn local(failure: Failure) -> Report {
 
 fn auth_failure(code: i64, message: &str) -> Failure {
     let kind = match code {
-        // -20970: "Your account information was entered incorrectly" (also
-        // what an unknown address gets).
-        -20101 | -22406 | -20970 => Kind::WrongPassword,
+        -20101 | -22406 => Kind::WrongPassword,
         -21669 => Kind::WrongCode,
         -22421 | -80046 => Kind::Anisette,
         -20209 => Kind::Locked,
-        _ => Kind::Other,
+        // Among them -20970: "Your account information was entered
+        // incorrectly", which an unknown address gets, but an outdated client
+        // with the right password too.
+        _ => Kind::SignInRefused,
     };
     Failure::new(kind, Some(code), message)
 }
@@ -3072,12 +3076,12 @@ mod tests {
         };
         assert_eq!(auth(-20101).kind, Kind::WrongPassword);
         assert_eq!(auth(-22406).kind, Kind::WrongPassword);
-        assert_eq!(auth(-20970).kind, Kind::WrongPassword);
+        assert_eq!(auth(-20970).kind, Kind::SignInRefused);
         assert_eq!(auth(-21669).kind, Kind::WrongCode);
         assert_eq!(auth(-22421).kind, Kind::Anisette);
         assert_eq!(auth(-80046).kind, Kind::Anisette);
         assert_eq!(auth(-20209).kind, Kind::Locked);
-        assert_eq!(auth(-1).kind, Kind::Other);
+        assert_eq!(auth(-1).kind, Kind::SignInRefused);
         assert_eq!(auth(-20101).code, Some(-20101));
         assert_eq!(auth(-20101).message, "msg");
 
@@ -3135,7 +3139,7 @@ mod tests {
                     .into_dynamic(),
             )
         };
-        for code in [-22406, -20101, -1] {
+        for code in [-22406, -20101, -20970, -1] {
             assert_eq!(auth(code).kind, Kind::SessionExpired);
             assert_eq!(auth(code).code, Some(code));
         }

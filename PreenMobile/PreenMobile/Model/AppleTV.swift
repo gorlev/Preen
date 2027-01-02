@@ -160,6 +160,9 @@ enum AppleTVRules {
             return problem.kind == .device ? PhoneProblem(.appleTV(.unreachable)) : problem
         }
         if details.contains("was not found on the local network") { return PhoneProblem(.appleTV(.notFound), details: details) }
+        if ["no wireless pairing", "no identity key"].contains(where: details.contains) {
+            return PhoneProblem(.appleTV(.recordMissing), details: details)
+        }
         if ["misagent operation failed", "misagent: service not found"].contains(where: details.contains) {
             return PhoneProblem(.appleTV(.profileRefused), details: details)
         }
@@ -167,7 +170,7 @@ enum AppleTVRules {
         switch known.kind {
         case .noPlace: return PhoneProblem(.appleTV(.noPlace), details: details)
         case .installRefused: return PhoneProblem(.appleTV(.refused), details: details)
-        case .otherTeam: return PhoneProblem(.appleTV(.signedDifferently), details: details)
+        case .otherTeam, .signedDifferently: return PhoneProblem(.appleTV(.signedDifferently), details: details)
         default: return PhoneProblem(.appleTV(.unreachable), details: details)
         }
     }
@@ -203,8 +206,10 @@ enum AppleTVProblem: Equatable, Sendable {
     case systemTooOld(String)
     case noPlace
     case refused
-    /// The installed copy has another signer.
+    /// The installed copy has another App ID or signer.
     case signedDifferently
+    /// Who signed the installed copy could not be read.
+    case unknownSigner
     /// The install ended without an error, but the app is not there.
     case notInstalled
     /// A profile for iPhone or Mac apps.
@@ -236,13 +241,14 @@ enum AppleTVProblem: Equatable, Sendable {
         case .systemTooOld(let minimum): String(localized: "Bu uygulama tvOS \(minimum) veya üstünü gerektiriyor.")
         case .noPlace: String(localized: "Ücretsiz hesapla bir Apple TV'de en fazla 3 uygulama bulunabilir. Önce Apple TV'de birini silin.")
         case .refused: String(localized: "Apple TV uygulamayı kurmadı.")
-        case .signedDifferently: String(localized: "Apple TV'deki kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu Apple TV'de silin; içindeki veriler de silinir.")
+        case .signedDifferently: String(localized: "Apple TV'deki kopya başka bir App ID veya hesapla imzalanmış ve üzerine kurulamaz. Önce onu Apple TV'de silin; içindeki veriler de silinir.")
+        case .unknownSigner: String(localized: "Apple TV'deki kopyanın imzası okunamadığı için üzerine kurulmadı. Yeniden deneyin.")
         case .notInstalled: String(localized: "Kurulum bitti, ama uygulama Apple TV'de görünmüyor. Yeniden deneyin.")
         case .profilePlatform: String(localized: "Bu profil tvOS için değil.")
         case .notInProfile: String(localized: "Profil eşleştirdiğiniz Apple TV'yi içermiyor. Ayrıntılar'daki UDID'yi geliştirici hesabınıza ekleyip bir Development veya Ad Hoc profili oluşturun.")
         case .needsInstall: String(localized: "Yenilemek için uygulamayı bir kez yeniden kurun. Verileri yerinde kalır.")
         case .otherAccount: String(localized: "Başka bir Apple ID ile imzalanmış. Yenilemek için Ayarlar'da o hesapla giriş yapın.")
-        case .profileRefused: String(localized: "Apple TV yeni profili kabul etmedi. Süreyi uzatmak için uygulamayı yeniden kurun.")
+        case .profileRefused: String(localized: "Yeni profil Apple TV'ye yüklenemedi. Süreyi uzatmak için uygulamayı yeniden kurun.")
         case .appMissing: String(localized: "Uygulama artık Apple TV'de yok.")
         case .unconfirmed: String(localized: "Yeni profil gönderildi, ama Apple TV'de doğrulanamadı. Yeniden deneyin.")
         case .notLater: String(localized: "Yeni profil yüklendi, ama bitiş tarihi uzamadı. Biraz sonra yeniden deneyin.")

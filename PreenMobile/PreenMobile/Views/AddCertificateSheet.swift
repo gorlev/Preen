@@ -34,7 +34,7 @@ struct AddCertificateSheet: View {
             .padding(.top, 22)
             .disabled(isWorking)
             if let problem {
-                ProblemNote(problem: problem).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 14)
+                ProblemNote(problem: problem, hides: [.openCertificates]).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 14)
             }
         } actions: {
             Button(action: add) {

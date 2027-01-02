@@ -66,7 +66,7 @@ final class FileDownload: NSObject, URLSessionDownloadDelegate, @unchecked Senda
         guard failure == nil else { return }
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            failure = PhoneProblem(.download, details: "HTTP \(status)")
+            failure = PhoneProblem(.downloadRefused, details: "HTTP \(status)")
             return
         }
         do { try FileManager.default.moveItem(at: location, to: destination) } catch { failure = PhoneProblem.from(error) }

@@ -30,6 +30,7 @@ struct RootView: View {
     @State private var tab = AppTab.apps
     @State private var shown: Screen?
     @State private var sourcesPath: [StorePlace] = []
+    @State private var settingsPage: SettingsPage?
     /// From a link, until the user answered.
     @State private var linkedSource: String?
     @State private var background = BackgroundTime()
@@ -100,7 +101,7 @@ struct RootView: View {
             SourcesView(path: $sourcesPath)
                 .tabItem { Label("Kaynaklar", systemImage: "square.grid.2x2") }
                 .tag(AppTab.sources)
-            SettingsView()
+            SettingsView(opened: $settingsPage)
                 .tabItem { Label("Ayarlar", systemImage: "gearshape") }
                 .tag(AppTab.settings)
         }
@@ -186,6 +187,10 @@ struct RootView: View {
             (local, tab, sourcesPath) = (nil, .sources, [place])
             return
         }
+        if route == .certificates || route == .appleTVs {
+            (local, tab, settingsPage) = (nil, .settings, route == .certificates ? .certificates : .appleTVs)
+            return
+        }
         (local, tab) = (nil, route == .settings ? .settings : .apps)
         guard case .update(let id) = route else { return }
         model.offerUpdate(for: id)
@@ -200,6 +205,7 @@ struct RootView: View {
         if let sample = SampleScreen.requested, model.phase == .starting {
             sourcesPath = SampleData.path(for: sample)
             tab = SampleData.tab(for: sample)
+            settingsPage = SampleData.settingsPage(for: sample)
             local = await SampleData.play(sample, on: model)
             return
         }

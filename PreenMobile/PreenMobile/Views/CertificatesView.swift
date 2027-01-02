@@ -98,7 +98,7 @@ private struct CertificateView: View {
                 Section {
                     actions
                     if let problem {
-                        ProblemNote(problem: problem).font(.subheadline).foregroundStyle(Color.warn)
+                        ProblemNote(problem: problem, hides: [.openCertificates]).font(.subheadline).foregroundStyle(Color.warn)
                     } else if isRenewed {
                         Text("Yeni profil eklendi. Uygulamaları yenileyince süreleri uzar.").font(.footnote).foregroundStyle(Color.muted)
                     }
@@ -141,7 +141,7 @@ private struct CertificateView: View {
                     Task { await addExtra(files) }
                 }
             if let extraProblem {
-                ProblemNote(problem: extraProblem).font(.subheadline).foregroundStyle(Color.warn)
+                ProblemNote(problem: extraProblem, hides: [.openCertificates]).font(.subheadline).foregroundStyle(Color.warn)
             }
         } footer: {
             Text("Yalnızca widget veya klavye gibi uzantıları ayrı bir App ID isteyen uygulamalar için gerekir.")

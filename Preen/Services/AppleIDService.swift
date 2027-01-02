@@ -26,7 +26,18 @@ enum AppleIDLoginState: Equatable, Sendable {
 
 struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
     enum Kind: String, Codable, Sendable {
+        /// Apple turned the sign-in down, for a reason its code does not prove.
+        case signInRefused
+        /// There is no session, or Apple no longer takes it.
+        case signInNeeded
         case wrongPassword, wrongCode, anisette, locked, appIDLimit, appIDMissing, certificateLimit, distributionCertificateLimit, network, other
+
+        init(backend: String?) {
+            switch backend {
+            case "sessionExpired", "sessionMissing": self = .signInNeeded
+            default: self = backend.flatMap(Self.init(rawValue:)) ?? .other
+            }
+        }
     }
 
     var kind: Kind
@@ -35,10 +46,24 @@ struct AppleIDError: Error, LocalizedError, Equatable, Sendable {
     /// The backend's or Apple's own message (English).
     var message: String
 
+    static var refusedText: String {
+        String(localized: "Apple girişi reddetti. E-posta adresinizi ve parolanızı kontrol edin. Doğruysalar Preen'in bu sürümü eskimiş olabilir; yeni bir sürüm olup olmadığına bakın.")
+    }
+
+    /// Apple's own words and code.
+    var appleText: String? {
+        guard !message.isEmpty else { return code.map { "Apple: \($0)" } }
+        return "Apple: \(message)" + (code.map { " (\($0))" } ?? "")
+    }
+
     var errorDescription: String? {
         switch kind {
         case .wrongPassword:
             return String(localized: "Apple ID e-posta adresi veya parola yanlış. Bilgilerinizi kontrol edip yeniden deneyin.")
+        case .signInRefused:
+            return [Self.refusedText, appleText].compactMap { $0 }.joined(separator: "\n\n")
+        case .signInNeeded:
+            return String(localized: "Apple ID ile giriş yapmanız gerekiyor.")
         case .wrongCode:
             return String(localized: "Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin.")
         case .anisette:
@@ -205,7 +230,7 @@ enum AppleIDService {
             let teams = (status.teams ?? []).map { AppleTeam(id: $0.id, name: $0.name, isFree: $0.isFree) }
             return .loggedIn(email: status.email ?? "", teams: teams)
         case "failed":
-            return .failed(AppleIDError(kind: AppleIDError.Kind(rawValue: status.kind ?? "") ?? .other,
+            return .failed(AppleIDError(kind: AppleIDError.Kind(backend: status.kind),
                                         code: status.code,
                                         message: status.message ?? ""))
         default:
@@ -402,7 +427,7 @@ enum AppleIDService {
         }
         if let data = response.data(using: .utf8),
            let dto = try? JSONDecoder().decode(ErrorDTO.self, from: data) {
-            return AppleIDError(kind: AppleIDError.Kind(rawValue: dto.kind ?? "") ?? .other,
+            return AppleIDError(kind: AppleIDError.Kind(backend: dto.kind),
                                 code: dto.code, message: dto.error)
         }
         return AppleIDError(kind: .other, code: nil, message: response)

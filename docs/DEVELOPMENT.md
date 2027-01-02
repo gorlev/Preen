@@ -77,7 +77,7 @@ PREEN_SNAPSHOT=library PREEN_APPEARANCE=dark \
 Pages: `library`, `allApps`, `source`, `certificates`, `devices`, `install`,
 `addSource`, `tweaks`, `addTweak`, `installTweak`, `importCertificate`, `addDevice`, `guide`, `settings`, `backup`,
 `restore`, `restoreSummary`, `settingsRefresh`, `menuBar`, `appData`, `phoneClient`,
-`phoneClientInstalled`, `phoneClientUpdate` (add `PREEN_SNAPSHOT_APPLEID=1` for a signed-in account). Capture the
+`phoneClientInstalled`, `phoneClientUpdate`, `appleSignIn`, `appleSignInRefused`, `activity` (add `PREEN_SNAPSHOT_APPLEID=1` for a signed-in account). Capture the
 window with `screencapture -l <window id>`. Release builds ignore these variables.
 
 ## Tests
@@ -114,6 +114,24 @@ scripts/check.sh --leaks build/Build/Products/Release/Preen.app
 ```
 
 Both run in CI.
+
+## Errors and problem reports
+
+A message states a cause only when the error proves it; otherwise it says what failed. Apple's
+sign-in codes are sorted in `src/appleid.rs` (`auth_failure`): only -20101 and -22406 mean a wrong
+password. Any code not listed there is `signInRefused`, among them -20970, which an outdated
+client gets with the right password too. The original text and code always stay with the error.
+
+A problem has at most one button, for a step the app already has and that removes nothing:
+`JobProblem.action` on the Mac, `PhoneProblem.action` (`Model/ProblemAction.swift`) on the phone. A
+failed job can be repeated unless it would remove the installed copy or write a file
+(`InstallRequest.canRepeat`).
+
+`Services/ProblemReport.swift`, used by both apps, makes the short report the user can copy or
+share; Preen sends it nowhere. Names the app knows are passed in and removed, ids, addresses and
+paths are recognized by their form, and `Redactor`, which Help > Export Diagnostics uses too,
+comes last. Show `PhoneProblem.technicalText` rather than `details`, so that a failure without
+any details still has its name there.
 
 ## Tweak repositories
 

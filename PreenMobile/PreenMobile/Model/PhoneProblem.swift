@@ -23,9 +23,13 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case notLater
         /// The profile was installed, but could not be read back.
         case unconfirmed
+        /// This phone answered, but did not take the new profile.
+        case profileRefused
         case transferUnreadable
         case transferTooNew
         case storage
+        /// An error nobody thought of.
+        case unexpected
 
         // Installing and removing apps
         /// Another install is running.
@@ -35,6 +39,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case unreadableFile
         case insecureLink
         case download
+        /// The server answered, but not with the file.
+        case downloadRefused
         /// The download is not the app the source listed.
         case otherFile
         case encryptedApp
@@ -116,24 +122,63 @@ struct PhoneProblem: Error, Equatable, Sendable {
         self.init(.apple(error.kind), details: error.code.map { "\(error.message) (\($0))" } ?? error.message)
     }
 
+    /// For "Ayrıntılar". Without the words of a service, a failure Preen cannot
+    /// explain at least has its name there, for a report.
+    var technicalText: String? {
+        if let details, !details.isEmpty { return details }
+        let unexplained: [Kind] = [.device, .unexpected, .signing, .installRefused, .notInstalled, .notRemoved, .notLater, .preenNotUpdated,
+                                   .webInstallFailed, .webInstallCut, .appleTV(.unreachable), .appleTV(.refused),
+                                   .appleTV(.notInstalled), .appleTV(.notLater)]
+        return unexplained.contains(kind) ? ProblemReport.label(of: kind) : nil
+    }
+
     /// For errors of any type.
     static func from(_ error: Error) -> PhoneProblem {
         switch error {
         case let problem as PhoneProblem: problem
         case let error as AppleIDError: PhoneProblem(error)
         case is CancellationError: PhoneProblem(.cancelled)
-        default: PhoneProblem(.storage, details: "\(error)")
+        default: PhoneProblem(isAboutWriting(error as NSError) ? .storage : .unexpected, details: "\(error)")
         }
+    }
+
+    private static func isAboutWriting(_ error: NSError) -> Bool {
+        error.domain == NSPOSIXErrorDomain || error.domain == NSCocoaErrorDomain && (512...642).contains(error.code)
+    }
+
+    /// What the backend's message about this phone's services means. Most
+    /// often it is a connection that failed.
+    init(device message: String) {
+        let kind: Kind = if message.contains("device does not have pairing file") {
+            .pairing(.otherPhone)
+        } else if message.contains("not a Lockdown pairing record") {
+            .pairing(.unreadable)
+        } else {
+            .device
+        }
+        self.init(kind, details: message)
     }
 
     /// An install the phone answered, but did not carry out. The backend quotes
     /// the installer's own error; anything else is a lost connection.
     var asInstallProblem: PhoneProblem {
         guard kind == .device, let details else { return self }
-        if details.contains("maximum number of") { return PhoneProblem(.noPlace, details: details) }
-        if details.contains("MismatchedApplicationIdentifierEntitlement") { return PhoneProblem(.otherTeam, details: details) }
+        if details.contains("maximum number of installed apps") { return PhoneProblem(.noPlace, details: details) }
+        if details.contains("MismatchedApplicationIdentifierEntitlement") {
+            // It quotes both: "(TEAM.new.id) … (TEAM.old.id)". One team can
+            // have signed the app under two App IDs.
+            let teams = details.matches(of: /\(([A-Z0-9]+)\.[^()\s]+\)/).map(\.output.1)
+            return PhoneProblem(teams.count == 2 && teams[0] == teams[1] ? .signedDifferently : .otherTeam, details: details)
+        }
         let answers = ["returned from device", "verification failed", "operation failed", "malformed package"]
         return answers.contains { details.contains($0) } ? PhoneProblem(.installRefused, details: details) : self
+    }
+
+    /// A profile or removal this phone answered, but did not carry out.
+    func answered(as kind: Kind) -> PhoneProblem {
+        let answers = ["operation failed", "returned from device"]
+        guard self.kind == .device, let details, answers.contains(where: details.contains) else { return self }
+        return PhoneProblem(kind, details: details)
     }
 
     var message: String {
@@ -153,7 +198,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case .otherApplication:
             String(localized: "Apple'ın verdiği profil bu uygulamaya uymuyor. Mac'ten yenileyin.")
         case .otherCertificate:
-            String(localized: "Uygulamanın imzalandığı sertifika artık kullanılmıyor. Mac'ten yenileyin.")
+            String(localized: "Apple'ın verdiği profilde uygulamanın imzalandığı sertifika yok. Mac'ten yenileyin.")
         case .unknownApplication:
             String(localized: "Uygulamanın imzası okunamadı. Mac'ten yenileyin.")
         case .notRenewableHere:
@@ -162,12 +207,16 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Yeni profil yüklendi, ama bitiş tarihi uzamadı. Mac'ten yenileyin.")
         case .unconfirmed:
             String(localized: "Yeni profil yüklendi, ama bitiş tarihi doğrulanamadı. Listeyi aşağı çekerek kontrol edin.")
+        case .profileRefused:
+            String(localized: "iOS yeni profili yüklemedi. Mac'ten yenileyin.")
         case .transferUnreadable:
             String(localized: "Mac'ten gelen bilgiler okunamadı. Mac'teki Preen'den yeniden kurun.")
         case .transferTooNew:
             String(localized: "Mac'teki Preen daha yeni. Bu iPhone'daki Preen'i Mac'ten güncelleyin.")
         case .storage:
             String(localized: "Bilgiler bu iPhone'a kaydedilemedi. Boş alanı kontrol edip yeniden deneyin.")
+        case .unexpected:
+            String(localized: "Beklenmeyen bir hata oluştu. Yeniden deneyin.")
         default:
             installMessage
         }
@@ -185,6 +234,8 @@ struct PhoneProblem: Error, Equatable, Sendable {
             String(localized: "Bağlantı güvenli değil. Yalnızca https adreslerinden indirilebilir.")
         case .download:
             String(localized: "Uygulama indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.")
+        case .downloadRefused:
+            String(localized: "Sunucu dosyayı vermedi. Bağlantı eskimiş olabilir; daha sonra yeniden deneyin.")
         case .otherFile:
             String(localized: "İndirilen dosya başka bir uygulama içeriyor. Kurulmadı.")
         case .encryptedApp:
@@ -212,7 +263,7 @@ struct PhoneProblem: Error, Equatable, Sendable {
         case .certificateElsewhere:
             String(localized: "Apple bu hesap için yeni bir sertifika vermiyor. Hesabın sertifikası başka bir bilgisayarda. O Mac'teki Preen'den bu iPhone'a aktarın ya da kullanmadığınız sertifikayı kendiniz iptal edin.")
         case .signedDifferently:
-            String(localized: "Kurulu kopya başka bir kimlikle imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir.")
+            String(localized: "Kurulu kopya başka bir App ID veya hesapla imzalanmış ve üzerine kurulamaz. Önce onu kaldırın; içindeki veriler de silinir.")
         case .certificate(let problem):
             problem.message
         case .pairing(let problem):
@@ -260,16 +311,20 @@ struct PhoneProblem: Error, Equatable, Sendable {
         switch kind {
         case .wrongPassword:
             String(localized: "E-posta adresi veya parola yanlış.")
+        case .signInRefused:
+            String(localized: "Apple girişi reddetti. E-posta adresinizi ve parolanızı kontrol edin. Doğruysalar Preen'in bu sürümü eskimiş olabilir.")
+        case .signInNeeded:
+            String(localized: "Apple ID ile giriş yapmanız gerekiyor.")
         case .wrongCode:
             String(localized: "Doğrulama kodu yanlış ya da süresi dolmuş. Lütfen size gönderilen son kodu girin.")
         case .anisette:
-            String(localized: "Apple giriş isteğini doğrulayamadı. Biraz sonra yeniden deneyin.")
+            String(localized: "Giriş için gereken cihaz doğrulaması yapılamadı. Biraz sonra yeniden deneyin.")
         case .locked:
             String(localized: "Apple ID hesabınız güvenlik nedeniyle kilitlendi. Kilidi iforgot.apple.com adresinden açtıktan sonra yeniden deneyin.")
         case .appIDLimit:
             String(localized: "Ücretsiz hesabın 7 günde 10 App ID sınırına ulaşıldı. Birkaç gün sonra yeniden deneyin.")
         case .appIDMissing:
-            String(localized: "Uygulama bu Apple ID ile imzalanmamış. Mac'ten yenileyin.")
+            String(localized: "Uygulamanın App ID'si bu Apple ID'nin hesabında bulunamadı. Mac'ten yenileyin.")
         case .certificateLimit:
             String(localized: "Uygulamanın sertifikası kullanılamıyor. Mac'ten yenileyin.")
         case .distributionCertificateLimit:

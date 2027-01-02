@@ -169,8 +169,9 @@ extension PhoneModel {
         } catch let problem as PhoneProblem {
             switch problem.kind {
             case .noPlace: throw PhoneProblem(.appleTV(.noPlace))
-            case .signedDifferently, .otherTeam, .unknownApplication:
+            case .signedDifferently, .otherTeam:
                 throw PhoneProblem(.appleTV(.signedDifferently), details: problem.details)
+            case .unknownApplication: throw PhoneProblem(.appleTV(.unknownSigner), details: problem.details)
             default: throw problem
             }
         }

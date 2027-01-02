@@ -7,6 +7,7 @@ import SwiftUI
 enum SampleScreen: String, CaseIterable {
     case empty, list, renewing, result, renewed, failed, signin, code, nowifi, permission, settings
     case none, app, later, expired, many, update, install, installing, full, sources, source, storeapp, nosources, problem, launch
+    case signinrefused, problemdetails, problemupdate, problempairing
     case certificates, addcertificate, installchoice, pairing, createcertificate, preenupdate, preenupdatesheet, preennew, preennewsheet, preeninstall, preenupdated, skipped, welcome
     case options, toonew, webinstall, webinstalled, secondcopy, copies, storecopy
     case appletv, appletvs, tvrenewal, pairtv, pairtvcode, pairtvfailed, tvnone, tvone, tvoptions, tvmany, tvinstalling, tvdone
@@ -65,6 +66,14 @@ enum SampleData {
         case .sources, .source, .storeapp, .storecopy, .nosources: .sources
         case .settings, .certificates, .addcertificate, .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed: .settings
         default: .apps
+        }
+    }
+
+    static func settingsPage(for screen: SampleScreen) -> SettingsPage? {
+        switch screen {
+        case .certificates, .addcertificate: .certificates
+        case .appletv, .appletvs, .tvrenewal: .appleTVs
+        default: nil
         }
     }
 
@@ -142,6 +151,15 @@ enum SampleData {
         case .webinstalled: model.installProblem = PhoneProblem(.webInstallUnconfirmed)
         case .appletv, .appletvs, .tvrenewal, .pairtv, .pairtvcode, .pairtvfailed, .tvnone, .tvone, .tvoptions, .tvmany, .tvinstalling, .tvdone:
             showAppleTV(screen, on: model, now: now)
+        case .signinrefused:
+            model.sheet = .signIn
+            model.signInState = .failed(AppleIDError(kind: .signInRefused, code: -20970,
+                                                     message: "Your account information was entered incorrectly."))
+        case .problemdetails:
+            model.installProblem = PhoneProblem(.notRemoved, details: "installation_proxy: uninstall of P7R5CMHGJ4.org.example.films failed")
+        case .problemupdate: model.installProblem = PhoneProblem(.preenNotUpdated)
+        case .problempairing:
+            model.installProblem = PhoneProblem(.appleTV(.recordMissing), details: "the device has no wireless pairing")
         case .problem: model.installProblem = PhoneProblem(.device, details: "installation_proxy: connection closed")
         case .certificates, .addcertificate, .sources, .source, .storeapp, .storecopy, .nosources, .empty, .pairing, .list, .none, .later, .expired, .many, .launch, .welcome: break
         }

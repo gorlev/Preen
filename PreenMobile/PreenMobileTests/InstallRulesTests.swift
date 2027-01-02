@@ -205,6 +205,11 @@ struct InstallRulesTests {
         #expect(kind("Application verification failed: This device has reached the maximum number of installed apps") == .noPlace)
         #expect(kind("unknown error `MismatchedApplicationIdentifierEntitlement` returned from device") == .otherTeam)
         #expect(kind("unknown error `X` returned from device") == .installRefused)
+        func mismatch(_ new: String, _ old: String) -> String {
+            "unknown error `MismatchedApplicationIdentifierEntitlement (Upgrade's application-identifier entitlement string (\(new)) does not match installed application's application-identifier string (\(old)); rejecting upgrade.)` returned from device"
+        }
+        #expect(kind(mismatch("P7R5CMHGJ4.com.x", "Q8S6DNIHK5.com.x")) == .otherTeam)
+        #expect(kind(mismatch("P7R5CMHGJ4.com.x", "P7R5CMHGJ4.com.x.P7R5CMHGJ4")) == .signedDifferently)
         #expect(kind("device socket io failed") == .device)
     }
 }

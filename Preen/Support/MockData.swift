@@ -307,6 +307,24 @@ extension MockData {
                        deviceName: "iPad Pro", createdAt: daysFromNow(-20), sizeBytes: 96_400_000, documentsOnly: true)]
     }
 
+    static let refusedSignIn = AppleIDError(kind: .signInRefused, code: -20970,
+                                            message: "Your account information was entered incorrectly.")
+
+    /// One for each of the steps a failed job can offer.
+    @MainActor static var failedJobs: [InstallJob] {
+        let failures: [(String, JobProblem)] = [
+            (refusedSignIn.localizedDescription, .signInRefused),
+            (AppModel.installFailureMessage("unknown error `This device has reached the maximum number of installed apps using a free developer profile` returned from device"), .noPlace),
+            (String(localized: "İndirme başarısız: \(URLError(.timedOut).localizedDescription)"), .download)
+        ]
+        return zip(library, failures).map { app, failure in
+            let job = InstallJob(appName: app.name, deviceName: devices[0].name)
+            job.retry = {}
+            job.fail(failure.0, problem: failure.1)
+            return job
+        }
+    }
+
     /// A backup summary for the restore sheet's snapshot (no secrets, no files).
     @MainActor static var backupManifest: BackupManifest {
         BackupManifest(

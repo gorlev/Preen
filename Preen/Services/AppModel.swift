@@ -30,6 +30,15 @@ final class InstallJob: Identifiable {
     /// The device and bundle id a job the user set up installs to.
     var targetUDID: String?
     var targetBundleID: String?
+    /// For a problem report.
+    var targetKind: Device.Kind?
+    var targetVersion: String?
+    var mode: SigningMode?
+    /// Why it failed, as far as known.
+    private(set) var problem: JobProblem?
+    /// Starts the same work again in a new job. Nil where that would remove
+    /// something or write over a file.
+    @ObservationIgnored var retry: (@MainActor () -> Void)?
     var message: String = String(localized: "Sırada") {
         didSet {
             let cancelledLabel = Stage.cancelled.label
@@ -63,6 +72,8 @@ final class InstallJob: Identifiable {
     }
 
     func setTarget(_ request: InstallRequest, bundleIdentifier: String) {
+        mode = request.mode
+        (targetKind, targetVersion) = (request.device?.kind, request.device?.osVersion)
         targetUDID = request.destination == .device ? request.device?.udid : nil
         targetBundleID = request.options.bundleIdentifier.isEmpty ? bundleIdentifier : request.options.bundleIdentifier
     }
@@ -75,9 +86,10 @@ final class InstallJob: Identifiable {
     }
 
     @MainActor
-    func fail(_ reason: String) {
+    func fail(_ reason: String, problem: JobProblem = .other) {
         // A cancelled job keeps saying so, even if its last step then fails.
         guard stage != .cancelled else { return }
+        self.problem = problem
         stage = .failed
         message = reason
         Self.log.error("Job failed: \(Redactor.redact(reason), privacy: .public)")
@@ -110,6 +122,9 @@ struct InstallRequest {
     var isAutomaticRefresh = false
     /// Signs this file instead of the Library's current one.
     var keptIPAURL: URL?
+
+    /// Whether a failed job may simply run again.
+    var canRepeat: Bool { destination == .device && !removeExisting }
 
     /// Shown as the job's target in the Activity list.
     var targetName: String {
@@ -669,6 +684,15 @@ final class AppModel {
         runNextJob()
     }
 
+    /// The new job takes the failed one's place in the list.
+    private func repeats(_ job: InstallJob, with start: @escaping @MainActor (AppModel) -> InstallJob) {
+        job.retry = { [weak self, weak job] in
+            guard let self, let job, job.stage == .failed else { return }
+            removeJob(job)
+            start(self).recordID = job.recordID
+        }
+    }
+
     private func runNextJob() {
         guard runningTask == nil else { return }
         while let next = pendingWork.first, next.job.stage == .cancelled {
@@ -770,6 +794,7 @@ final class AppModel {
         enqueue(job) { [weak self] in
             await self?.runDownload(job, app: app, version: version, sourceName: sourceName)
         }
+        repeats(job) { $0.downloadOnly(app, version: version, sourceName: sourceName) }
         return job
     }
 
@@ -788,7 +813,7 @@ final class AppModel {
                     Task { @MainActor in if job.stage == .downloading { job.progress = fraction } }
                 }
             } catch {
-                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
+                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"), problem: .download)
                 return
             }
         }
@@ -825,6 +850,9 @@ final class AppModel {
         enqueue(job) { [weak self] in
             await self?.run(job, app: app, version: version, request: request, sourceName: sourceName)
         }
+        if request.canRepeat {
+            repeats(job) { $0.signAndInstall(app, version: version, request: request, sourceName: sourceName) }
+        }
         return job
     }
 
@@ -833,7 +861,7 @@ final class AppModel {
         // 1. Validate the provisioning profile against the target device before
         //    spending time on the download.
         if let problem = preflightProblem(request) {
-            job.fail(problem); return
+            job.fail(problem.message, problem: problem.kind); return
         }
 
         // 2. Download (0 -> 0.4 of the overall bar), unless this exact version
@@ -852,7 +880,7 @@ final class AppModel {
                     Task { @MainActor in if job.stage == .downloading { job.progress = fraction * 0.4 } }
                 }
             } catch {
-                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"))
+                job.fail(String(localized: "İndirme başarısız: \(error.localizedDescription)"), problem: .download)
                 return
             }
         }
@@ -987,6 +1015,7 @@ final class AppModel {
         enqueue(job) { [weak self] in
             await self?.runLocal(job, appID: app.id, request: request)
         }
+        if request.canRepeat { repeats(job) { $0.installLibraryApp(app, request: request) } }
         return job
     }
 
@@ -1013,7 +1042,7 @@ final class AppModel {
             return
         }
         if let problem = preflightProblem(request) {
-            job.fail(problem); return
+            job.fail(problem.message, problem: problem.kind); return
         }
         if let record = installRecords.first(where: { $0.id == job.recordID }), let device = request.device,
            let problem = await downgradeProblem(record, file: input, on: device) {
@@ -1026,18 +1055,18 @@ final class AppModel {
     // MARK: - Shared pipeline
 
     /// Checks that need no file: the certificate's profile against the device.
-    private func preflightProblem(_ request: InstallRequest) -> String? {
+    private func preflightProblem(_ request: InstallRequest) -> (message: String, kind: JobProblem)? {
         if request.mode == .appleID {
-            if !isSignedInWithAppleID { return String(localized: "Apple ID ile giriş yapılmamış.") }
-            if request.device == nil { return String(localized: "Kurulum için bir cihaz seçin.") }
+            if !isSignedInWithAppleID { return (String(localized: "Apple ID ile giriş yapılmamış."), .signInNeeded) }
+            if request.device == nil { return (String(localized: "Kurulum için bir cihaz seçin."), .other) }
             return nil
         }
         guard request.mode == .certificate else { return nil }
         guard let certificate = request.certificate else {
-            return String(localized: "İmzalamak için bir sertifika seçin.")
+            return (String(localized: "İmzalamak için bir sertifika seçin."), .certificate)
         }
         if request.destination == .device, let device = request.device {
-            return provisioningProblem(certificate, device: device)
+            return provisioningProblem(certificate, device: device).map { ($0, .certificate) }
         }
         return nil
     }
@@ -1106,7 +1135,7 @@ final class AppModel {
                 job.progress = max(job.progress, 0.42)
                 if request.findsInstalledCopy, request.inPlace == nil {
                     guard let apps = await appsForUpdate(on: device) else {
-                        job.fail(String(localized: "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin.")); return
+                        job.fail(String(localized: "Kurulum başarısız: Cihazdaki uygulamalar okunamadı. Cihazın kilidini açıp yeniden deneyin."), problem: .deviceUnreachable); return
                     }
                     request.inPlace = installedCopy(of: bundleIdentifier, customIdentifier: options.bundleIdentifier,
                                                     on: device, keepsIdentifier: options.signsForNotifications,
@@ -1155,13 +1184,14 @@ final class AppModel {
                                       profile: provisioning.profileURL,
                                       extensionProfiles: provisioning.extensionProfiles)
                 } catch is CancellationError {
-                    job.fail(String(localized: "Apple ID girişi iptal edildi.")); return
+                    job.fail(String(localized: "Apple ID girişi iptal edildi."), problem: .signInNeeded); return
                 } catch {
-                    job.fail(Self.appleError(error).localizedDescription); return
+                    let error = Self.appleError(error)
+                    job.fail(error.localizedDescription, problem: JobProblem(error)); return
                 }
             default:
                 guard let certificate = request.certificate else {
-                    job.fail(String(localized: "İmzalamak için bir sertifika seçin.")); return
+                    job.fail(String(localized: "İmzalamak için bir sertifika seçin."), problem: .certificate); return
                 }
                 extraProfiles = await self.extraProfiles(of: certificate, for: ipaURL, options: options,
                                                          on: request.destination == .device ? request.device : nil)
@@ -1191,7 +1221,10 @@ final class AppModel {
                                           removeExisting: request.removeExisting, keepsData: request.keepsData)
             } catch let error as DataTransferError {
                 job.fail(error.localizedDescription); return
-            } catch { job.fail(Self.installFailureMessage(error.localizedDescription)); return }
+            } catch {
+                let reason = error.localizedDescription
+                job.fail(Self.installFailureMessage(reason), problem: JobProblem(installError: reason)); return
+            }
             job.stage = .done
             job.message = String(localized: "Tamamlandı")
             // The original download stays in the Library so the app can be
@@ -1418,7 +1451,11 @@ final class AppModel {
             detail = String(raw[raw.index(after: start)..<end])
         }
         if raw.contains("MismatchedApplicationIdentifierEntitlement") {
-            let advice = String(localized: "Bu uygulama cihazda başka bir sertifika ya da profille kurulu ve iOS farklı imzalı bir sürümün üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir).")
+            let advice = String(localized: "Cihazdaki kopya başka bir App ID ile imzalanmış (başka bir hesap ya da profil olabilir) ve iOS bu sürümün onun üzerine kurulmasına izin vermiyor. Kurulum penceresinde “Verileri Koruyarak Güncelle” varsa onu kullanın ya da önceki sertifikayla imzalayın. Son çare olarak “Önce cihazdaki mevcut sürümü kaldır” seçeneğini açın (uygulamanın verileri silinir).")
+            return String(localized: "Kurulum başarısız: \(advice)") + "\n\n" + detail
+        }
+        if JobProblem.isOutOfPlaces(raw) {
+            let advice = String(localized: "Ücretsiz bir Apple hesabıyla bir cihazda aynı anda en fazla 3 uygulama bulunabilir. Cihazın sayfasından birini kaldırıp yeniden deneyin.")
             return String(localized: "Kurulum başarısız: \(advice)") + "\n\n" + detail
         }
         return String(localized: "Kurulum başarısız: \(detail)")

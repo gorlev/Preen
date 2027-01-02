@@ -49,11 +49,12 @@ extension IPAInspector {
     /// Locates the top-level `Payload/<App>.app/Info.plist` entry (ignores nested
     /// framework/plugin Info.plists).
     private static func infoPlistEntry(in ipaURL: URL) throws -> String {
-        let listing = try run(["-Z1", ipaURL.path])
+        let (listing, status) = try output(of: ["-Z1", ipaURL.path])
         guard let text = String(data: listing, encoding: .utf8) else { throw IPAError.notReadable }
         let candidates = text.split(separator: "\n").map(String.init).filter(isTopLevelInfoPlist)
         guard let entry = candidates.sorted(by: { $0.count < $1.count }).first else {
-            throw IPAError.noAppBundle
+            // Above 1, unzip could not read the archive at all.
+            throw status > 1 ? IPAError.notReadable : IPAError.noAppBundle
         }
         return entry
     }
@@ -68,8 +69,9 @@ extension IPAInspector {
         return out
     }
 
-    @discardableResult
-    private static func run(_ arguments: [String]) throws -> Data {
+    private static func run(_ arguments: [String]) throws -> Data { try output(of: arguments).data }
+
+    private static func output(of arguments: [String]) throws -> (data: Data, status: Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
         process.arguments = arguments
@@ -79,6 +81,6 @@ extension IPAInspector {
         try process.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return data
+        return (data, process.terminationStatus)
     }
 }

@@ -3,45 +3,6 @@ import Foundation
 import AppKit
 import OSLog
 
-/// Removes personal data from free text before it goes into a diagnostics
-/// report: e-mail addresses, the home folder, UDID-like ids and tokens.
-enum Redactor {
-    private static let rules: [(NSRegularExpression, String)] = {
-        // The patterns are constants, so a failure here is a programmer error.
-        func rx(_ pattern: String) -> NSRegularExpression {
-            try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
-        }
-        return [
-            (rx(#"[A-Z0-9._%+\-]+@[A-Z0-9\-]+(?:\.[A-Z0-9\-]+)+"#), "<email>"),
-            // Secrets written as key=value, key: value or "Bearer x".
-            (rx(#"\b(bearer|token|password|passwd|secret|apikey|api_key)\b(\s*[:=]\s*|\s+)[^\s,;"']+"#), "$1$2<redacted>"),
-            // Anything that looks like a full UDID: 25-40 hex characters and dashes.
-            (rx(#"(?<![A-Z0-9\-])[0-9A-F\-]{25,40}(?![A-Z0-9\-])"#), "<udid>"),
-            // Long opaque strings are almost always tokens or keys.
-            (rx(#"(?<![A-Z0-9_\-+/=])[A-Z0-9_\-+/=]{32,}(?![A-Z0-9_\-+/=])"#), "<token>")
-        ]
-    }()
-
-    static func redact(_ text: String) -> String {
-        var result = text
-        let home = NSHomeDirectory()
-        if home.count > 1 { result = result.replacingOccurrences(of: home, with: "~") }
-        // Home folders of other accounts or machines: /Users/<name>. Written
-        // as "Use[r]s" so the binary holds no home folder path, which
-        // `scripts/check.sh --leaks` looks for.
-        if let rx = try? NSRegularExpression(pattern: #"/Use[r]s/[^/\s]+"#) {
-            result = rx.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
-                                                 withTemplate: "~")
-        }
-        for (regex, template) in rules {
-            result = regex.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
-                                                    withTemplate: template)
-        }
-        // One line per entry keeps the report easy to read.
-        return result.replacingOccurrences(of: "\n", with: " ")
-    }
-}
-
 /// Builds the text report behind Help > Export Diagnostics. It is meant to be
 /// attached to bug reports, so it only holds what helps to reproduce a
 /// problem: no Apple ID, names, team ids, file names, full UDIDs or tokens.
@@ -137,8 +98,52 @@ enum Diagnostics {
         return out.joined(separator: "\n")
     }
 
+    // MARK: One problem
+
+    /// A short report about a job that failed.
+    @MainActor
+    static func report(on job: InstallJob, in model: AppModel) async -> String {
+        let account: ProblemReport.Account = job.mode == .certificate ? .certificate : self.account(of: model)
+        let target = job.targetKind.map { "Target: \($0.label), \($0.osName) \(job.targetVersion ?? "?")" }
+        return problemReport(kind: (job.problem ?? .other).rawValue, message: job.message, account: account,
+                             facts: [target, job.mode.map { "Signing: \($0.rawValue)" }].compactMap { $0 },
+                             log: await recentLogLines().suffix(15), in: model).text
+    }
+
+    /// A short report about a sign-in that Apple turned down.
+    @MainActor
+    static func report(on error: AppleIDError, in model: AppModel) async -> String {
+        problemReport(kind: error.kind.rawValue, message: error.localizedDescription, account: .none, facts: [],
+                      log: await recentLogLines().suffix(15), in: model).text
+    }
+
+    @MainActor
+    private static func account(of model: AppModel) -> ProblemReport.Account {
+        model.appleTeam.map { $0.isFree ? .free : .paid } ?? .none
+    }
+
+    @MainActor
+    private static func problemReport(kind: String, message: String, account: ProblemReport.Account, facts: [String],
+                                      log: some Sequence<String>, in model: AppModel) -> ProblemReport {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        return ProblemReport(app: "Preen \(version)", system: "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+                             device: "\(sysctlString("hw.model") ?? "?"), \(machineArchitecture())", account: account, kind: kind,
+                             facts: facts, message: message, log: Array(log), names: names(in: model))
+    }
+
+    /// Everything the model knows by a name that a message may quote.
+    @MainActor
+    private static func names(in model: AppModel) -> [String] {
+        var names = model.library.map(\.name) + model.installRecords.flatMap { [$0.appName, $0.deviceName] }
+        names += model.jobs.flatMap { [$0.appName, $0.deviceName] } + model.devices.flatMap { [$0.name, $0.udid] }
+        names += model.certificates.flatMap { [$0.name, $0.teamName, $0.teamIdentifier] }
+        names += model.appleTeams.flatMap { [$0.name, $0.id] } + [model.appleEmail].compactMap { $0 }
+        return names + [NSFullUserName(), NSUserName()]
+    }
+
     /// The app's own log lines (this process only), newest last.
-    private static func recentLogLines() async -> [String] {
+    static func recentLogLines() async -> [String] {
         await Task.detached(priority: .utility) { () -> [String] in
             guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else { return [] }
             let position = store.position(date: Date().addingTimeInterval(-3600))
@@ -152,7 +157,7 @@ enum Diagnostics {
         }.value
     }
 
-    private static func sysctlString(_ name: String) -> String? {
+    static func sysctlString(_ name: String) -> String? {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }
         var buffer = [CChar](repeating: 0, count: size)

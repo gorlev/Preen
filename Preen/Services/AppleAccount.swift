@@ -169,8 +169,7 @@ extension AppModel {
     func ensureAppleSession() async throws -> String {
         if case .loggedIn = appleLoginState, let team = appleTeam { return team.id }
         guard let email = appleEmail, let password = try AppleIDKeychain.password(for: email) else {
-            throw AppleIDError(kind: .other, code: nil,
-                               message: String(localized: "Apple ID ile giriş yapılmamış."))
+            throw AppleIDError(kind: .signInNeeded, code: nil, message: "")
         }
         if case .loggingIn = appleLoginState {} else if case .needsCode = appleLoginState {} else {
             signInWithAppleID(email: email, password: password)

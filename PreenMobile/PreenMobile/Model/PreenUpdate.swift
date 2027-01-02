@@ -80,17 +80,21 @@ extension PhoneModel {
         return PreenUpdate(running: running, onMac: state?.macRelease, published: state?.publishedVersion, app: app)
     }
 
-    /// Looks for a published version when the last look is hours old.
-    func checkForPreen() async {
-        guard let known = state ?? store.load() else { return }
-        if let last = known.publishedCheckedAt, last <= now(), now().timeIntervalSince(last) < Self.publishedCheckAge { return }
-        guard let published = await newestPreen() else { return }
+    /// Looks for a published version when the last look is hours old, or at
+    /// once when the user asks. False when there was no answer.
+    @discardableResult
+    func checkForPreen(isAsked: Bool = false) async -> Bool {
+        guard let known = state ?? store.load() else { return false }
+        if !isAsked, let last = known.publishedCheckedAt, last <= now(),
+           now().timeIntervalSince(last) < Self.publishedCheckAge { return true }
+        guard let published = await newestPreen() else { return false }
         // Both may have changed meanwhile.
-        guard var latest = state ?? store.load() else { return }
+        guard var latest = state ?? store.load() else { return false }
         (latest.publishedVersion, latest.publishedApp) = (published.version, published.app)
         latest.publishedCheckedAt = now()
         if state != nil { state = latest }
         try? store.save(latest)
+        return true
     }
 
     // MARK: Replacing itself

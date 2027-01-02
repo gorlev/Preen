@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+enum SettingsPage: Hashable {
+    case certificates, appleTVs
+}
+
 struct SettingsView: View {
     @Environment(PhoneModel.self) private var model
     @Environment(\.openURL) private var openURL
+    /// A page another one sent the user to.
+    @Binding var opened: SettingsPage?
     @State private var confirmsRemoval = false
-    #if DEBUG
-    @State private var opensAppleTV = [.appletv, .appletvs, .tvrenewal].contains(SampleScreen.requested)
-    @State private var opensCertificates = SampleScreen.requested == .certificates || SampleScreen.requested == .addcertificate
-    #endif
 
     var body: some View {
         NavigationStack {
@@ -46,10 +48,12 @@ struct SettingsView: View {
             .quietGroups()
             .navigationTitle("Ayarlar")
             .toolbarTitleDisplayMode(.inlineLarge)
-            #if DEBUG
-            .navigationDestination(isPresented: $opensCertificates) { CertificateListView() }
-            .navigationDestination(isPresented: $opensAppleTV) { AppleTVView() }
-            #endif
+            .navigationDestination(item: $opened) { page in
+                switch page {
+                case .certificates: CertificateListView()
+                case .appleTVs: AppleTVView()
+                }
+            }
         }
     }
 

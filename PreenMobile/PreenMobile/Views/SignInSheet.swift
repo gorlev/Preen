@@ -61,7 +61,7 @@ struct SignInSheet: View {
                       : Text("Apple yeniden giriş istiyor. Parolanız yalnızca Apple'a gönderilir, saklanmaz."))
             .padding(.trailing, 36)
         if case .failed(let error) = model.signInState {
-            ProblemNote(problem: PhoneProblem(error)).foregroundStyle(Color.warn).padding(.top, 14)
+            ProblemNote(problem: PhoneProblem(error), hides: [.signIn]).foregroundStyle(Color.warn).padding(.top, 14)
         }
         VStack(spacing: 12) {
             TextField("Apple ID", text: $email, prompt: prompt("Apple ID"))

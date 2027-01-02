@@ -35,7 +35,11 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
     }
 
     func installProfile(at url: URL) async throws {
-        try await run(on: work) { try Self.device(preen_local_install_profile(url.path), as: Empty.self) }
+        try await run(on: work) {
+            do { try Self.device(preen_local_install_profile(url.path), as: Empty.self) } catch let problem as PhoneProblem {
+                throw problem.answered(as: .profileRefused)
+            }
+        }
     }
 
     func installApp(at url: URL) async throws {
@@ -55,7 +59,11 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
     }
 
     func uninstallApp(_ bundleIdentifier: String) async throws {
-        try await run(on: work) { try Self.device(preen_local_uninstall(bundleIdentifier), as: Empty.self) }
+        try await run(on: work) {
+            do { try Self.device(preen_local_uninstall(bundleIdentifier), as: Empty.self) } catch let problem as PhoneProblem {
+                throw problem.answered(as: .notRemoved)
+            }
+        }
     }
 
     func checkConnection() async throws -> ConnectionCheck {
@@ -173,7 +181,7 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
         do {
             return try BackendJSON.decode(take(raw), as: type)
         } catch let failure as BackendJSON.Failure {
-            throw PhoneProblem(.device, details: failure.message)
+            throw PhoneProblem(device: failure.message)
         }
     }
 

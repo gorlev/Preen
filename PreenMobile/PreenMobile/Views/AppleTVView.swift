@@ -16,7 +16,7 @@ struct AppleTVView: View {
         List {
             Group {
                 if let problem {
-                    Section { ProblemNote(problem: problem).font(.subheadline).foregroundStyle(Color.warn) }
+                    Section { ProblemNote(problem: problem, hides: [.openAppleTVs]).font(.subheadline).foregroundStyle(Color.warn) }
                 }
                 ForEach(list.tvs) { section($0) }
                 if !list.tvs.isEmpty { certificates }
@@ -145,7 +145,7 @@ private struct AppleTVAppRow: View {
                 }
             }
             if case .failed(let problem) = status {
-                ProblemNote(problem: problem).font(.footnote).foregroundStyle(Color.warn)
+                ProblemNote(problem: problem, hides: [.openAppleTVs]).font(.footnote).foregroundStyle(Color.warn)
             } else if let hint = hint(for: renewal) {
                 Text(verbatim: hint).font(.footnote).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
             }
@@ -304,7 +304,7 @@ struct AppleTVInstallSheet: View {
                 facts.padding(.top, 14)
             }
             if !isInstalling, app.installedOnAppleTV == nil, let problem = app.blocker ?? model.installProblem {
-                ProblemNote(problem: problem).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 14)
+                ProblemNote(problem: problem, hides: [.signIn]).font(.subheadline).foregroundStyle(Color.warn).padding(.top, 14)
             } else if app.installedOnAppleTV == nil, model.lacksVPN(app) {
                 Text(PhoneProblem(.vpnNeedsPaidAccount).message)
                     .font(.subheadline)

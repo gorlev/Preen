@@ -92,7 +92,7 @@ struct WebInstallTests {
         for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
     }
 
-    private func app(_ id: String, in model: PhoneModel) -> ManagedApp? { model.apps.first { $0.record.bundleIdentifier == id } }
+    private func managed(_ id: String, in model: PhoneModel) -> ManagedApp? { model.apps.first { $0.record.bundleIdentifier == id } }
 
     private func old() -> InstallRecord {
         var record = CertificateSample.record("com.new", days: 50)
@@ -113,7 +113,7 @@ struct WebInstallTests {
         #expect(ios.links.count == 1 && ios.links[0].scheme == "itms-services")
         await wait { ios.fetched != nil }
         #expect(ios.fetched == Data("signed".utf8) && backend.installedIDs.isEmpty)
-        let app = try #require(app("com.new", in: model))
+        let app = try #require(managed("com.new", in: model))
         #expect(app.version == "2" && model.isUnconfirmed(app))
         // The Mac hears of it once it is certain.
         #expect(store.loadPhoneState().installs == nil && store.load()?.webInstalls?.count == 1)
@@ -122,11 +122,11 @@ struct WebInstallTests {
         backend.interfaceList = Self.wifi
         let next = startedModel()
         await next.activate()
-        #expect(self.app("com.new", in: next).map(next.isUnconfirmed) == true && store.loadPhoneState().installs == nil)
+        #expect(managed("com.new", in: next).map(next.isUnconfirmed) == true && store.loadPhoneState().installs == nil)
 
         list("com.new", version: "2")
         await next.activate()
-        let confirmed = try #require(self.app("com.new", in: next))
+        let confirmed = try #require(managed("com.new", in: next))
         #expect(!next.isUnconfirmed(confirmed) && confirmed.id == app.id && confirmed.expiresAt == Sample.days(200))
         #expect(store.load()?.webInstalls == nil && store.loadPhoneState().installs?.map(\.bundleIdentifier) == ["com.new"])
     }
@@ -139,7 +139,7 @@ struct WebInstallTests {
         backend.interfaceList = Self.wifi
         clock.now = Sample.now.addingTimeInterval(3_600)
         await model.activate()
-        #expect(app("com.new", in: model) == nil && model.apps.count == 1)
+        #expect(managed("com.new", in: model) == nil && model.apps.count == 1)
         let saved = try #require(store.load())
         #expect(saved.webInstalls == nil && saved.records.count == 1 && saved.origins?.isEmpty != false)
         #expect(store.loadPhoneState().installs == nil)
@@ -157,12 +157,12 @@ struct WebInstallTests {
         await model.installIncoming()
         await model.open(file: try SampleArchive.ipa("com.new"))
         await model.installIncoming()
-        #expect(model.installProblem?.kind == .webInstallUnconfirmed && app("com.new", in: model)?.record.installedVersion == "2")
+        #expect(model.installProblem?.kind == .webInstallUnconfirmed && managed("com.new", in: model)?.record.installedVersion == "2")
 
         backend.interfaceList = Self.wifi
         clock.now = Sample.now.addingTimeInterval(3_600)
         await model.activate()
-        let app = try #require(app("com.new", in: model))
+        let app = try #require(managed("com.new", in: model))
         #expect(app.id == old.id && app.record.installedVersion == "1" && app.version == "1" && !model.isUnconfirmed(app))
         #expect(store.load()?.records.first { $0.bundleIdentifier == "com.new" }?.expiresAt == old.expiresAt)
         #expect(store.loadPhoneState().installs == nil)
@@ -199,7 +199,7 @@ struct WebInstallTests {
         func problem(_ answer: System.Answer) async -> PhoneProblem.Kind? {
             ios.answer = answer
             await model.installIncoming()
-            #expect(model.incoming != nil && app("com.new", in: model) == nil && !model.isBusy)
+            #expect(model.incoming != nil && managed("com.new", in: model) == nil && !model.isBusy)
             return model.installProblem?.kind
         }
         #expect(await problem(.refusesLink) == .webInstallFailed)
@@ -280,6 +280,6 @@ struct WebInstallTests {
             certificateSerial: "AB12", certificateSerials: ["AB12"], expiresAt: Sample.days(200))
         await model.installIncoming()
         #expect(model.installProblem == nil && backend.installedIDs == ["com.new"] && ios.manifests.isEmpty)
-        #expect(app("com.new", in: model).map(model.isUnconfirmed) == false)
+        #expect(managed("com.new", in: model).map(model.isUnconfirmed) == false)
     }
 }

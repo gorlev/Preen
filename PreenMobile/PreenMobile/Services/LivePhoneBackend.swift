@@ -118,23 +118,12 @@ final class LivePhoneBackend: PhoneBackend, @unchecked Sendable {
     }
 
     func renewProfile(_ request: ProfileRequest) async throws -> RenewedProfile {
-        struct Reply: Decodable {
-            var profilePath: String
-            var applicationIdentifier: String
-            var certificateSerials: [String]
-            var expiresAt: BackendJSON.Moment?
-            var extensions: [ExtensionProfileReply]
-        }
         let capabilities = AppleIDService.json(request.capabilities)
-        let reply = try await run(on: work) {
+        return RenewedProfile(try await run(on: work) {
             try Self.apple(preen_appleid_renew_profile(request.teamID, request.deviceUDID, request.deviceName,
                                                        request.deviceKind.rawValue, request.bundleIdentifier, request.existingAppID,
-                                                       request.appName, capabilities, request.outputFolder.path), as: Reply.self)
-        }
-        return RenewedProfile(fileURL: URL(fileURLWithPath: reply.profilePath),
-                              applicationIdentifier: reply.applicationIdentifier,
-                              certificateSerials: reply.certificateSerials, expiresAt: reply.expiresAt?.date,
-                              extensions: reply.extensions.map(ExtensionProfile.init))
+                                                       request.appName, capabilities, request.outputFolder.path), as: RenewedProfile.Reply.self)
+        })
     }
 
     func provision(_ request: ProfileRequest) async throws -> AppProvision {

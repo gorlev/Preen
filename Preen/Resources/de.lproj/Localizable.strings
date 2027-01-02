@@ -419,6 +419,8 @@
 "Bu uygulama iPhone'da, bu Mac'te olmayan bir sertifikayla imzalandı. iPhone'daki Preen ile yenileyin." = "Diese App wurde auf dem iPhone mit einem Zertifikat signiert, das auf diesem Mac nicht vorhanden ist. Erneuern Sie sie mit Preen auf dem iPhone.";
 "%@ yenilendi" = "%@ erneuert";
 "%@ üzerindeki uygulama yeniden imzalanıp kuruldu." = "Die App auf %@ wurde erneut signiert und installiert.";
+"%@ üzerindeki uygulamanın süresi uzatıldı." = "Die App auf %@ läuft jetzt länger.";
+"%@ yanıt vermedi. Açık ve bu Mac'le aynı ağda olduğundan emin olun." = "%@ hat nicht geantwortet. Prüfen Sie, ob das Gerät eingeschaltet und im selben Netzwerk wie dieser Mac ist.";
 "%@ yenilenemedi" = "%@ konnte nicht erneuert werden";
 "Yenilenecek kurulum yok" = "Keine Installationen zu erneuern";
 "Yenilenecek Kurulumlar" = "Anstehende Erneuerungen";

@@ -24,9 +24,12 @@ extension PhoneModel {
         } catch {
             ended = await explained(error)
         }
+        let goesOn = id == nil && ended == nil && !isStopping
         finish(ended)
         await updateReminders()
         if ended?.kind == .localNetworkDenied { sheet = .localNetwork }
+        // All of this phone's are done and noted.
+        if goesOn { startRenewingAppleTVs() }
     }
 
     /// For the shortcut, which may have just started Preen.
@@ -143,11 +146,12 @@ extension PhoneModel {
     }
 
     /// Apple may end a session that was good a moment ago: ask once more.
-    func withSession<T>(_ work: () async throws -> T) async throws -> T {
+    func withSession<T>(asking: Bool = true, _ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
         } catch let problem as PhoneProblem where problem.kind == .signInNeeded {
             hasSession = false
+            guard asking else { throw problem }
             try await askToSignIn()
             return try await work()
         }

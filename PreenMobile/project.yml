@@ -108,6 +108,10 @@ targets:
         group: Shared
       - path: ../Preen/Services/ExtraProfile.swift
         group: Shared
+      - path: ../Preen/Services/ProfileRenewal.swift
+        group: Shared
+      - path: ../Preen/Services/BackendJSON.swift
+        group: Shared
       - path: ../Preen/Services/IPAMetadata.swift
         group: Shared
       - path: ../Preen/Services/RemoteIPAInspector.swift

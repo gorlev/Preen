@@ -23,6 +23,8 @@ final class InstallJob: Identifiable {
     var notes: [String] = []
     /// Started by automatic refresh rather than by the user.
     var isAutomatic = false
+    /// The app was renewed without installing it again.
+    var keptInstalledCopy = false
     /// The install this job renews or updates.
     var recordID: InstallRecord.ID?
     /// The device and bundle id a job the user set up installs to.
@@ -211,6 +213,7 @@ final class AppModel {
     var autoRefreshTask: Task<Void, Never>?
     /// Automatic refreshes that failed, so they are not repeated at once.
     var refreshFailures: [InstallRecord.ID: RefreshFailure] = [:]
+    @ObservationIgnored var profileRenewal = ProfileRenewalBackend.live
     /// Updates whose notification is waiting for the user's permission.
     var pendingAnnouncements: Set<String> = []
     private var hasStarted = false
@@ -825,8 +828,8 @@ final class AppModel {
         return job
     }
 
-    private func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
-                     request: InstallRequest, sourceName: String?) async {
+    func run(_ job: InstallJob, app: StoreApp, version: AppVersion,
+             request: InstallRequest, sourceName: String?) async {
         // 1. Validate the provisioning profile against the target device before
         //    spending time on the download.
         if let problem = preflightProblem(request) {
@@ -987,7 +990,7 @@ final class AppModel {
         return job
     }
 
-    private func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request original: InstallRequest) async {
+    func runLocal(_ job: InstallJob, appID: LibraryApp.ID, request original: InstallRequest) async {
         var request = original
         // A phone may have reported meanwhile that it removed the app.
         if let id = job.recordID, !installRecords.contains(where: { $0.id == id }) {

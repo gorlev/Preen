@@ -47,8 +47,8 @@ enum ExpiryReminders {
         }
     }
 
-    /// The same for the apps on Apple TVs, which nothing renews by itself. One
-    /// that has run out does not hide the next.
+    /// The same for the apps on Apple TVs, which may sleep whenever this phone
+    /// renews. One that has run out does not hide the next.
     static func plan(for apps: [AppleTVApp], account: PhoneTransfer.Account?, now: Date) -> [ExpiryReminder] {
         let next = apps.filter { ($0.expiresAt ?? .distantPast) > now }.min { ($0.expiresAt ?? .distantFuture) < ($1.expiresAt ?? .distantFuture) }
         guard let next, let expiry = next.expiresAt else { return [] }

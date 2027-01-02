@@ -23,20 +23,11 @@ enum RenewalRules {
     static func refusal(of profile: RenewedProfile, applicationIdentifier: String?,
                         certificateSerial: String?) -> PhoneProblem? {
         guard let applicationIdentifier else { return PhoneProblem(.unknownApplication) }
-        guard profile.applicationIdentifier == applicationIdentifier else {
-            return PhoneProblem(.otherApplication,
-                                details: "\(profile.applicationIdentifier) ≠ \(applicationIdentifier)")
+        return switch ProfileRenewal.mismatch(of: profile, applicationIdentifier: applicationIdentifier, certificateSerial: certificateSerial) {
+        case .application(let details): PhoneProblem(.otherApplication, details: details)
+        case .certificate(let details): PhoneProblem(.otherCertificate, details: details)
+        case nil: nil
         }
-        if let other = profile.extensions.first(where: { $0.applicationIdentifier?.hasPrefix(applicationIdentifier + ".") != true }) {
-            return PhoneProblem(.otherApplication,
-                                details: "\(other.applicationIdentifier ?? "–") ≠ \(applicationIdentifier).*")
-        }
-        if let serial = certificateSerial.map(normalized), !serial.isEmpty,
-           !([profile.certificateSerials] + profile.extensions.map(\.certificateSerials))
-               .allSatisfy({ $0.map(normalized).contains(serial) }) {
-            return PhoneProblem(.otherCertificate, details: "certificate \(serial) is not in the profile")
-        }
-        return nil
     }
 
     static func normalized(_ serial: String) -> String { CertificateSerial.normalized(serial) }
@@ -62,8 +53,7 @@ enum RenewalRules {
 
     /// When the installed profiles let an app open for the last time.
     static func expiry(of applicationIdentifier: String?, in profiles: [InstalledProfile]) -> Date? {
-        guard let applicationIdentifier else { return nil }
-        return profiles.filter { $0.applicationIdentifier == applicationIdentifier }.compactMap(\.expiresAt).max()
+        ProfileRenewal.expiry(of: applicationIdentifier, in: profiles)
     }
 
     /// The same for an app signed with one of the user's certificates: other
@@ -76,8 +66,7 @@ enum RenewalRules {
 
     /// The app needs all of them, so nil when one is not installed.
     static func expiry(ofAll identifiers: [String?], in profiles: [InstalledProfile]) -> Date? {
-        let dates = identifiers.map { expiry(of: $0, in: profiles) }
-        return dates.contains(nil) ? nil : dates.compactMap { $0 }.min()
+        ProfileRenewal.expiry(ofAll: identifiers, in: profiles)
     }
 
     /// Brings the records up to date with this phone. A list without Preen

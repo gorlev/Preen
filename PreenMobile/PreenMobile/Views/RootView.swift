@@ -55,7 +55,7 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await activate() } }
         }
-        .onChange(of: [.renewing, .installing].contains(model.activity)) { _, isWorking in background.keep(isWorking) }
+        .onChange(of: [.renewing, .installing].contains(model.activity) || model.appleTVRenewal != nil) { _, isWorking in background.keep(isWorking) }
         .onChange(of: model.phase) { _, phase in
             if phase == .notSetUp { (tab, sourcesPath) = (.apps, []) }
             if phase == .notSetUp || local == .about { local = nil }

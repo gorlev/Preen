@@ -328,14 +328,27 @@ pairing, the RemotePairing link and its userspace TCP stack, so no VPN is involv
   RemotePairing link, and the app counts as renewed once the Apple TV lists that profile. The
   Apple TV does not tell which certificate signed an app, so the one noted at the install is
   compared; apps without that note have to be installed once more. Apps signed with the user's own
-  certificate are not renewed, and nothing is renewed on an Apple TV automatically; reminders
-  (`expiry.tv.*`) announce the next app that runs out.
+  certificate are not renewed.
+- "Tümünü Yenile" and the Shortcuts action go on with the Apple TVs once all of the phone's own apps
+  are done and noted (`startRenewingAppleTVs`): only apps that run out soon (`AppleTVRules.isDue`),
+  without any sheet, with one try per Apple TV and no new app after 25 seconds. A sleeping Apple TV
+  is no error. Reminders (`expiry.tv.*`) announce the next app that runs out all the same.
 - Sources do not say what a build is for, and the tvOS build of an app often has the bundle id of
   the iOS one. `SourcesModel.identify` reads it from the Info.plist behind the download address,
   only for entries that share a bundle id with an installed app and for an app's page that is
   open. The answers are kept in `sources.json`; a downloaded file corrects them. Everything that
   compares an entry with an installed app goes through `SourcesModel.isForPhone`: until there is
   an answer, only the entry the app came from counts as that app.
+
+### Renewing on an Apple TV from the Mac
+
+`Services/AppleTVRenewal.swift` does the same on the Mac for Apple TV apps an Apple ID signed, also
+when the user asks. `Services/ProfileRenewal.swift` has the checks of both apps: the App ID, the
+certificate noted at the install, and a later date on the Apple TV afterwards, which becomes the
+record's `expiresAt`. If anything does not fit, the same job signs and installs the app again. It
+stops instead when the Apple TV does not answer or Apple cannot be asked, because installing would
+fail as well. A Library with a newer version than the Apple TV has still leads to an install. iPhones
+and iPads are always renewed by installing.
 
 ## Third-party licenses
 

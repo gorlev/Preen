@@ -29,7 +29,7 @@ extension PhoneModel {
                 } catch {
                     let problem = AppleTVRules.renewalProblem(await explained(error))
                     // The next app would only wait for the same Apple TV.
-                    if problem.endsRun || [.appleTV(.notFound), .appleTV(.unreachable), .appleTV(.appMissing)].contains(problem.kind) { throw problem }
+                    if problem.endsRun || problem.isAboutTheAppleTV { throw problem }
                     appleTVs.statuses[app.id] = .failed(problem)
                 }
             }
@@ -42,7 +42,58 @@ extension PhoneModel {
         return nil
     }
 
-    private func renew(_ app: AppleTVApp, on tv: AppleTV, installed: DeviceApp?) async throws {
+    // MARK: Without being asked
+
+    private func dueAppleTVApps(on id: AppleTV.ID? = nil) -> [AppleTVApp] {
+        appleTVs.list.apps.filter { (id == nil || $0.appleTV == id) && AppleTVRules.isDue($0, account: account, now: now()) }
+            .sorted { ($0.expiresAt ?? .distantFuture) < ($1.expiresAt ?? .distantFuture) }
+    }
+
+    /// Extends what runs out soon, on the Apple TVs that answer. It is no
+    /// activity, so nothing the user starts has to wait for it, and it gives
+    /// way to that. An Apple TV that sleeps is left for the next time.
+    func startRenewingAppleTVs() {
+        guard appleTVRenewal == nil, !dueAppleTVApps().isEmpty else { return }
+        let end = ContinuousClock.now + appleTVTimeLimit
+        appleTVRenewal = Task {
+            await renewDueAppleTVApps(until: end)
+            await updateReminders()
+            appleTVRenewal = nil
+        }
+    }
+
+    /// Returns when that is done, at the latest at `end`; the app in progress is
+    /// still finished then.
+    func waitForAppleTVs(until end: ContinuousClock.Instant) async {
+        while appleTVRenewal != nil, ContinuousClock.now < end, (try? await Task.sleep(for: .milliseconds(100))) != nil {}
+    }
+
+    private func renewDueAppleTVApps(until end: ContinuousClock.Instant) async {
+        func goesOn() -> Bool {
+            phase == .ready && isOnWiFi == true && ContinuousClock.now < end && ![.renewing, .installing].contains(activity)
+        }
+        // The one with the most urgent app comes first.
+        var tvs: [AppleTV.ID] = []
+        for app in dueAppleTVApps() where !tvs.contains(app.appleTV) { tvs.append(app.appleTV) }
+        for id in tvs where goesOn() {
+            guard let tv = appleTVs.tv(id), let installed = try? await readAppleTV(id) else { continue }
+            for app in dueAppleTVApps(on: id) where goesOn() {
+                do {
+                    try await requireSession(asking: false)
+                    try await renew(app, on: tv, installed: installed.first { $0.bundleIdentifier == app.bundleIdentifier }, asking: false)
+                    appleTVs.statuses[app.id] = .renewed
+                } catch {
+                    let problem = AppleTVRules.renewalProblem(.from(error))
+                    if problem.endsRun { return }
+                    if problem.isAboutTheAppleTV { break }
+                    // Shown with the app in the settings alone.
+                    appleTVs.statuses[app.id] = .failed(problem)
+                }
+            }
+        }
+    }
+
+    private func renew(_ app: AppleTVApp, on tv: AppleTV, installed: DeviceApp?, asking: Bool = true) async throws {
         guard let account = state?.account else { throw PhoneProblem(.signInNeeded) }
         guard let installed else { throw PhoneProblem(.appleTV(.appMissing)) }
         guard let serial = app.certificateSerial, let identifier = installed.applicationIdentifier else { throw PhoneProblem(.unknownApplication) }
@@ -59,7 +110,7 @@ extension PhoneModel {
         let request = ProfileRequest(teamID: RenewalRules.team(for: identifier, in: account), deviceUDID: tv.id, deviceName: tv.name,
                                      deviceKind: .appletv, bundleIdentifier: app.bundleIdentifier, existingAppID: app.inPlaceAppID,
                                      appName: app.name, outputFolder: folder, capabilities: app.capabilities ?? [])
-        let profile = try await withSession { try await backend.renewProfile(request) }
+        let profile = try await withSession(asking: asking) { try await backend.renewProfile(request) }
         if let refusal = RenewalRules.refusal(of: profile, applicationIdentifier: identifier, certificateSerial: serial) { throw refusal }
 
         // The app's own comes last: with it the app counts as renewed.
@@ -69,16 +120,19 @@ extension PhoneModel {
         do { listed = try await appleTVs.backend.profiles(on: tv.id) } catch {
             throw PhoneProblem(.appleTV(.unconfirmed), details: PhoneProblem.from(error).details)
         }
-        let own = listed.filter { ($0.certificateSerials ?? []).map(RenewalRules.normalized).contains(RenewalRules.normalized(serial)) }
-        let confirmed = RenewalRules.expiry(ofAll: [identifier] + profile.extensions.map(\.applicationIdentifier), in: own)
-        // The two dates may be rounded differently.
-        guard let confirmed, confirmed >= (profile.expiresAt ?? confirmed).addingTimeInterval(-60) else {
-            throw PhoneProblem(.appleTV(.unconfirmed), details: "\(identifier): \(confirmed?.formatted(.iso8601) ?? "–")")
-        }
-        guard RenewalRules.isLater(confirmed, than: app.expiresAt) else {
+        switch ProfileRenewal.confirmation(of: profile, certificateSerial: serial, than: app.expiresAt, in: listed) {
+        case .later(let date):
+            try appleTVs.change { $0.renew(app.id, until: date) }
+        case .missing(let date):
+            throw PhoneProblem(.appleTV(.unconfirmed), details: "\(identifier): \(date?.formatted(.iso8601) ?? "–")")
+        case .notLater(let date):
             throw PhoneProblem(.appleTV(.notLater), details: "before: \(app.expiresAt?.formatted(.iso8601) ?? "–"), "
-                               + "now: \(confirmed.formatted(.iso8601))")
+                               + "now: \(date.formatted(.iso8601))")
         }
-        try appleTVs.change { $0.renew(app.id, until: confirmed) }
     }
+}
+
+private extension PhoneProblem {
+    /// Whether the next app on the same Apple TV would fail as well.
+    var isAboutTheAppleTV: Bool { [.appleTV(.notFound), .appleTV(.unreachable), .appleTV(.appMissing)].contains(kind) }
 }

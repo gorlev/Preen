@@ -13,7 +13,10 @@ struct RenewAppsIntent: AppIntent {
         guard let model = QuickActions.model else { return .result() }
         // The list shows the progress.
         model.route = .apps
+        // Shortcuts does not wait much longer for a result.
+        let end = ContinuousClock.now + .seconds(25)
         try await model.renewWhenReady()
+        await model.waitForAppleTVs(until: end)
         return .result()
     }
 }

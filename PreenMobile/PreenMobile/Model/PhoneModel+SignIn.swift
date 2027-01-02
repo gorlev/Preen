@@ -5,13 +5,14 @@ import Foundation
 /// is kept nowhere.
 extension PhoneModel {
     /// Returns with a working session: the one there is, the stored one, or
-    /// one from the sign-in sheet.
-    func requireSession() async throws {
+    /// one from the sign-in sheet. Work nobody is waiting for does not ask.
+    func requireSession(asking: Bool = true) async throws {
         guard !hasSession else { return }
         try await configureIfNeeded()
         if let session = try await backend.restoreSession() {
             use(session)
         } else {
+            guard asking else { throw PhoneProblem(.signInNeeded) }
             try await askToSignIn()
         }
     }
